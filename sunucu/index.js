@@ -1,0 +1,72 @@
+// ---------- Mithland sunucusu (Cloudflare Worker) ----------
+// /api/ ile başlayan istekler buraya gelir; geri kalan her şey (sayfalar, görseller) public/ klasöründen
+// Cloudflare'in statik dosya sunucusuyla gider. Ayarlar: wrangler.jsonc.
+//
+// Uç noktalar (1. aşama):
+//   GET  /api/durum                  sunucu ayakta mı, hangi giriş yolları açık
+//   POST /api/giris/google           {credential, hatirla}  Google ile giriş
+//   POST /api/giris/eposta           {eposta, hatirla}      e-postaya tek kullanımlık bağlantı
+//   GET  /api/giris/eposta/onay?t=   bağlantının açtığı sayfa  ·  POST aynı adres: girişi tamamlar
+//   GET  /api/ben                    oturumdaki hesap ve karakter
+//   POST /api/karakter               kayıt sonunda karakteri kur
+//   POST /api/onay                   hizmet metinlerini yeniden onayla
+//   POST /api/puan                   {mesaj, olcutler}  bir mesajı puanla (Kural 1)
+//   POST /api/cikis                  oturumu kapat
+import {json, hata, govdeAl, kokenUygun} from './yardim.js';
+import {semaHazirla} from './veritabani.js';
+import {oturumAc, oturumHesap, oturumKapat} from './oturum.js';
+import {googleDogrula} from './google.js';
+import {baglantiGonder, onaySayfasi, anahtarKullan, epostaGecerli} from './eposta.js';
+import {epostaHesap, googleHesap, ben, karakterKur, onayYenile} from './hesap.js';
+import {puanVer} from './puan.js';
+
+const SURUM = '1.0.0';
+const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
+
+async function api(istek, env, url) {
+  const db = env.DB, yol = url.pathname.replace(/\/+$/, ''), yaz = istek.method === 'POST';
+  if (yaz && !kokenUygun(istek)) return hata('İzin verilmeyen kaynak', 403);
+  if (yol === '/api/durum') return json({surum: SURUM, google: env.GOOGLE_CLIENT_ID || null, eposta: !!env.EMAIL});
+  await semaHazirla(db);
+
+  if (yol === '/api/giris/google' && yaz) {
+    const g = await govdeAl(istek);
+    let kimlik;
+    try { kimlik = await googleDogrula(g && g.credential, env.GOOGLE_CLIENT_ID); } catch (e) { return hata(e.message, 401); }
+    const id = await googleHesap(db, kimlik);
+    return json({ok: true}, 200, {'set-cookie': await oturumAc(db, id, !!(g && g.hatirla))});
+  }
+  if (yol === '/api/giris/eposta' && yaz) {
+    const g = await govdeAl(istek);
+    const e = String((g && g.eposta) || '').trim().toLowerCase();
+    if (!epostaGecerli(e)) return hata('Geçerli bir e-posta yaz.', 400);
+    return sonuc(await baglantiGonder(env, db, e, !!g.hatirla, url.origin));
+  }
+  if (yol === '/api/giris/eposta/onay') {
+    if (!yaz) return onaySayfasi(url.searchParams.get('t'));
+    const form = await istek.formData().catch(() => null);
+    const k = await anahtarKullan(db, form && form.get('t'));
+    if (!k) return Response.redirect(url.origin + '/giris.html?giris=gecersiz', 303);
+    const id = await epostaHesap(db, k.eposta);
+    return new Response(null, {status: 303, headers: {location: '/giris.html?giris=tamam', 'set-cookie': await oturumAc(db, id, !!k.hatirla)}});
+  }
+  if (yol === '/api/cikis' && yaz) return json({ok: true}, 200, {'set-cookie': await oturumKapat(db, istek)});
+
+  // Buradan sonrası oturum ister
+  const hesap = await oturumHesap(db, istek);
+  if (yol === '/api/ben' && !yaz) return json(hesap ? await ben(db, hesap) : {hesap: null});   // oturum yoksa da 200: konsolda kırmızı hata çıkmasın
+  if (!hesap) return hata('Oturum yok', 401);
+  if (yol === '/api/karakter' && yaz) return sonuc(await karakterKur(db, hesap, await govdeAl(istek)));
+  if (yol === '/api/onay' && yaz) return sonuc(await onayYenile(db, hesap, await govdeAl(istek)));
+  if (yol === '/api/puan' && yaz) return sonuc(await puanVer(db, hesap, (await govdeAl(istek)) || {}));
+  return hata('Bulunamadı', 404);
+}
+
+export default {
+  async fetch(istek, env) {
+    const url = new URL(istek.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(istek);
+    try { return await api(istek, env, url); }
+    catch (e) { console.log('sunucu hatası', e && e.stack); return hata('Sunucuda bir sorun oldu, biraz sonra yeniden dene.', 500); }
+  },
+};

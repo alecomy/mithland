@@ -1,0 +1,52 @@
+/* onboarding */
+.ob{position:fixed;inset:0;z-index:10;overflow:auto;display:flex;justify-content:center;padding:24px 16px}
+.ob[hidden]{display:none}
+.app[hidden],aside[hidden]{display:none!important}
+.obc{width:100%;max-width:520px;margin:auto 0;display:flex;flex-direction:column;gap:16px}
+.obc h1{font-size:clamp(30px,7vw,44px);line-height:1.05}
+.obc p{margin:0;color:var(--mut)}
+.step{font-size:13px;color:var(--vio2)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field input[type=text]{font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--pan2)}
+.err{color:var(--red);font-size:13px;min-height:18px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mut);padding:4px;border-radius:8px}
+.check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--vio)}
+.races{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.race{border:1px solid var(--line);background:var(--pan);border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.race b{font-family:Cinzel,serif;font-size:18px}
+.race small{color:var(--mut);font-size:13px}
+.race[aria-pressed=true]{border-color:var(--vio);background:#1C2244}
+.avs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.avs button{border:2px solid transparent;border-radius:50%;padding:2px;aspect-ratio:1}
+.avs button[aria-pressed=true]{border-color:var(--gold)}
+.avs svg{width:100%;height:100%}
+.preview{display:flex;gap:14px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:18px;padding:14px}
+.note{font-size:12px;color:var(--mut)}
+.toasts{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:8px;width:min(92vw,440px);pointer-events:none}
+.toast{background:#1C2244;border:1px solid var(--vio);border-radius:14px;padding:10px 14px;font-size:14px;box-shadow:0 8px 30px #0008;animation:tin .25s ease-out}
+.toast.gold{border-color:var(--gold)}
+.toast.red{border-color:var(--red)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+/* Uygulama adı: Mithland */
+.marka{font-family:Cinzel,serif;font-weight:700;font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.ob{padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+/* ---------- İlk giriş ekranı: Mithland kapak görseli ---------- */
+.gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ob.kapak{background:#070A16;align-items:flex-end;overflow:hidden}
+.ob.kapak::before,.ob.kapak::after{content:'';position:absolute;inset:0;z-index:-1;background:var(--kapak) center/cover no-repeat}
+.ob.kapak::before{display:none}
+.ob.kapak .obc{margin:auto 0 0;align-items:center;text-align:center;max-width:none}
+.kapak-alt{display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:2vh}
+.kapak-alt .note{margin:0;color:#E9E3FF;text-shadow:0 1px 6px #000;font-size:13px}
+.btn.katil{min-width:220px;min-height:54px;font-size:18px;font-family:Cinzel,Georgia,serif;letter-spacing:.06em;border-radius:999px;
+  background:linear-gradient(180deg,#F7E2B5,#E8B75A);color:#1a1300;border:1px solid #FFF3D6;box-shadow:0 0 28px -4px rgba(232,183,90,.75),0 6px 18px rgba(0,0,0,.55)}
+.btn.katil:hover{filter:brightness(1.06)}
+/* Dikey ekran (telefon): başlık ve galaksi ortada büyük, yanlar bulanık dolgu, düğme altta */
+@media (max-aspect-ratio:1/1){
+  .ob.kapak::before{display:block;inset:-40px;filter:blur(22px) brightness(.45)}
+  .ob.kapak::after{inset:auto 0;top:11vh;height:121vw;background-size:215vw auto;background-position:center;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 14%,#000 84%,transparent);mask-image:linear-gradient(180deg,transparent,#000 14%,#000 84%,transparent)}
+  .kapak-alt{padding-bottom:4vh}
+}
+@media (min-aspect-ratio:16/9){.ob.kapak::after{background-position:center top}.kapak-alt{padding-bottom:1vh}}
+.toasts{top:calc(64px + env(safe-area-inset-top));bottom:auto}   /* bildirimler üstte: yazı kutusunu kapatmasın */

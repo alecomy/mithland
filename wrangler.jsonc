@@ -1,0 +1,31 @@
+// Mithland: Cloudflare Worker ayarları
+// "name" panelde mithland.com'un bağlı olduğu Worker'ın adıyla AYNI olmalı (şu an: ali).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ali",
+  "main": "sunucu/index.js",
+  "compatibility_date": "2026-12-01",
+
+  // Sayfalar ve görseller: public/ klasörü. Yalnızca /api/ istekleri sunucu koduna gider.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Veritabanı (D1). İlk yayında Cloudflare "mithland" adlı veritabanını kendisi açar ve bağlar.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "mithland" }
+  ],
+
+  // Google ile giriş: Google Cloud'dan alınan Web istemci kimliği (Client ID). Gizli değildir.
+  "vars": {
+    "GOOGLE_CLIENT_ID": "",
+    "EPOSTA_GONDEREN": "giris@mithland.com"
+  },
+
+  // E-posta ile giriş: Cloudflare Email Service açılınca bu satırların başındaki // işaretlerini kaldır.
+  // "send_email": [ { "name": "EMAIL" } ],
+
+  "observability": { "enabled": true }
+}

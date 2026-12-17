@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0B0F1E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mithland">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="simge/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="simge/apple-touch-icon.png">
+<title>Mithland</title>
+<meta name="claude:search" content="Yazı tabanlı galaktik bir sohbet evreninin tarayıcıda çalışan canlı kopyası. Kullanıcı karakter kurar, konu balonlarında botlarla sohbet eder, puanlanarak level atlar; keşfet, kişiler, mesajlar, mağaza ve küçük oyunlar ayrı sayfalardadır.">
+</head>
+<body style="margin:0;background:#070A16;color:#F7E2B5;font-family:system-ui,sans-serif">
+<style>
+  .kp{position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+  .kp::before,.kp::after{content:'';position:absolute;inset:0;z-index:-1;background:url(gorseller/giris-kapak.jpg) center/cover no-repeat}
+  .kp::before{display:none}
+  .alt{display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 20px calc(2vh + env(safe-area-inset-bottom));opacity:0;transition:opacity .4s}
+  .alt.on{opacity:1}
+  .b{min-width:220px;min-height:54px;border-radius:999px;border:0;font:700 18px Cinzel,Georgia,serif;letter-spacing:.06em;cursor:pointer;
+     background:linear-gradient(180deg,#F7D88A,#C9963E);color:#1A1430;box-shadow:0 6px 28px -6px #E8B75A}
+  .g{min-width:220px;min-height:44px;border-radius:999px;border:1px solid #B9AEFF88;background:#0B0F1Ecc;color:#E9E3FF;font-size:15px;cursor:pointer}
+  .n{margin:0;color:#E9E3FF;text-shadow:0 1px 6px #000;font-size:13px}
+  h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (max-aspect-ratio:1/1){
+    .kp::before{display:block;inset:-40px;filter:blur(22px) brightness(.45)}
+    .kp::after{inset:auto 0;top:11vh;height:121vw;background-size:215vw auto;background-position:center;
+      -webkit-mask-image:linear-gradient(180deg,transparent,#000 14%,#000 84%,transparent);mask-image:linear-gradient(180deg,transparent,#000 14%,#000 84%,transparent)}
+    .alt{padding-bottom:calc(4vh + env(safe-area-inset-bottom))}
+  }
+  @media (min-aspect-ratio:16/9){.kp::after{background-position:center top}}
+</style>
+<!-- Açılış: Mithland kapak görseli (gorseller/giris-kapak.jpg). Oturum açıksa kısa süre sonra meydana geçer;
+     değilse "Evrene katıl" ve "Misafir olarak izle" düğmeleri görünür. -->
+<div class="kp">
+  <h1>Mithland'a hoş geldiniz · Üç Evren</h1>
+  <div class="alt" id="alt">
+    <button class="b" id="katil">Evrene katıl</button>
+    <button class="g" id="misafir">Misafir olarak izle</button>
+    <p class="n">Yazı tabanlı galaktik sohbet evreni · deneme sürümü</p>
+  </div>
+</div>
+<script src="js/cekirdek/pwa.js"></script>
+<script>
+let oturum = false, karakter = false;
+try { oturum = !!(sessionStorage.getItem('gso-oturum') || localStorage.getItem('gso-hatirla')); karakter = !!(JSON.parse(localStorage.getItem('gso-motor-v1')) || {}).me; } catch (e) {}
+const git = (anahtar) => { try { if (anahtar) sessionStorage.setItem(anahtar, '1'); } catch (e) {} location.href = 'giris.html'; };
+if (oturum && karakter) setTimeout(() => location.replace('meydan.html'), 1200);   // kapak 1,2 sn görünür
+else {
+  if (karakter) { document.getElementById('katil').textContent = 'Giriş yap'; document.getElementById('misafir').hidden = true; }
+  document.getElementById('katil').onclick = () => git(karakter ? '' : 'gso-kayit');
+  document.getElementById('misafir').onclick = () => git('gso-misafir');
+  document.getElementById('alt').classList.add('on');
+}
+</script>
+</body>
+</html>

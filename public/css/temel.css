@@ -1,0 +1,72 @@
+:root{color-scheme:dark;--bg:#070A16;--pan:#0E1330;--pan2:#141A30;--line:#2A2F55;--ink:#ECEBF5;--mut:#A6A9C4;--vio:#8B7CF6;--vio2:#C9C3FF;--gold:#E8B75A;--teal:#4FC3D9;--red:#FF7A8A}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;background:#070A16 center/cover no-repeat;transition:background-image .4s}
+.avi{border-radius:50%;object-fit:cover;flex:none;background:#1C2244}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--vio2);outline-offset:2px}
+h1,h2,h3{font-family:Cinzel,serif;margin:0;line-height:1.1}
+.app{position:relative;z-index:1;max-width:760px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:#0B0F1Ecc;border-inline:1px solid var(--line)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0B0F1E}
+header .where{flex:1}
+header .where b{display:block;font-family:Cinzel,serif;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:420px){header .where b{font-size:15px}.me .xb{width:56px}}
+header .where span{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--pan2);border:1px solid var(--line)}
+.me .nm{font-size:14px;font-weight:600;line-height:1.1}
+.me .xb{height:4px;width:70px;border-radius:9px;background:#1C2244;margin-top:3px;overflow:hidden}
+.me .xb i{display:block;height:100%;background:var(--vio)}
+.sim{font-size:12px;color:#1a1300;background:var(--gold);padding:3px 14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.tabbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line);background:#0B0F1E;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{min-height:54px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tabbar button[aria-current=true]{color:var(--vio2);font-weight:600}
+.tabbar svg{width:20px;height:20px}
+.ppl{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--pan2);font-size:13px;font-weight:600;color:var(--vio2)}
+.ppl svg{width:18px;height:18px}
+#people{position:fixed;top:0;bottom:0;right:0;z-index:15;width:min(88vw,330px);background:#0B0F1E;border-inline-start:1px solid var(--line);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .25s}
+#people.open{transform:none;box-shadow:-10px 0 40px #000a}
+#people .ph{display:flex;align-items:center;gap:8px;padding:14px;border-bottom:1px solid var(--line)}
+#people .ph h2{flex:1;font-size:18px}
+#people .pl{flex:1;overflow-y:auto;padding:10px 12px 20px;display:flex;flex-direction:column;gap:8px}
+.pr{display:flex;gap:10px;align-items:center;padding:8px;border-radius:14px;background:var(--pan2)}
+.pr .pi{flex:1;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.pr .pi .badge{align-self:flex-start}
+.pr .pi small{font-size:12px;color:var(--mut)}
+.pr .pa{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.pr .rate{min-height:30px;padding:3px 10px;font-size:12px;white-space:nowrap}
+@media(min-width:1150px){#people{left:calc(50% + 381px);right:auto;width:320px;transform:none;box-shadow:none}#pplX{display:none}.ppl{display:none}}
+/* ---------- Telefon ayarları (mobil deneme yayını) ---------- */
+html{-webkit-text-size-adjust:100%}
+button,a,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+input,select,textarea{font-size:16px}                     /* iPhone'da yazarken ekran büyümesin */
+.app{height:var(--app-h,100dvh);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+header{padding-top:max(10px,env(safe-area-inset-top))}
+.klavye .tabbar,.klavye .composer .hint{display:none}       /* klavye açıkken yazı kutusuna yer aç */
+.klavye .tabbar{padding-bottom:0}
+@media (pointer:coarse){
+  .rate{min-height:40px;padding:6px 14px}
+  .rep{min-height:40px;padding:8px 6px}
+  .btag{min-height:34px;padding:4px 12px}
+  .pr .rate{min-height:38px}
+}
+/* Yatay telefon: alçak ekranda üst kısımlar küçülür */
+@media (orientation:landscape) and (max-height:520px){
+  header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}
+  header .where span{display:none}
+  .sim{font-size:11px;padding:2px 10px}
+  .tabbar button{min-height:42px;flex-direction:row;gap:6px}
+  .composer{padding:4px 10px}
+  .composer .hint{display:none}
+  .chips{padding:6px 10px}
+}
+/* Klavye açıkken ya da yatay telefonda balon sekmeleri tek satıra iner */
+.klavye .chip2 .ci>span,.klavye .chip span,.klavye header .where span{display:none}
+.klavye .chip2,.klavye .chip{min-height:36px}
+@media (orientation:landscape) and (max-height:520px){
+  .chip2 .ci>span,.chip span{display:none}
+  .chip2,.chip{min-height:36px}
+}
+[hidden]{display:none!important}   /* gizli öğeler (ör. hediye listesi) CSS display kuralına rağmen gizli kalsın */

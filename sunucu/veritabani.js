@@ -1,0 +1,38 @@
+// ---------- D1 veritabanı şeması ----------
+// Tablolar ilk istekte kendiliğinden kurulur; konsolda komut çalıştırmak gerekmez.
+// Şemayı değiştirirsen SEMA_SURUM'u bir artır ve değişikliği ADIMLAR listesinin sonuna ekle (eski adımları silme).
+const SEMA_SURUM = 1;
+const ADIMLAR = [
+  // 1: hesaplar, karakterler, oturumlar, e-posta bağlantıları, mesajlar, puanlar
+  `CREATE TABLE IF NOT EXISTS hesap (
+    id TEXT PRIMARY KEY, eposta TEXT UNIQUE, google TEXT UNIQUE,
+    olusma INTEGER NOT NULL, son_giris INTEGER, durum TEXT NOT NULL DEFAULT 'aktif')`,
+  `CREATE TABLE IF NOT EXISTS karakter (
+    hesap_id TEXT PRIMARY KEY REFERENCES hesap(id), nick TEXT NOT NULL, nick_k TEXT NOT NULL UNIQUE,
+    irk TEXT NOT NULL, avatar INTEGER NOT NULL, cinsiyet TEXT, gercek_cinsiyet TEXT, ayni INTEGER NOT NULL DEFAULT 0,
+    dogum TEXT NOT NULL, dil TEXT NOT NULL DEFAULT 'tr', onay_surum TEXT, onay_zaman INTEGER,
+    xp INTEGER NOT NULL DEFAULT 0, toz INTEGER NOT NULL DEFAULT 0, gp INTEGER NOT NULL DEFAULT 0, olusma INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS oturum (anahtar TEXT PRIMARY KEY, hesap_id TEXT NOT NULL, bitis INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS oturum_hesap ON oturum(hesap_id)`,
+  `CREATE TABLE IF NOT EXISTS eposta_kod (anahtar TEXT PRIMARY KEY, eposta TEXT NOT NULL, hatirla INTEGER NOT NULL, bitis INTEGER NOT NULL, zaman INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS eposta_kod_e ON eposta_kod(eposta, zaman)`,
+  `CREATE TABLE IF NOT EXISTS mesaj (id TEXT PRIMARY KEY, hesap_id TEXT NOT NULL, yer TEXT NOT NULL, metin TEXT NOT NULL, zaman INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS mesaj_yer ON mesaj(yer, zaman)`,
+  `CREATE TABLE IF NOT EXISTS puan (
+    id INTEGER PRIMARY KEY, veren TEXT NOT NULL, alan TEXT NOT NULL, mesaj TEXT NOT NULL, olcut TEXT NOT NULL,
+    agirlik REAL NOT NULL, xp INTEGER NOT NULL, gun TEXT NOT NULL, zaman INTEGER NOT NULL, UNIQUE(veren, mesaj))`,
+  `CREATE INDEX IF NOT EXISTS puan_veren ON puan(gun, veren, alan)`,
+  `CREATE TABLE IF NOT EXISTS sema (ad TEXT PRIMARY KEY, surum INTEGER NOT NULL)`,
+];
+let hazir = false;   // aynı sunucu kopyasında şema bir kez kontrol edilir
+
+export async function semaHazirla(db) {
+  if (hazir) return;
+  let s = 0;
+  try { s = (await db.prepare(`SELECT surum FROM sema WHERE ad = 'mithland'`).first('surum')) || 0; } catch (e) { s = 0; }
+  if (s < SEMA_SURUM) {
+    await db.batch([...ADIMLAR.map(q => db.prepare(q)),
+      db.prepare(`INSERT INTO sema (ad, surum) VALUES ('mithland', ?) ON CONFLICT(ad) DO UPDATE SET surum = excluded.surum`).bind(SEMA_SURUM)]);
+  }
+  hazir = true;
+}
