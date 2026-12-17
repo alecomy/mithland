@@ -22,7 +22,7 @@ ICONS.kisiler = '<circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor"
 const LOCK = '<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="2"/>';
 function renderTabs() {
   if (!TABS.some(t => t[0] === S.tab)) { S.sub = S.tab === 'kayit' || S.tab === 'test' ? S.tab : S.sub; S.tab = 'profil'; }
-  const nIn = Object.values(S.fr || {}).filter(v => v === 'in').length, nDM = Object.values(S.dm || {}).reduce((t, d) => t + (d.ok || 0), 0), dmLock = levelOf(S.me.xp) < DM_OPEN;
+  const nIn = Object.values(S.fr || {}).filter(v => v === 'in').length, nDM = Object.values(S.dm || {}).reduce((t, d) => t + (d.ok || 0), 0), dmLock = levelOf(S.me.xp) < DM_OPEN && !(CANLI && Object.values(S.dm || {}).some(d => d.id));   // canlıda davet alan her levelda yazabilir
   $('tabbar').innerHTML = TABS.map(([k, n]) => `<button data-t="${k}" aria-current="${S.tab===k}"${k === 'mesaj' && dmLock ? ' aria-label="Mesajlar, level 11\'de açılır"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${k === 'mesaj' && dmLock ? LOCK : ICONS[k]}</svg>${n}${k === 'kisiler' && nIn ? `<span class="dot">${nIn}</span>` : ''}${k === 'mesaj' && nDM ? `<span class="dot">${nDM}</span>` : ''}</button>`).join('');
   $('tabbar').querySelectorAll('button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; if (S.tab === 'profil') S.sub = 'me'; save(); renderAll(); });
 }
@@ -39,7 +39,7 @@ const sayfaAdi = () => S.tab === 'profil' ? (SAYFALAR['profil:' + (S.sub || 'me'
 function git(url) { saveNow(); location.href = url; }
 function renderMain() {
   if (sayfaAdi() !== SAYFA) { git(sayfaAdi()); return; }
-  if (CANLI) { canliBaglan(); if (CANLI_KAPALI.includes(SAYFA)) { canliKapaliCiz($('main')); return; } }   // canli.js
+  if (CANLI) { canliBaglan(); if (CANLI_KAPALI.includes(SAYFA)) { canliKapaliCiz($('main')); return; } if (SAYFA === 'mesajlar.html') { canliMesajlarCiz($('main')); return; } }   // canli.js
   sayfaCiz($('main'));
 }
 function renderAll() { renderHead(); renderTabs(); renderMain(); }

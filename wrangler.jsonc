@@ -29,10 +29,11 @@
 
   // Canlı meydan: her galaksi bir oda (sunucu/meydan.js). Ücretsiz planda SQLite'lı Durable Object.
   "durable_objects": {
-    "bindings": [ { "name": "MEYDAN", "class_name": "Meydan" } ]
+    "bindings": [ { "name": "MEYDAN", "class_name": "Meydan" }, { "name": "KUTU", "class_name": "Kutu" } ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["Meydan"] }
+    { "tag": "v1", "new_sqlite_classes": ["Meydan"] },
+    { "tag": "v2", "new_sqlite_classes": ["Kutu"] }
   ],
 
   // Her yayından önce sohbet denetimi listeleri sunucuya kopyalanır (arac/denetim-uret.mjs)

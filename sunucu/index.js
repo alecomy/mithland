@@ -13,6 +13,12 @@
 //   POST /api/puan                   {mesaj, olcutler}  bir mesajı puanla (Kural 1)
 //   POST /api/cikis                  oturumu kapat
 //   GET  /api/canli?gx=ana           canlı meydan (WebSocket). Misafir yalnızca izler
+//   GET  /api/kutu                   kişisel bildirim kutusu (WebSocket): özel mesaj, davet, arkadaşlık
+//   GET  /api/sosyal                 arkadaşlar, istekler, engellenenler, özel sohbetler
+//   POST /api/arkadas {nick, is}     is: istek | kabul | red | sil
+//   POST /api/engel {nick, is}       is: engelle | kaldir
+//   POST /api/ozel/davet {nick} · /api/ozel/yanit {id, kabul} · /api/ozel/kapat {id} · /api/ozel/yaz {id, metin}
+//   GET  /api/ozel/mesajlar?id=
 import {json, hata, govdeAl, kokenUygun} from './yardim.js';
 import {semaHazirla} from './veritabani.js';
 import {oturumAc, oturumHesap, oturumKapat} from './oturum.js';
@@ -22,8 +28,10 @@ import {epostaHesap, googleHesap, ben, karakterKur, onayYenile} from './hesap.js
 import {puanVer} from './puan.js';
 import {karakterGorunum} from './hesap.js';
 export {Meydan} from './meydan.js';
+export {Kutu} from './kutu.js';
+import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
 
-const SURUM = '2.0.1';
+const SURUM = '3.0.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
@@ -68,6 +76,15 @@ async function api(istek, env, url) {
   if (!hesap) return hata('Oturum yok', 401);
   if (yol === '/api/karakter' && yaz) return sonuc(await karakterKur(db, hesap, await govdeAl(istek)));
   if (yol === '/api/onay' && yaz) return sonuc(await onayYenile(db, hesap, await govdeAl(istek)));
+  if (yol === '/api/kutu') {
+    if (istek.headers.get('upgrade') !== 'websocket') return hata('WebSocket bekleniyor', 426);
+    const ileri = new Request(istek); ileri.headers.delete('cookie');
+    return env.KUTU.get(env.KUTU.idFromName('kutu:' + hesap.id)).fetch(ileri);
+  }
+  if (yol === '/api/sosyal' && !yaz) return json(await sosyalDurum(db, hesap));
+  if (yol === '/api/ozel/mesajlar' && !yaz) return sonuc(await ozelMesajlar(db, hesap, url.searchParams.get('id')));
+  const SOSYAL = {'/api/arkadas': arkadasIslem, '/api/engel': engelIslem, '/api/ozel/davet': ozelDavet, '/api/ozel/yanit': ozelYanit, '/api/ozel/kapat': ozelKapat, '/api/ozel/yaz': ozelYaz};
+  if (SOSYAL[yol] && yaz) return sonuc(await SOSYAL[yol](env, db, hesap, (await govdeAl(istek)) || {}));
   if (yol === '/api/puan' && yaz) {
     const r = await puanVer(db, hesap, (await govdeAl(istek)) || {});
     if (r.durum === 200 && r.yer) {   // puan alan kişi canlı meydandaysa XP'si anında güncellensin

@@ -1,6 +1,7 @@
 // ---------- Özel sohbet (Kural 10, 10.1) ----------
 const dmOpenCount = () => Object.values(S.dm).filter(d => d.st === 'open' || d.st === 'pending').length;
 function inviteDM(n) {
+  if (CANLI) return canliDavet(n);   // canli-sosyal.js
   if (dmOpenCount() >= dmLimit(levelOf(S.me.xp))) { toast('Aynı anda özel sohbet sınırına ulaştın.', 'red'); return; }
   S.dm[n] = {st:'pending', msgs:[]}; save(); renderAll();
   toast(`${esc(n)} kişisine özel sohbet daveti gönderildi.`);

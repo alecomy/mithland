@@ -2,16 +2,17 @@
 function sayfaCiz(main) {
   const sub = S.ksub || 'fr', L = levelOf(S.me.xp), F = fr();
   const met = [...new Set(S.balloons.filter(b => b.msgs.some(m => m.from === S.me.nick)).flatMap(b => b.msgs.map(m => m.from)))].filter(n => bot(n) && !F[n]);
-  const sug = met.length ? met : S.bots.map(b => b.nick).filter(n => !F[n]);
+  const sug = met.length ? met : (CANLI ? (S.canliKisiler || []) : S.bots.map(b => b.nick)).filter(n => !F[n] && n !== S.me.nick && S.dm[n]?.st !== 'blocked');
   const row = (n, acts) => { const p = bot(n); return `<li>${`<button class="avb" data-card="${esc(n)}" aria-label="${esc(n)} kartını aç">${av(p.race, p.av, 36)}</button>`}<span style="flex:1">${esc(n)} ${badge(levelOf(p.xp))}${clanOf(n) ? `<br><span class="note">${esc(clanOf(n))} klanı</span>` : ''}</span>${acts}</li>`; };
   const nIn = Object.values(F).filter(v => v === 'in').length;
   let body = '';
-  if (sub === 'fr') body = friends().length ? `<ul class="list">${friends().map(n => row(n, `<button class="rate" data-call="${n}">Seslen</button><button class="rate" data-rm="${n}">Çıkar</button>`)).join('')}</ul>` : '<p class="note">Henüz arkadaşın yok. “Arkadaş edin” bölümüne bak ya da meydanda sohbet et; sohbet ettiğin kişiler istek gönderebilir.</p>';
+  if (sub === 'fr') body = friends().length ? `<ul class="list">${friends().map(n => row(n, `<button class="rate" data-call="${n}">Seslen</button><button class="rate" data-rm="${n}">Çıkar</button>`)).join('')}</ul>` : `<p class="note">Henüz arkadaşın yok. “Arkadaş edin” bölümüne bak${CANLI ? '' : ' ya da meydanda sohbet et; sohbet ettiğin kişiler istek gönderebilir'}.</p>`;
   if (sub === 'req') { const ins = Object.keys(F).filter(n => F[n] === 'in'), outs = Object.keys(F).filter(n => F[n] === 'out');
     body = (ins.length ? `<ul class="list">${ins.map(n => row(n, `<button class="btn" data-acc="${n}">Kabul et</button><button class="btn ghost" data-rej="${n}">Reddet</button>`)).join('')}</ul>` : '<p class="note">Bekleyen istek yok. Aynı balonda sohbet ettiğin kişiler istek gönderebilir.</p>')
       + (outs.length ? `<h3 style="font-size:15px;margin:14px 0 6px">Gönderdiklerin</h3><ul class="list">${outs.map(n => row(n, '<span class="note">Bekliyor…</span>')).join('')}</ul>` : ''); }
   if (sub === 'sug') body = `<p class="note" style="margin:0 0 10px">${met.length ? 'Aynı balonlarda sohbet ettiğin kişiler:' : 'Henüz kimseyle aynı balonda yazmadın; meydandakiler:'}</p>` + (sug.length ? `<ul class="list">${sug.map(n => row(n, `<button class="btn ghost" data-add="${n}">İstek gönder</button>`)).join('')}</ul>` : '<p class="note">Önerilecek kimse kalmadı.</p>');
-  if (sub === 'clan') {
+  if (sub === 'clan' && CANLI) body = '<p class="note">Klanlar bir sonraki adımda gerçek kişilerle açılacak. Klanı Elder (Lv 21+) kurar, Settler (Lv 11+) başvurur.</p>';
+  else if (sub === 'clan') {
     const cl = clanList(), mine = clanOf(S.me.nick), ranked = cl.map(c => ({c, s: clanScore(c)})).sort((a, b) => b.s.total - a.s.total);
     const d = new Date(), left = new Date(d.getFullYear(), d.getMonth() + 1, 1) - d;
     body = `<p class="note" style="margin:0 0 10px">Kural 15: klanı Elder kurar, Settler (Lv 11+) başvurur, Traveler izler. Aynı anda tek klan. Aynı klandan gelen puan yarı ağırlıkta sayılır (tahmin). Ana meydan herkese açık kalır.</p>
@@ -29,10 +30,10 @@ function sayfaCiz(main) {
     <div class="card">${body}</div></div>`;
   main.querySelectorAll('[data-ks]').forEach(b => b.onclick = () => { S.ksub = b.dataset.ks; save(); renderMain(); });
   main.querySelectorAll('.avb').forEach(b => b.onclick = () => openCard(b.dataset.card));
-  main.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { F[b.dataset.acc] = 'friend'; save(); renderAll(); toast(`${esc(b.dataset.acc)} artık arkadaşın.`); });
-  main.querySelectorAll('[data-rej],[data-rm]').forEach(b => b.onclick = () => { delete F[b.dataset.rej || b.dataset.rm]; save(); renderAll(); });
+  main.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { if (CANLI) return canliArkadas(b.dataset.acc, 'kabul', `${esc(b.dataset.acc)} artık arkadaşın.`); F[b.dataset.acc] = 'friend'; save(); renderAll(); toast(`${esc(b.dataset.acc)} artık arkadaşın.`); });
+  main.querySelectorAll('[data-rej],[data-rm]').forEach(b => b.onclick = () => { if (CANLI) return canliArkadas(b.dataset.rej || b.dataset.rm, b.dataset.rej ? 'red' : 'sil'); delete F[b.dataset.rej || b.dataset.rm]; save(); renderAll(); });
   main.querySelectorAll('[data-call]').forEach(b => b.onclick = () => seslen(b.dataset.call));
-  main.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = b.dataset.add; F[n] = 'out'; save(); renderMain(); toast(`${esc(n)} kişisine istek gönderildi.`);
+  main.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const n = b.dataset.add; if (CANLI) return canliArkadas(n, 'istek', `${esc(n)} kişisine istek gönderildi.`); F[n] = 'out'; save(); renderMain(); toast(`${esc(n)} kişisine istek gönderildi.`);
     setTimeout(() => { if (F[n] !== 'out') return; if (Math.random() < .8) { F[n] = 'friend'; toast(`${esc(n)} arkadaşlık isteğini kabul etti.`, 'gold'); } else { delete F[n]; toast(`${esc(n)} isteği reddetti.`, 'red'); } save(); renderAll(); }, 1500 + Math.random() * 1500); });
   const cOf = name => clanList().find(c => c.name === name);
   main.querySelectorAll('[data-apply]').forEach(b => b.onclick = () => { const c = cOf(b.dataset.apply); c.apps.push(S.me.nick); save(); renderMain(); toast(`${esc(c.name)} klanına başvurdun. Kurucu ${esc(c.founder)} inceliyor.`);

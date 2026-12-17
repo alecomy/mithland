@@ -3,7 +3,7 @@
 // Mesajlar, balonlar ve kim çevrimiçi sunucudan gelir. XP'nin tek kaynağı sunucudur: puanı gerçek kişiler verir.
 // Çift tıklayarak açılan deneme kopyasında CANLI kapalıdır; orada botlar eskisi gibi çalışır.
 const CANLI = SUNUCU_OLABILIR && !!(S.me && (S.me.sunucu || S.me.misafir));
-const CANLI_KAPALI = ['mesajlar.html', 'kisiler.html'];   // özel sohbet, arkadaşlık ve klanlar 3. aşamada canlıya geçer
+const CANLI_KAPALI = [];   // canlıda henüz açılmayan sayfalar (3. aşamada hepsi açıldı)
 let WS = null, WS_GX = null, wsDeneme = 0, wsZaman = null;
 
 // Deneme kopyasından kalan botları, bot sohbetlerini ve bot özel mesajlarını bu cihazdan temizle (bir kez)

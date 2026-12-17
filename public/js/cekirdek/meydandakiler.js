@@ -25,8 +25,8 @@ function renderPeople() {
   $('pplList').querySelectorAll('.avb').forEach(b => b.onclick = () => openCard(b.dataset.card));
   $('pplList').querySelectorAll('[data-dm]').forEach(b => b.onclick = () => inviteDM(b.dataset.dm));
   $('pplList').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { S.tab = 'mesaj'; S.dmSel = b.dataset.go; closePeople(); save(); renderAll(); });
-  $('pplList').querySelectorAll('[data-blk]').forEach(b => b.onclick = () => { S.dm[b.dataset.blk] = {st: 'blocked', msgs: []}; if (S.fr) delete S.fr[b.dataset.blk]; save(); renderAll(); toast(`${esc(b.dataset.blk)} engellendi. Mesajlarını görmeyeceksin, sana yazamaz (Kural 10).`); });
-  $('pplList').querySelectorAll('[data-unb]').forEach(b => b.onclick = () => { delete S.dm[b.dataset.unb]; save(); renderAll(); toast(`${esc(b.dataset.unb)} engeli kaldırıldı.`); });
+  $('pplList').querySelectorAll('[data-blk]').forEach(b => b.onclick = () => { if (CANLI) return canliEngel(b.dataset.blk, 'engelle'); S.dm[b.dataset.blk] = {st: 'blocked', msgs: []}; if (S.fr) delete S.fr[b.dataset.blk]; save(); renderAll(); toast(`${esc(b.dataset.blk)} engellendi. Mesajlarını görmeyeceksin, sana yazamaz (Kural 10).`); });
+  $('pplList').querySelectorAll('[data-unb]').forEach(b => b.onclick = () => { if (CANLI) return canliEngel(b.dataset.unb, 'kaldir'); delete S.dm[b.dataset.unb]; save(); renderAll(); toast(`${esc(b.dataset.unb)} engeli kaldırıldı.`); });
   $('pplList').querySelectorAll('[data-call]').forEach(b => b.onclick = () => {
     closePeople(); seslen(b.dataset.call);
   });

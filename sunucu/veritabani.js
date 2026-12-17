@@ -1,7 +1,7 @@
 // ---------- D1 veritabanı şeması ----------
 // Tablolar ilk istekte kendiliğinden kurulur; konsolda komut çalıştırmak gerekmez.
 // Şemayı değiştirirsen SEMA_SURUM'u bir artır ve değişikliği ADIMLAR listesinin sonuna ekle (eski adımları silme).
-const SEMA_SURUM = 1;
+const SEMA_SURUM = 2;
 const ADIMLAR = [
   // 1: hesaplar, karakterler, oturumlar, e-posta bağlantıları, mesajlar, puanlar
   `CREATE TABLE IF NOT EXISTS hesap (
@@ -23,6 +23,16 @@ const ADIMLAR = [
     agirlik REAL NOT NULL, xp INTEGER NOT NULL, gun TEXT NOT NULL, zaman INTEGER NOT NULL, UNIQUE(veren, mesaj))`,
   `CREATE INDEX IF NOT EXISTS puan_veren ON puan(gun, veren, alan)`,
   `CREATE TABLE IF NOT EXISTS sema (ad TEXT PRIMARY KEY, surum INTEGER NOT NULL)`,
+  // 2: arkadaşlık, engelleme, özel sohbet (3. aşama)
+  `CREATE TABLE IF NOT EXISTS arkadas (kimden TEXT NOT NULL, kime TEXT NOT NULL, durum TEXT NOT NULL, zaman INTEGER NOT NULL, PRIMARY KEY (kimden, kime))`,
+  `CREATE INDEX IF NOT EXISTS arkadas_kime ON arkadas(kime)`,
+  `CREATE TABLE IF NOT EXISTS engel (eden TEXT NOT NULL, edilen TEXT NOT NULL, zaman INTEGER NOT NULL, PRIMARY KEY (eden, edilen))`,
+  `CREATE TABLE IF NOT EXISTS ozel (id TEXT PRIMARY KEY, davet_eden TEXT NOT NULL, davetli TEXT NOT NULL, durum TEXT NOT NULL,
+    zaman INTEGER NOT NULL, son INTEGER NOT NULL, okudu_a INTEGER NOT NULL DEFAULT 0, okudu_b INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS ozel_a ON ozel(davet_eden, durum)`,
+  `CREATE INDEX IF NOT EXISTS ozel_b ON ozel(davetli, durum)`,
+  `CREATE TABLE IF NOT EXISTS ozel_mesaj (id TEXT PRIMARY KEY, ozel_id TEXT NOT NULL, hesap TEXT NOT NULL, metin TEXT NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS ozel_mesaj_o ON ozel_mesaj(ozel_id, t)`,
 ];
 let hazir = false;   // aynı sunucu kopyasında şema bir kez kontrol edilir
 

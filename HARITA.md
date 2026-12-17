@@ -193,3 +193,12 @@ mithland.com'da giriş yapan herkes (ve misafirler, yalnızca izleyerek) galaksi
 - Canlıda kapalı olanlar (3. aşama): özel sohbet ve arkadaşlık/klan sayfaları ("yakında" yazısı), rakiple/arkadaşla oyun. Galaktik mahkeme hâlâ canlandırmadır.
 - Canlıda XP'nin tek kaynağı sunucu: puanı gerçek kişiler verir (`/api/puan`). Yıldız tozu, görevler ve oyun skorları henüz tarayıcıda.
 - Çift tıklayarak açılan deneme kopyasında her şey eskisi gibi botlarla çalışır.
+
+## Arkadaşlık ve özel sohbet (3a, 2026-12-17)
+| Dosya | Ne yapar |
+|---|---|
+| sunucu/sosyal.js | Arkadaşlık (istek, kabul, red, sil), engelleme, özel sohbet (davet yalnızca Lv11+, davet edilen her levelda kabul eder; aynı anda 10, Lv21+ sınırsız), özel mesajlar (D1, denetimden geçer) |
+| sunucu/kutu.js | Durable Object `Kutu`: her hesabın kişisel bildirim odası (WebSocket /api/kutu). Yeni özel mesaj, davet ve istekleri anında iletir, bir şey saklamaz |
+| js/cekirdek/canli-sosyal.js | İstemci: kutuya bağlanır, `/api/sosyal` durumunu `S.fr` ve `S.dm`'ye aynalar (S.dm st: open, pending, davet, blocked), `canliArkadas`, `canliEngel`, `canliDavet` |
+| js/sayfalar/canli-mesajlar.js | Canlıda Mesajlar sayfası: gelen davetler, sohbetler, davet et, sohbet ekranı. Hediye ve resim henüz yok |
+- Canlıda Kişiler sayfası aynı dosyayla çalışır; düğmeler sunucuya gider. Klanlar sekmesi "yakında" der (3c).
