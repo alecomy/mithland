@@ -5,7 +5,7 @@ function lastBalloon(n) {
   return best;
 }
 function renderPeople() {
-  const all = [S.me, ...S.bots], myL = levelOf(S.me.xp);
+  const all = [S.me, ...(typeof CANLI !== 'undefined' && CANLI ? S.bots.filter(b => (S.canliKisiler || []).includes(b.nick)) : S.bots)], myL = levelOf(S.me.xp);
   $('pplBtn').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 20c.8-4 13.2-4 14 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.6 2.2 4 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>${all.length} kişi`;
   $('pplT').textContent = `Meydandakiler · ${all.length} kişi`;
   const rows = all.slice().sort((a, b) => b.xp - a.xp).map(p => {
@@ -19,7 +19,7 @@ function renderPeople() {
         : `<button class="rate" data-dm="${p.nick}">Özel sohbet</button>`;
     }
     if (!me) dm += d?.st === 'blocked' ? `<button class="rate" data-unb="${p.nick}">Engeli kaldır</button>` : `<button class="rate" data-blk="${p.nick}">Engelle</button>`;
-    return `<div class="pr"><button class="avb" data-card="${esc(p.nick)}" aria-label="${esc(p.nick)} kartını aç">${av(p.race, p.av, 40)}</button><div class="pi"><b>${esc(p.nick)}${me ? ' (sen)' : ' <span class="bot">bot</span>'}</b>${badge(L)}<small>${bb ? esc(bb.title) : 'Henüz yazmadı'}</small></div><div class="pa">${me ? '' : `<button class="rate" data-call="${p.nick}">Seslen</button>`}${dm}</div></div>`;
+    return `<div class="pr"><button class="avb" data-card="${esc(p.nick)}" aria-label="${esc(p.nick)} kartını aç">${av(p.race, p.av, 40)}</button><div class="pi"><b>${esc(p.nick)}${me ? ' (sen)' : (p.canli ? '' : ' <span class="bot">bot</span>')}</b>${badge(L)}<small>${bb ? esc(bb.title) : 'Henüz yazmadı'}</small></div><div class="pa">${me ? '' : `<button class="rate" data-call="${p.nick}">Seslen</button>`}${dm}</div></div>`;
   }).join('');
   $('pplList').innerHTML = (myL < DM_OPEN ? `<div class="sys">Özel sohbet daveti level ${DM_OPEN}'de açılır.</div>` : '') + rows;
   $('pplList').querySelectorAll('.avb').forEach(b => b.onclick = () => openCard(b.dataset.card));

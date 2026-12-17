@@ -29,10 +29,12 @@ function sayfaCiz(main) {
   main.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { S.game = b.dataset.g; save(); renderMain(); });
   main.querySelectorAll('[data-play]').forEach(b => b.onclick = () => {
     const k = b.dataset.play;
+    if (b.dataset.opp && CANLI) { toast('Rakiple canlı oyun bir sonraki aşamada açılacak. Şimdilik tek başına oyna.'); return; }
     if (b.dataset.opp) { const o = rnd(S.bots.filter(x => S.dm[x.nick]?.st !== 'blocked')); toast(`Eşleşme: ${esc(o.nick)} (Lv ${levelOf(o.xp)})`); openGame(k, o.nick); }
     else openGame(k);
   });
   main.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
+    if (CANLI) { toast('Arkadaşla canlı düello bir sonraki aşamada açılacak.'); return; }
     const k = b.dataset.inv, L = main.querySelector(`[data-invl="${k}"]`), open = L.hidden;
     L.hidden = !open; b.setAttribute('aria-expanded', open);
     if (!open) return;

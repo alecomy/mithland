@@ -27,5 +27,16 @@
   // E-posta ile giriş: Cloudflare Email Service açılınca bu satırların başındaki // işaretlerini kaldır.
   // "send_email": [ { "name": "EMAIL" } ],
 
+  // Canlı meydan: her galaksi bir oda (sunucu/meydan.js). Ücretsiz planda SQLite'lı Durable Object.
+  "durable_objects": {
+    "bindings": [ { "name": "MEYDAN", "class_name": "Meydan" } ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Meydan"] }
+  ],
+
+  // Her yayından önce sohbet denetimi listeleri sunucuya kopyalanır (arac/denetim-uret.mjs)
+  "build": { "command": "node arac/denetim-uret.mjs", "watch_dir": "public/js/cekirdek" },
+
   "observability": { "enabled": true }
 }

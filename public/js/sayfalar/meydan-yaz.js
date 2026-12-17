@@ -17,6 +17,13 @@ $('form').onsubmit = e => {
   } else if (b.genel && hedefB(konuOku({text}, S.gx || 'ana', true))) {   // konusu açık bir balona uyuyor: mesaj o balona gider
     b = hedefB(konuOku({text}, S.gx || 'ana', true)); toast(`Mesajın konusu “${esc(b.title)}” balonunda konuşuluyor, oraya eklendi.`);
   }
+  if (CANLI) {   // canlı meydan: mesaj sunucuya gider, balonu sunucu belirler; bot cevabı ve bot puanı yok (canli.js)
+    if (S.me.misafir) { toast('Yazmak için kayıt ol.', 'bad'); return; }
+    const yanitC = yanitAl();
+    if (!canliGonder(b, text, k, yanitC)) return;
+    inp.value = ''; S.me.sent = (S.me.sent || []).filter(t => now() - t < 10 * 60000); S.me.sent.push(now());
+    gorevIsle('mesaj', {b, text, target}); save(); renderAll(); return;
+  }
   inp.value = '';
   S.me.sent = (S.me.sent || []).filter(t => now() - t < 10 * 60000); S.me.sent.push(now());
   const yanit = yanitAl();   // etkilesim.js: alıntılı yanıt

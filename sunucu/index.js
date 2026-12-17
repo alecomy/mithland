@@ -12,6 +12,7 @@
 //   POST /api/onay                   hizmet metinlerini yeniden onayla
 //   POST /api/puan                   {mesaj, olcutler}  bir mesajı puanla (Kural 1)
 //   POST /api/cikis                  oturumu kapat
+//   GET  /api/canli?gx=ana           canlı meydan (WebSocket). Misafir yalnızca izler
 import {json, hata, govdeAl, kokenUygun} from './yardim.js';
 import {semaHazirla} from './veritabani.js';
 import {oturumAc, oturumHesap, oturumKapat} from './oturum.js';
@@ -19,8 +20,10 @@ import {googleDogrula} from './google.js';
 import {baglantiGonder, onaySayfasi, anahtarKullan, epostaGecerli} from './eposta.js';
 import {epostaHesap, googleHesap, ben, karakterKur, onayYenile} from './hesap.js';
 import {puanVer} from './puan.js';
+import {karakterGorunum} from './hesap.js';
+export {Meydan} from './meydan.js';
 
-const SURUM = '1.0.0';
+const SURUM = '2.0.0';
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
 
 async function api(istek, env, url) {
@@ -51,6 +54,7 @@ async function api(istek, env, url) {
     return new Response(null, {status: 303, headers: {location: '/giris.html?giris=tamam', 'set-cookie': await oturumAc(db, id, !!k.hatirla)}});
   }
   if (yol === '/api/cikis' && yaz) return json({ok: true}, 200, {'set-cookie': await oturumKapat(db, istek)});
+  if (yol === '/api/canli') return canli(istek, env, url, db);
 
   // Buradan sonrası oturum ister
   const hesap = await oturumHesap(db, istek);
@@ -58,8 +62,32 @@ async function api(istek, env, url) {
   if (!hesap) return hata('Oturum yok', 401);
   if (yol === '/api/karakter' && yaz) return sonuc(await karakterKur(db, hesap, await govdeAl(istek)));
   if (yol === '/api/onay' && yaz) return sonuc(await onayYenile(db, hesap, await govdeAl(istek)));
-  if (yol === '/api/puan' && yaz) return sonuc(await puanVer(db, hesap, (await govdeAl(istek)) || {}));
+  if (yol === '/api/puan' && yaz) {
+    const r = await puanVer(db, hesap, (await govdeAl(istek)) || {});
+    if (r.durum === 200 && r.yer) {   // puan alan kişi canlı meydandaysa XP'si anında güncellensin
+      const stub = env.MEYDAN.get(env.MEYDAN.idFromName(r.yer));
+      await stub.fetch('https://meydan/bildir', {method: 'POST', body: JSON.stringify({hesap: r.alan, xp: r.xp, toplam: r.alanXp})}).catch(() => {});
+    }
+    delete r.yer; delete r.alan; delete r.alanXp;
+    return sonuc(r);
+  }
   return hata('Bulunamadı', 404);
+}
+
+// Canlı meydana bağlan: oturum varsa karakterle, yoksa misafir olarak (yalnızca izler)
+async function canli(istek, env, url, db) {
+  if (istek.headers.get('upgrade') !== 'websocket') return hata('WebSocket bekleniyor', 426);
+  const gx = url.searchParams.get('gx') || 'ana';
+  if (!/^[a-z0-9-]{1,24}$/.test(gx)) return hata('Geçersiz galaksi', 400);
+  const hesap = await oturumHesap(db, istek);
+  let kim = {misafir: true};
+  if (hesap) {
+    const k = karakterGorunum(await db.prepare('SELECT * FROM karakter WHERE hesap_id = ?').bind(hesap.id).first());
+    if (k) kim = {hesap: hesap.id, nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp};
+  }
+  const stub = env.MEYDAN.get(env.MEYDAN.idFromName(gx));
+  const ileri = new Request('https://meydan/baglan?gx=' + gx, {headers: {upgrade: 'websocket', 'x-kim': encodeURIComponent(JSON.stringify(kim))}});
+  return stub.fetch(ileri);
 }
 
 export default {

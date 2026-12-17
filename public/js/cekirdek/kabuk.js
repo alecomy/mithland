@@ -39,6 +39,7 @@ const sayfaAdi = () => S.tab === 'profil' ? (SAYFALAR['profil:' + (S.sub || 'me'
 function git(url) { saveNow(); location.href = url; }
 function renderMain() {
   if (sayfaAdi() !== SAYFA) { git(sayfaAdi()); return; }
+  if (CANLI) { canliBaglan(); if (CANLI_KAPALI.includes(SAYFA)) { canliKapaliCiz($('main')); return; } }   // canli.js
   sayfaCiz($('main'));
 }
 function renderAll() { renderHead(); renderTabs(); renderMain(); }

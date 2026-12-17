@@ -65,13 +65,13 @@ async function girisSonrasi() {
 }
 
 // Sunucudaki karakteri bu tarayıcıya yükle. Bu tarayıcıdaki kayıt başka bir karaktere aitse sıfırlanır.
-// 1. aşama: botlardan gelen XP bu tarayıcıda kalır; sunucudaki XP gerçek oyuncuların puanıdır. İkisinden büyüğü gösterilir.
+// XP yalnızca sunucudan gelir (gerçek kişilerin puanı, Kural 1); canlı meydanda tek kaynak sunucu.
 function karakterYukle(k, h) {
   if (!S.me || S.me.misafir || S.me.nick !== k.nick) S = fresh();
   const me = S.me || {xp: 0, dust: 0, gp: 0, first: false, recv: 0, sent: []};
   S.me = Object.assign(me, {nick: k.nick, race: k.irk, av: k.avatar, gender: k.cinsiyet, realG: k.gercekCinsiyet, same: k.ayni,
     lang: k.dil, birth: k.dogum, email: (h && h.eposta) || me.email || '', login: [h && h.google ? 'g' : 'e'], sunucu: true,
-    xp: Math.max(me.xp || 0, k.xp || 0), consent: {...(me.consent || {}), v: k.onaySurum}});
+    xp: k.xp || 0, consent: {...(me.consent || {}), v: k.onaySurum}});
   if (!S.balloons.some(x => x.genel && x.gx === 'ana')) S.balloons.push({id: 'g-ana', gx: 'ana', genel: true, title: 'Genel', opened: now(), msgs: []});
 }
 

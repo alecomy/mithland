@@ -1,0 +1,96 @@
+// ---------- Canlı meydan (mithland.com): herkes aynı odada, bot yok ----------
+// Uygulama sunucudan açılınca (sunucu.js) giriş yapan herkes galaksinin canlı odasına bağlanır (sunucu/meydan.js).
+// Mesajlar, balonlar ve kim çevrimiçi sunucudan gelir. XP'nin tek kaynağı sunucudur: puanı gerçek kişiler verir.
+// Çift tıklayarak açılan deneme kopyasında CANLI kapalıdır; orada botlar eskisi gibi çalışır.
+const CANLI = SUNUCU_OLABILIR && !!(S.me && (S.me.sunucu || S.me.misafir));
+const CANLI_KAPALI = ['mesajlar.html', 'kisiler.html'];   // özel sohbet, arkadaşlık ve klanlar 3. aşamada canlıya geçer
+let WS = null, WS_GX = null, wsDeneme = 0, wsZaman = null;
+
+// Deneme kopyasından kalan botları, bot sohbetlerini ve bot özel mesajlarını bu cihazdan temizle (bir kez)
+if (CANLI && !S.canliGecis) {
+  S.bots = []; S.conv = {}; S.dm = {}; S.convSon = {};
+  S.balloons = S.balloons.filter(b => b.own);
+  S.canliGecis = true; saveNow();
+}
+if (CANLI) S.bots = S.bots.filter(b => b.canli);
+if (CANLI) document.querySelectorAll('.sim').forEach(e => e.remove());   // "diğer kullanıcılar bottur" yazısı canlıda yok
+
+// Canlı bir kişiyi tanı (avatar, ırk, level gösterilsin diye S.bots listesinde tutulur; bot değildir, canli: true)
+function canliKisi(p) {
+  if (!p || !p.nick || (S.me && p.nick === S.me.nick)) return S.me;
+  let b = S.bots.find(x => x.nick === p.nick);
+  if (!b) { b = {nick: p.nick, race: p.irk || 'insan', av: p.av || 0, xp: p.xp || 0, canli: true}; S.bots.push(b); }
+  else Object.assign(b, {race: p.irk || b.race, av: p.av ?? b.av, xp: p.xp ?? b.xp});
+  return b;
+}
+const canliMesaj = m => { canliKisi(m); return {id: m.id, from: m.nick, text: m.text, t: m.t, k: m.k, yanit: m.yanit || null}; };
+const canliGenel = gx => S.balloons.find(b => b.genel && b.gx === gx);
+
+function canliBaglan() {
+  if (!CANLI) return;
+  const gx = S.gx || 'ana';
+  if (WS && WS_GX === gx && WS.readyState <= 1) return;
+  if (WS) { WS.onclose = null; try { WS.close(); } catch (e) {} }
+  clearTimeout(wsZaman);
+  WS_GX = gx;
+  WS = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/canli?gx=' + encodeURIComponent(gx));
+  WS.onopen = () => { wsDeneme = 0; canliDurumYaz(''); };
+  WS.onmessage = e => { try { canliAl(JSON.parse(e.data)); } catch (er) { console.warn('canlı', er); } };
+  WS.onclose = () => {   // bağlantı koparsa artan aralıklarla yeniden dene
+    WS = null; canliDurumYaz('Bağlantı koptu, yeniden bağlanılıyor…');
+    wsZaman = setTimeout(canliBaglan, Math.min(30000, 1000 * 2 ** wsDeneme++));
+  };
+}
+function canliDurumYaz(t) { const el = $('yaziyor'); if (el) { el.textContent = t; el.hidden = !t; } }
+
+function canliAl(v) {
+  if (v.tip === 'durum') {
+    S.balloons = S.balloons.filter(b => (b.gx || 'ana') !== v.gx || b.own);
+    S.balloons.push({id: 'g-' + v.gx, gx: v.gx, genel: true, canli: true, title: 'Genel', opened: v.genel[0]?.t || now(), msgs: v.genel.map(canliMesaj)});
+    v.balonlar.forEach(b => S.balloons.push({id: b.id, gx: v.gx, topic: b.k, canli: true, title: b.baslik, opened: b.acilis, msgs: b.msgs.map(canliMesaj)}));
+    if (S.sel && !bal(S.sel)) { S.sel = null; S.view = 'genel'; }
+    if (v.sen && S.me && !S.me.misafir) S.me.xp = v.sen.xp;
+    canliKisiler(v.kisiler);
+  } else if (v.tip === 'mesaj') {
+    const b = v.m.balon === 'genel' ? canliGenel(WS_GX) : bal(v.m.balon);
+    if (!b) return;
+    if (v.gecici) b.msgs = b.msgs.filter(m => m.id !== v.gecici);   // kendi mesajımız: geçici kopyanın yerine sunucudaki
+    if (!b.msgs.some(m => m.id === v.m.id)) b.msgs.push(canliMesaj(v.m));
+    if (b.msgs.length > (b.genel ? 150 : 80)) b.msgs.splice(0, b.msgs.length - (b.genel ? 150 : 80));
+  } else if (v.tip === 'balon') {
+    const g = canliGenel(WS_GX); if (!g) return;
+    const t = new Set(v.tasinan);
+    const nb = {id: v.b.id, gx: WS_GX, topic: v.b.k, canli: true, title: v.b.baslik, opened: v.b.acilis, msgs: g.msgs.filter(m => t.has(m.id))};
+    g.msgs = g.msgs.filter(m => !t.has(m.id));
+    nb.msgs.push({id: 'm' + (S.seq++), sys: true, t: v.b.acilis, text: `“${v.b.baslik}” balonu açıldı: Genel akışta ${v.kisiler.length} kişi (${v.kisiler.join(', ')}) bu konuyu konuştu.`});
+    S.balloons.push(nb);
+    toast(`${v.kisiler.length} kişi aynı konuyu konuştu, “${esc(v.b.baslik)}” balonu açıldı.`);
+  } else if (v.tip === 'kisiler') {
+    canliKisiler(v.kisiler);
+  } else if (v.tip === 'puan') {
+    const once = levelOf(S.me.xp);
+    S.me.xp = v.xp;
+    if (v.ilk) toast('<b>Level 1!</b> İlk mesaj ödülü', 'gold');
+    else toast(`Mesajın beğenildi: <b>+${v.kazanc} XP</b>`);
+    if (levelOf(v.xp) > once) toast(`<b>Level ${levelOf(v.xp)}!</b>`, 'gold');
+  } else if (v.tip === 'hata') {
+    if (v.gecici) { const b = S.balloons.find(x => x.msgs.some(m => m.id === v.gecici)); if (b) b.msgs = b.msgs.filter(m => m.id !== v.gecici); }
+    toast(esc(v.text), 'red');
+  }
+  save(); if (S.tab === 'meydan') renderMain(); renderHead();
+}
+function canliKisiler(list) { S.canliKisiler = (list || []).map(p => canliKisi(p).nick); }
+
+// Mesaj gönder: ekranda hemen görünür (geçici), sunucu onaylayınca gerçek kimliğiyle yer değiştirir
+function canliGonder(b, text, k, yanit) {
+  if (!WS || WS.readyState !== 1) { toast('Canlı meydana bağlı değilsin, yeniden bağlanılıyor…', 'red'); canliBaglan(); return false; }
+  const gecici = 'g' + (S.seq++);
+  b.msgs.push({id: gecici, from: S.me.nick, text, t: now(), k, yanit, gecici: true});
+  WS.send(JSON.stringify({tip: 'yaz', text, k, kAd: k ? konuAd(k) : '', yanit, gecici}));
+  return true;
+}
+
+// Özel sohbet ve arkadaşlık sayfaları canlıda henüz kapalı
+function canliKapaliCiz(main) {
+  main.innerHTML = `<div class="card" style="margin:16px"><h2>Yakında gerçek kişilerle</h2><p class="note">Özel sohbet, arkadaşlık ve klanlar bir sonraki aşamada canlı meydana bağlanacak. Şimdilik meydanda herkesle birlikte konuşabilirsin.</p><div class="btns"><button class="btn" onclick="git('meydan.html')">Meydana dön</button></div></div>`;
+}

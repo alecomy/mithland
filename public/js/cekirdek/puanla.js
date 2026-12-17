@@ -26,6 +26,12 @@ function drawSheet() {
   });
   $('shX').onclick = closeSheet;
   $('shG').onclick = () => {
+    if (CANLI) {   // canlı meydan: puanı sunucu işler (Kural 1), kimin verdiği gizli kalır
+      $('shG').disabled = true;
+      api('puan', {mesaj: m.id, olcutler: keys}).then(r => { cinc(me); cinc(me, m.from); S.rated[m.id + '|' + me] = keys.length; toast(`Teşekkürün iletildi. ${esc(m.from)} puanı kimin verdiğini görmez.`); gorevIsle('puan'); })
+        .catch(e => toast(esc(e.message), 'red')).finally(() => { closeSheet(); save(); renderAll(); });
+      return;
+    }
     const res = applyRating(me, m.from, keys, m.id);
     if (res.ok) { toast(`Teşekkürün iletildi. ${esc(m.from)} puanı kimin verdiğini görmez.`); gorevIsle('puan'); }
     closeSheet(); save(); renderAll();

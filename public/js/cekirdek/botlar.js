@@ -33,6 +33,7 @@ let timer;
 const SPEEDS = {yavas:[11000,16000], normal:[6000,10000], hizli:[2500,4000]};
 function schedule() {
   clearTimeout(timer);
+  if (typeof CANLI !== 'undefined' && CANLI) return;   // canlı meydanda bot yok (canli.js)
   const [a, z] = SPEEDS[S.speed] || SPEEDS.normal;
   timer = setTimeout(() => { botTick(); schedule(); }, a + Math.random() * (z - a));
 }

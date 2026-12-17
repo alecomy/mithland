@@ -30,7 +30,7 @@ function genelB(gx) {
   let g = S.balloons.find(b => b.genel && b.gx === gx);
   if (!g) { g = {id: 'g-' + gx, gx, genel: true, title: 'Genel', opened: now(), msgs: []}; S.balloons.push(g); }
   S.conv = S.conv || {};
-  if (!S.conv[gx]) { S.conv[gx] = []; tohumla(gx); }
+  if (!S.conv[gx]) { S.conv[gx] = []; if (!(typeof CANLI !== 'undefined' && CANLI)) tohumla(gx); }
   return g;
 }
 // Genel akışta konu sayımı: {konu: Set(kişiler)}

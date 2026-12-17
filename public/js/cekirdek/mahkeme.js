@@ -13,7 +13,7 @@ let MAHKEME = false;
 function juriSec(haric = []) {
   const yakin = new Set(), t0 = now() - 30 * 60000;
   S.balloons.forEach(b => { if (b.msgs.some(m => m.from === S.me.nick && m.t > t0)) b.msgs.forEach(m => m.t > t0 && yakin.add(m.from)); });
-  let aday = S.bots.filter(b => levelOf(b.xp) >= 21 && !yakin.has(b.nick) && !haric.includes(b.nick)).map(b => b.nick);
+  let aday = S.bots.filter(b => !b.canli && levelOf(b.xp) >= 21 && !yakin.has(b.nick) && !haric.includes(b.nick)).map(b => b.nick);
   ['Vega','Altair','Rigel','Deneb','Mira','Sirius'].forEach(n => { if (!aday.includes(n) && !haric.includes(n)) aday.push(n); });
   return aday.sort(() => Math.random() - .5).slice(0, JURI_SAYI);
 }

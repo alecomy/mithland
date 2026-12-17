@@ -18,7 +18,7 @@ function mesajHTML(m, tb, sel) {
   const got = mine ? Object.keys(S.rated).filter(k => k.startsWith(m.id + '|')).length : 0;
   const tep = Object.entries(m.tep || {}).filter(([, ns]) => ns.length);
   return `<div class="msg ${mine ? 'mine' : ''}" data-mid="${m.id}" style="${mine && S.me.ton ? `--ton:${tonRenk(S.me.ton)}` : ''}"><button class="avb" data-card="${esc(m.from)}" aria-label="${esc(m.from)} kartını aç">${av(p.race, p.av, 36)}</button><div class="body">
-    <div class="top"><b>${esc(m.from)}</b>${badge(L)}${mine ? '' : '<span class="bot">bot</span>'}<time>${hhmm(m.t)}</time></div>
+    <div class="top"><b>${esc(m.from)}</b>${badge(L)}${mine || (bot(m.from) || {}).canli ? '' : '<span class="bot">bot</span>'}<time>${hhmm(m.t)}</time></div>
     ${tb ? `<button class="btag ${tb.id === sel.id ? 'cur' : ''}" data-b="${tb.id}" aria-label="${esc(tb.title)} balonuna yaz">${esc(tb.title)}</button>` : ''}
     ${m.yanit ? `<div class="alinti"><b>${esc(m.yanit.from)}</b> ${esc(m.yanit.text)}</div>` : ''}
     ${m.text ? `<p>${metinHTML(m.text)}</p>` : ''}${m.img ? `<img class="mimg" src="${m.img}" alt="${esc(m.from)} kişisinin gönderdiği resim">` : ''}

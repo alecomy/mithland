@@ -7,7 +7,7 @@ import {CRIT, DAILY, PAIR, MUTUAL, PER, GP_PER_LEVEL, weight, levelOf, gun} from
 export async function puanVer(db, veren, g) {
   const olcut = [...new Set(Array.isArray(g && g.olcutler) ? g.olcutler : [])].filter(k => CRIT.includes(k));
   if (!olcut.length) return {durum: 400, hata: 'En az bir ölçüt seç.'};
-  const m = await db.prepare('SELECT id, hesap_id FROM mesaj WHERE id = ?').bind(String(g.mesaj || '')).first();
+  const m = await db.prepare('SELECT id, hesap_id, yer FROM mesaj WHERE id = ?').bind(String(g.mesaj || '')).first();
   if (!m) return {durum: 404, hata: 'Mesaj bulunamadı.'};
   const alan = m.hesap_id;
   if (alan === veren.id) return {durum: 400, hata: 'Kendi mesajını puanlayamazsın.'};
@@ -36,7 +36,7 @@ export async function puanVer(db, veren, g) {
     const yeniXp = guncel.results[0] ? guncel.results[0].xp : 0;
     const atlanan = levelOf(yeniXp) - levelOf(yeniXp - xp);   // level atlayınca gelişim puanı (GP_PER_LEVEL = 1)
     if (atlanan > 0) await db.prepare('UPDATE karakter SET gp = gp + ? WHERE hesap_id = ?').bind(atlanan * GP_PER_LEVEL, alan).run();
-    return {durum: 200, xp, agirlik: w, notlar, alanLevel: levelOf(yeniXp)};
+    return {durum: 200, xp, agirlik: w, notlar, alanLevel: levelOf(yeniXp), yer: m.yer, alan, alanXp: yeniXp};
   } catch (e) {
     if (/UNIQUE/i.test(String(e && e.message))) return {durum: 409, hata: 'Bu mesajı zaten puanladın.'};
     throw e;

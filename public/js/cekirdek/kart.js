@@ -22,7 +22,7 @@ function openCard(nick) {
   $('cardv').innerHTML = `<div class="pf" style="--fc:${fc}">
     <section class="hero2">
       ${heroScene(p, e, o)}
-      <div class="htop"><button class="ib" id="cvX" aria-label="Geri">${IC.back}</button><span style="flex:1"></span>${mine ? `<button class="ib" id="cvSet" aria-label="Kart ayarları">${IC.gear}</button>` : '<span class="bot" style="align-self:center">bot</span>'}<button class="ib" id="cvShare" aria-label="Kartı paylaş">${IC.share}</button></div>
+      <div class="htop"><button class="ib" id="cvX" aria-label="Geri">${IC.back}</button><span style="flex:1"></span>${mine ? `<button class="ib" id="cvSet" aria-label="Kart ayarları">${IC.gear}</button>` : (p.canli ? '' : '<span class="bot" style="align-self:center">bot</span>')}<button class="ib" id="cvShare" aria-label="Kartı paylaş">${IC.share}</button></div>
       <div class="hright">
         <div class="hname">${emblem(p.race, '#B9AEFF')}<div><h1>${esc(p.nick)}${mine ? `<button class="ib sm" id="cvEdit" aria-label="Sözünü düzenle">${IC.pen}</button>` : ''}</h1><div class="clan">${IC.crown}${esc(clanOf(p.nick) ? clanOf(p.nick) + ' klanı' : 'Klansız')}</div></div></div>
         <div class="lvl2">Lv. ${L} <small>${st}</small></div>

@@ -182,3 +182,14 @@ Uygulama mithland.com'dan açılınca giriş ve karakter sunucuda saklanır; çi
 | js/sayfalar/giris-sunucu.js | Gerçek Google düğmesi, e-posta bağlantısı, girişten sonra karakteri sunucudan yükleme, kayıt sonunda karakteri sunucuda kurma |
 - 1. aşamada meydan, botlar, oyunlar ve XP hâlâ tarayıcıda çalışır. Botlardan gelen XP yerel kalır; ekranda yerel ile sunucudaki XP'den büyüğü görünür. 2. aşamada (canlı meydan, Durable Objects) XP'nin tek kaynağı sunucu olur.
 - `sw.js` `/api/` isteklerini önbelleğe almaz.
+
+## Canlı meydan (2. aşama, 2026-12-17, Ali isteği: botlar kalksın, herkes aynı yerde)
+mithland.com'da giriş yapan herkes (ve misafirler, yalnızca izleyerek) galaksinin aynı canlı odasına bağlanır. Bot yoktur.
+| Dosya | Ne yapar |
+|---|---|
+| sunucu/meydan.js | Durable Object `Meydan`: her galaksi bir oda (WebSocket). Son mesajlar ve balonlar odanın SQLite'ında; mesajlar D1 `mesaj` tablosuna da yazılır (puanlama için). Balon: Genel akışta aynı konuyu 60 dk'da 5 farklı kişi konuşunca açılır. Flood/tekrar sınırı, ilk mesajda Level 1 (Kural 7), puan alan kişiye anında XP bildirimi |
+| sunucu/denetim.js | Sunucuda küfür/kişisel bilgi/link/anlamsız mesaj denetimi. Listeler istemcidekilerin aynısı: `arac/denetim-uret.mjs` her yayında `public/js/cekirdek/` dosyalarından `sunucu/uretilen/denetim-kelime.js` üretir. Yani karaliste.js'i değiştirmek sunucuyu da günceller |
+| js/cekirdek/canli.js | İstemci: `CANLI` (sunucudan açıldıysa açık), `canliBaglan()`, `canliGonder()`, gelen mesaj/balon/kişi/puan olayları. Canlı kişiler `S.bots` listesinde `canli: true` ile tutulur (avatar ve level gösterimi için); bot değildirler |
+- Canlıda kapalı olanlar (3. aşama): özel sohbet ve arkadaşlık/klan sayfaları ("yakında" yazısı), rakiple/arkadaşla oyun. Galaktik mahkeme hâlâ canlandırmadır.
+- Canlıda XP'nin tek kaynağı sunucu: puanı gerçek kişiler verir (`/api/puan`). Yıldız tozu, görevler ve oyun skorları henüz tarayıcıda.
+- Çift tıklayarak açılan deneme kopyasında her şey eskisi gibi botlarla çalışır.
