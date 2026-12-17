@@ -70,3 +70,5 @@ header{padding-top:max(10px,env(safe-area-inset-top))}
   .chip2,.chip{min-height:36px}
 }
 [hidden]{display:none!important}   /* gizli öğeler (ör. hediye listesi) CSS display kuralına rağmen gizli kalsın */
+/* Google düğmesi: sayfa koyu temada olduğu için çerçevesi beyaz zemin çizmesin */
+#gBtn{color-scheme:light;background:transparent}#gBtn iframe{color-scheme:light;background:transparent!important}

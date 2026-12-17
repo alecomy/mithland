@@ -6,7 +6,7 @@
 function sunucuGirisHTML(T, kayit) {
   const s = SUNUCU, kapali = k => `<button class="btn ghost" aria-disabled="true" style="opacity:.55">${T[k]} · ${T.yakinda}</button>`;
   return `<div class="btns" style="flex-direction:column;align-items:stretch">
-      ${s.google ? '<div id="gBtn" style="min-height:44px;display:flex;justify-content:center"></div>' : kapali('g')}
+      ${s.google ? '<div id="gBtn" style="min-height:44px;display:flex;justify-content:center;color-scheme:light"></div>' : kapali('g')}
       ${kapali('f')}${kapali('a')}
       <button class="btn${ob.method === 'e' ? ' ghost' : ''}" data-m="e">${kayit ? T.e : 'E-posta ile giriş'}</button></div>
     ${ob.method === 'e' ? `<div class="field" style="margin-top:12px"><label for="em">E-posta</label><input type="email" id="em" autocomplete="email" value="${esc(ob.email || '')}" placeholder="ornek@posta.com"><div class="err" id="emErr"></div></div>
