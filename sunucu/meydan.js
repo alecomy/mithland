@@ -27,6 +27,7 @@ export class Meydan extends DurableObject {
   async fetch(istek) {
     const u = new URL(istek.url);
     if (u.pathname === '/bildir') return this.bildir(await istek.json());
+    if (u.pathname === '/saglik') return Response.json({ok: true, mesaj: this.sql.exec('SELECT COUNT(*) AS n FROM mesaj').one().n, bagli: this.ctx.getWebSockets().length});
     const kim = JSON.parse(decodeURIComponent(istek.headers.get('x-kim') || '%7B%7D'));
     const gx = u.searchParams.get('gx') || 'ana';
     const [istemci, sunucu] = Object.values(new WebSocketPair());

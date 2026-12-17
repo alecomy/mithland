@@ -54,6 +54,10 @@ async function api(istek, env, url) {
     return new Response(null, {status: 303, headers: {location: '/giris.html?giris=tamam', 'set-cookie': await oturumAc(db, id, !!k.hatirla)}});
   }
   if (yol === '/api/cikis' && yaz) return json({ok: true}, 200, {'set-cookie': await oturumKapat(db, istek)});
+  if (yol === '/api/canli/saglik') {   // canlı odanın durumu (bağlantı sorunlarını anlamak için)
+    try { const r = await env.MEYDAN.get(env.MEYDAN.idFromName(url.searchParams.get('gx') || 'ana')).fetch('https://meydan/saglik'); return new Response(await r.text(), {status: r.status, headers: {'content-type': 'application/json'}}); }
+    catch (e) { return hata('Oda hatası: ' + e.message, 500); }
+  }
   if (yol === '/api/canli') return canli(istek, env, url, db);
 
   // Buradan sonrası oturum ister
