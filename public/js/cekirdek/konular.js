@@ -14,8 +14,8 @@ const TOPICS = [
   {id:'b5', title:'Gece kuşları', who:['Tarvos','Kaan'], kw:['gece','uyku','uyuy','uykusuz','sabaha','rüya','alarm','esni','papatya','yorgun','iyi geceler','ay ışığı','yıldız izle']},
   {id:'b6', title:'Hafta sonu planları', who:['Mira','Nova'], kw:['hafta sonu','plan','yürüyüş','gezi','piknik','tatil','kamp','cumartesi','pazar ','doğa','bisiklet','deniz','müze','sergi','film gecesi','dinlen']}
 ];
-// Balonun doğma kuralı (Ali kararı): Genel akışta aynı konuyu 5 farklı kişi konuşunca o konunun balonu açılır
-const KONU_ESIK = 5;
+// Balonun doğma kuralı (Ali kararı): Genel akışta aynı konuyu KONU_ESIK (şimdilik 2) farklı kişi konuşunca o konunun balonu açılır
+const KONU_ESIK = 2;                     // Ali kararı (2026-12-17, deneme süresi): 2 farklı kişi yeterli (önce 5)
 const KONU_PENCERE = 60 * 60e3;          // TAHMİN: son 60 dakikadaki mesajlar sayılır
 const SOHBET_ADIM = 50;                  // Ali kararı: her bot sohbeti 50 mesaj sürer
 const PARALEL = 2;                       // TAHMİN: bir galakside aynı anda 2 bot sohbeti yürür

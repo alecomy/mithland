@@ -4,6 +4,7 @@
 import {levelOf, OZEL_SOHBET_LV} from './kurallar.js';
 import {denetle} from './denetim.js';
 import {haberVer} from './kutu.js';
+import {yazmaEngeli} from './ceza.js';
 
 const ozelSinir = L => (L >= 21 ? Infinity : 10);   // istemcideki dmLimit ile aynı
 const kid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
@@ -143,6 +144,8 @@ export async function ozelYaz(env, db, hesap, g) {
   if (son && simdi - son < 1500) return hata(429, 'Çok hızlı yazıyorsun, biraz yavaşla.');
   const engel = denetle(metin);
   if (engel) return hata(400, engel);
+  const ceza = await yazmaEngeli(db, hesap.id);
+  if (ceza) return hata(403, ceza);
   const ben = await benim(db, hesap), id = kid();
   await db.batch([
     db.prepare('INSERT INTO ozel_mesaj (id, ozel_id, hesap, metin, t) VALUES (?, ?, ?, ?, ?)').bind(id, o.id, hesap.id, metin, simdi),

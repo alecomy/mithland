@@ -3,7 +3,16 @@
 // Ali kararı: Kural 1 kalır, "Puanla" mesajın altında görünmez; menüden ya da uzun basınca açılır, kimin puan verdiği gizlidir.
 const TEPKILER = ['👍', '❤️', '😂', '😮', '👏'];
 let GORULEN = 0;   // ekranda en son görülen mesaj numarası (yeni mesaj çubuğu için)
-const mno = m => +String(m.id).replace(/\D/g, '') || 0;
+const mno = m => m.t || 0;   // mesaj sırası zamandan (canlı mesaj kimlikleri sayı değil)
+// Otomatik kaydırma: kullanıcı en alttaysa (ya da son mesajı görüyorsa) yeni mesajda en alta inilir.
+// Durum kullanıcının kendi kaydırmasından tutulur; çizim sonrası yükseklik değişse de kaybolmaz.
+let ALTTA = true;
+const ALT_PAY = 160;
+const altaYakin = main => main.scrollHeight - main.scrollTop - main.clientHeight < ALT_PAY;
+function altaIn(main) {
+  const in_ = () => { if (ALTTA) main.scrollTop = main.scrollHeight; };
+  main.scrollTop = main.scrollHeight; requestAnimationFrame(in_); setTimeout(in_, 120); setTimeout(in_, 400);
+}
 // Metin: @nick ve senin adın vurgulanır
 function metinHTML(t) {
   let h = esc(t);
@@ -94,7 +103,18 @@ function baglaEtkilesim(main) {
     el.addEventListener('pointermove', e => { if (Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 10) clearTimeout(t); });
     el.addEventListener('contextmenu', e => { e.preventDefault(); mesajMenu(id); });
   });
-  if ($('yeniBar')) $('yeniBar').onclick = () => { main.scrollTop = main.scrollHeight; };
-  if (!main.dataset.kaydir) { main.dataset.kaydir = 1; main.addEventListener('scroll', () => { if (main.scrollHeight - main.scrollTop - main.clientHeight < 80 && $('yeniBar')) { $('yeniBar').remove(); GORULEN = Math.max(0, ...S.balloons.flatMap(b => b.msgs).map(mno)); } }); }
+  if ($('yeniBar')) $('yeniBar').onclick = () => { ALTTA = true; altaIn(main); };
+  if (!main.dataset.kaydir) {
+    main.dataset.kaydir = 1;
+    // Yalnızca kullanıcının kendi hareketi (dokunma, tekerlek, tuş; ardından gelen kayma dahil) "alttan ayrıldı" sayılır
+    let sonEl = 0; const el = () => { sonEl = Date.now(); };
+    ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown'].forEach(k => main.addEventListener(k, el, {passive: true}));
+    main.addEventListener('scroll', () => {
+      const yakin = altaYakin(main), kullanici = Date.now() - sonEl < 1500;
+      if (kullanici) sonEl = Date.now();   // parmak kalktıktan sonraki kayma da kullanıcının
+      if (kullanici || yakin) ALTTA = yakin;
+      if (yakin && $('yeniBar')) { $('yeniBar').remove(); GORULEN = Math.max(0, ...S.balloons.flatMap(b => b.msgs).map(mno)); }
+    }, {passive: true});
+  }
   yanitCiz();
 }

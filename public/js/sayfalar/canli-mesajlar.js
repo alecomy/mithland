@@ -32,13 +32,14 @@ function canliSohbetCiz(main, who, d) {
   }
   d.ok = 0;
   main.innerHTML = `<div class="pad" style="gap:12px">
-    <div style="display:flex;align-items:center;gap:10px"><button class="rate" id="dmBack" aria-label="Mesajlara dön">‹ Geri</button>${av(p.race, p.av, 36)}<b style="flex:1">${esc(who)}</b><button class="rate" id="dmEnd">Kapat</button><button class="rate" id="dmBlock">Engelle</button></div>
+    <div style="display:flex;align-items:center;gap:10px"><button class="rate" id="dmBack" aria-label="Mesajlara dön">‹ Geri</button>${av(p.race, p.av, 36)}<b style="flex:1">${esc(who)}</b><button class="rate" id="dmEnd">Kapat</button><button class="rate" id="dmBlock">Engelle</button><button class="rate" id="dmRep">Şikâyet</button></div>
     <div class="msgs" style="padding:0">${d.msgs.map(m => { const q = person(m.from) || p; return `<div class="msg ${m.from === S.me.nick ? 'mine' : ''}">${av(q.race, q.av, 32)}<div class="body"><div class="top"><b>${esc(m.from)}</b><time>${hhmm(m.t)}</time></div><p>${esc(m.text)}</p></div></div>`; }).join('') || '<p class="note">Henüz mesaj yok. İlk mesajı sen yaz.</p>'}</div>
     <form id="dmF" class="composer" style="border:0;padding:0;background:none" autocomplete="off"><div style="display:flex;gap:8px"><input id="dmT" maxlength="280" placeholder="Özel mesaj yaz…" aria-label="Özel mesaj" style="flex:1;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)"><button class="btn">Gönder</button></div></form>
   </div>`;
   $('dmBack').onclick = () => { S.dmSel = null; save(); renderMain(); };
   $('dmEnd').onclick = async () => { if (await sosyalIs('ozel/kapat', {id: d.id}, 'Özel sohbet kapandı.')) { S.dmSel = null; renderMain(); } };
   $('dmBlock').onclick = async () => { S.dmSel = null; await canliEngel(who, 'engelle'); renderMain(); };
+  $('dmRep').onclick = () => { const son = d.msgs.filter(m => m.from === who).pop(); if (!son) { toast('Şikâyet edilecek bir mesajı yok.'); return; } report(son.id, son); };
   $('dmF').onsubmit = async e => {
     e.preventDefault(); const t = $('dmT').value.trim(); if (!t) return;
     if (!moderate(t, 'dm')) return;

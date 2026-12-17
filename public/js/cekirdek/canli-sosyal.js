@@ -44,7 +44,8 @@ function kutuAl(v) {
     else { d.ok = (d.ok || 0) + 1; toast(`${esc(v.m.from)} sana özel mesaj yazdı.`); renderTabs(); }
     save(); return;
   }
-  if (v.metin) toast(esc(v.metin), 'gold');
+  if (v.metin) toast(esc(v.metin), v.tip === 'ceza' ? 'red' : 'gold');
+  if (v.tip === 'ceza') benYenile();
   sosyalYenile();
 }
 
@@ -57,4 +58,13 @@ const canliArkadas = (nick, is, basari) => sosyalIs('arkadas', {nick, is}, basar
 const canliEngel = (nick, is) => sosyalIs('engel', {nick, is}, is === 'kaldir' ? `${esc(nick)} engeli kaldırıldı.` : `${esc(nick)} engellendi. Mesajlarını görmeyeceksin, sana yazamaz (Kural 10).`);
 const canliDavet = nick => sosyalIs('ozel/davet', {nick}, `${esc(nick)} kişisine özel sohbet daveti gönderildi.`);
 
-if (CANLI) kutuBaglan();
+// Hesabın sunucudaki durumu: XP, moderatörlük, susturma/uzaklaştırma (yazma kutusu bunlara bakar)
+async function benYenile() {
+  if (!CANLI || !S.me || S.me.misafir) return;
+  try { const b = await api('ben'); if (!b.hesap || !b.karakter) return;
+    S.me.xp = b.karakter.xp; S.me.moderator = !!b.moderator;
+    if (b.ceza) { S.me.mute = b.ceza.susturma || 0; S.me.ban = b.ceza.uzak || 0; S.me.pen = b.ceza.kademe || 0; }
+    save(); renderHead();
+  } catch (e) {}
+}
+if (CANLI) { kutuBaglan(); benYenile(); }

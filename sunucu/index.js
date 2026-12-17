@@ -19,6 +19,8 @@
 //   POST /api/engel {nick, is}       is: engelle | kaldir
 //   POST /api/ozel/davet {nick} · /api/ozel/yanit {id, kabul} · /api/ozel/kapat {id} · /api/ozel/yaz {id, metin}
 //   GET  /api/ozel/mesajlar?id=
+//   POST /api/sikayet {mesaj, sebep} · GET /api/sikayetlerim
+//   GET  /api/mod/sikayetler · POST /api/mod/karar {id, hakli, not}   yalnızca MODERATORLER (wrangler.jsonc)
 import {json, hata, govdeAl, kokenUygun} from './yardim.js';
 import {semaHazirla} from './veritabani.js';
 import {oturumAc, oturumHesap, oturumKapat} from './oturum.js';
@@ -29,9 +31,11 @@ import {puanVer} from './puan.js';
 import {karakterGorunum} from './hesap.js';
 export {Meydan} from './meydan.js';
 export {Kutu} from './kutu.js';
+import {sikayetEt, sikayetlerim, modListe, modKarar, moderatorMu} from './sikayet.js';
+import {cezaOku} from './ceza.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
 
-const SURUM = '3.0.0';
+const SURUM = '3.1.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
@@ -72,7 +76,12 @@ async function api(istek, env, url) {
 
   // Buradan sonrası oturum ister
   const hesap = await oturumHesap(db, istek);
-  if (yol === '/api/ben' && !yaz) return json(hesap ? await ben(db, hesap) : {hesap: null});   // oturum yoksa da 200: konsolda kırmızı hata çıkmasın
+  if (yol === '/api/ben' && !yaz) {   // oturum yoksa da 200: konsolda kırmızı hata çıkmasın
+    if (!hesap) return json({hesap: null});
+    const k = await db.prepare('SELECT nick_k FROM karakter WHERE hesap_id = ?').bind(hesap.id).first();
+    const c = await cezaOku(db, hesap.id);
+    return json({...(await ben(db, hesap)), moderator: moderatorMu(env, k), ceza: {kademe: c.kademe, susturma: c.susturma, uzak: c.uzak}});
+  }   // oturum yoksa da 200: konsolda kırmızı hata çıkmasın
   if (!hesap) return hata('Oturum yok', 401);
   if (yol === '/api/karakter' && yaz) return sonuc(await karakterKur(db, hesap, await govdeAl(istek)));
   if (yol === '/api/onay' && yaz) return sonuc(await onayYenile(db, hesap, await govdeAl(istek)));
@@ -83,6 +92,14 @@ async function api(istek, env, url) {
   }
   if (yol === '/api/sosyal' && !yaz) return json(await sosyalDurum(db, hesap));
   if (yol === '/api/ozel/mesajlar' && !yaz) return sonuc(await ozelMesajlar(db, hesap, url.searchParams.get('id')));
+  if (yol === '/api/sikayet' && yaz) return sonuc(await sikayetEt(env, db, hesap, (await govdeAl(istek)) || {}));
+  if (yol === '/api/sikayetlerim' && !yaz) return sonuc(await sikayetlerim(db, hesap));
+  if (yol.startsWith('/api/mod/')) {
+    const k = await db.prepare('SELECT * FROM karakter WHERE hesap_id = ?').bind(hesap.id).first();
+    if (!moderatorMu(env, k)) return hata('Bu sayfa yalnızca moderatörler için.', 403);
+    if (yol === '/api/mod/sikayetler' && !yaz) return sonuc(await modListe(db));
+    if (yol === '/api/mod/karar' && yaz) return sonuc(await modKarar(env, db, hesap, k, (await govdeAl(istek)) || {}));
+  }
   const SOSYAL = {'/api/arkadas': arkadasIslem, '/api/engel': engelIslem, '/api/ozel/davet': ozelDavet, '/api/ozel/yanit': ozelYanit, '/api/ozel/kapat': ozelKapat, '/api/ozel/yaz': ozelYaz};
   if (SOSYAL[yol] && yaz) return sonuc(await SOSYAL[yol](env, db, hesap, (await govdeAl(istek)) || {}));
   if (yol === '/api/puan' && yaz) {

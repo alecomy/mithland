@@ -21,6 +21,7 @@ $('form').onsubmit = e => {
     if (S.me.misafir) { toast('Yazmak için kayıt ol.', 'bad'); return; }
     const yanitC = yanitAl();
     if (!canliGonder(b, text, k, yanitC)) return;
+    ALTTA = true;   // kendi mesajını yazan en alta iner
     inp.value = ''; S.me.sent = (S.me.sent || []).filter(t => now() - t < 10 * 60000); S.me.sent.push(now());
     gorevIsle('mesaj', {b, text, target}); save(); renderAll(); return;
   }
@@ -29,6 +30,7 @@ $('form').onsubmit = e => {
   const yanit = yanitAl();   // etkilesim.js: alıntılı yanıt
   const m = post(b, {from: S.me.nick, text, k, yanit});
   if (!m) return;
+  ALTTA = true;
   hatirla(text); gorevIsle('mesaj', {b, text, target});   // bot-zeka.js, gorev.js
   if (Math.random() < .5) botTepki(m, rnd(botsInBalloon(b).length ? botsInBalloon(b) : S.bots.map(x => x.nick)));
   const ilk = !S.me.first;

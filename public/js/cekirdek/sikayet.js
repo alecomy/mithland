@@ -24,8 +24,8 @@ const SEBEPLER = [
   ['diger','Başka bir kural ihlali', null, false]
 ];
 // Şikâyet penceresi: önce sebep seçilir
-function report(msgId) {
-  const m = S.balloons.flatMap(b => b.msgs).find(x => x.id === msgId); if (!m || m.from === S.me.nick) return;
+function report(msgId, mesaj) {   // mesaj: özel sohbetteki mesaj (canli-mesajlar.js)
+  const m = mesaj || S.balloons.flatMap(b => b.msgs).find(x => x.id === msgId); if (!m || m.from === S.me.nick) return;
   S.reported = S.reported || {}; if (S.reported[msgId]) { toast('Bu mesajı zaten şikâyet ettin.'); return; }
   $('sheet').innerHTML = `<h2 id="shT">${esc(m.from)} kişisini şikâyet et</h2><div class="quote">“${esc(m.text || 'resim')}”</div>
     <p class="note" style="margin:0">Sebep seç. Botların kesin göremediği sebepler (tehdit, ayrımcılık, yaş şüphesi) insan incelemesine gider; bu şikâyetler asılsız sayılmaz.</p>
@@ -35,6 +35,12 @@ function report(msgId) {
   $('sheet').querySelectorAll('[data-sb]').forEach(b => b.onclick = () => { closeSheet(); sikayetEt(m, b.dataset.sb); renderMain(); });
 }
 function sikayetEt(m, sebep) {
+  if (CANLI) {   // canlı: sınırlar, ilk inceleme ve ceza sunucuda (sunucu/sikayet.js)
+    if (m.gecici) { toast('Mesaj henüz gönderiliyor, biraz sonra dene.'); return; }
+    api('sikayet', {mesaj: m.id, sebep}).then(r => { S.reported = S.reported || {}; S.reported[m.id] = 1; save(); toast(`${esc(r.gerekce)} (Bugün ${r.kalan} hak kaldı)`, r.sonuc === 'asilsiz' ? 'red' : 'gold'); })
+      .catch(e => toast(esc(e.message), 'red'));
+    return;
+  }
   const d = sikayetDurum();
   if (d.kilit) { toast(`Asılsız şikâyetler yüzünden şikâyet hakkın kapalı: ${Math.ceil((S.me.skKilit - now()) / 3600e3)} saat daha.`, 'red'); return; }
   if (d.bugun >= SIKAYET_GUNLUK) { toast(`Bugünkü şikâyet hakkın doldu (günde ${SIKAYET_GUNLUK}).`, 'red'); return; }

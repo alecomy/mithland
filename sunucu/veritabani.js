@@ -1,7 +1,7 @@
 // ---------- D1 veritabanı şeması ----------
 // Tablolar ilk istekte kendiliğinden kurulur; konsolda komut çalıştırmak gerekmez.
 // Şemayı değiştirirsen SEMA_SURUM'u bir artır ve değişikliği ADIMLAR listesinin sonuna ekle (eski adımları silme).
-const SEMA_SURUM = 2;
+const SEMA_SURUM = 4;
 const ADIMLAR = [
   // 1: hesaplar, karakterler, oturumlar, e-posta bağlantıları, mesajlar, puanlar
   `CREATE TABLE IF NOT EXISTS hesap (
@@ -33,7 +33,18 @@ const ADIMLAR = [
   `CREATE INDEX IF NOT EXISTS ozel_b ON ozel(davetli, durum)`,
   `CREATE TABLE IF NOT EXISTS ozel_mesaj (id TEXT PRIMARY KEY, ozel_id TEXT NOT NULL, hesap TEXT NOT NULL, metin TEXT NOT NULL, t INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS ozel_mesaj_o ON ozel_mesaj(ozel_id, t)`,
+  // 3: şikâyetler ve cezalar (3b)
+  `CREATE TABLE IF NOT EXISTS sikayet (id TEXT PRIMARY KEY, eden TEXT NOT NULL, edilen TEXT NOT NULL, mesaj TEXT NOT NULL, yer TEXT NOT NULL,
+    metin TEXT NOT NULL, sebep TEXT NOT NULL, durum TEXT NOT NULL, gerekce TEXT, zaman INTEGER NOT NULL, karar_zaman INTEGER, karar_veren TEXT, kademe INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS sikayet_eden ON sikayet(eden, zaman)`,
+  `CREATE INDEX IF NOT EXISTS sikayet_durum ON sikayet(durum, zaman)`,
+  `CREATE TABLE IF NOT EXISTS ceza (hesap_id TEXT PRIMARY KEY, kademe INTEGER NOT NULL DEFAULT 0, son INTEGER NOT NULL DEFAULT 0,
+    susturma INTEGER NOT NULL DEFAULT 0, uzak INTEGER NOT NULL DEFAULT 0, sikayet_kilit INTEGER NOT NULL DEFAULT 0)`,
 ];
+// Tek seferlik veri düzeltmeleri: yalnızca veritabanı o sürümün altındaysa çalışır
+const TEK_SEFER = {
+  4: [`UPDATE karakter SET xp = MAX(xp, 13048) WHERE nick_k = 'al_el'`],   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
+};
 let hazir = false;   // aynı sunucu kopyasında şema bir kez kontrol edilir
 
 export async function semaHazirla(db) {
@@ -41,7 +52,8 @@ export async function semaHazirla(db) {
   let s = 0;
   try { s = (await db.prepare(`SELECT surum FROM sema WHERE ad = 'mithland'`).first('surum')) || 0; } catch (e) { s = 0; }
   if (s < SEMA_SURUM) {
-    await db.batch([...ADIMLAR.map(q => db.prepare(q)),
+    const tek = Object.entries(TEK_SEFER).filter(([v]) => +v > s).flatMap(([, q]) => q);
+    await db.batch([...ADIMLAR.map(q => db.prepare(q)), ...tek.map(q => db.prepare(q)),
       db.prepare(`INSERT INTO sema (ad, surum) VALUES ('mithland', ?) ON CONFLICT(ad) DO UPDATE SET surum = excluded.surum`).bind(SEMA_SURUM)]);
   }
   hazir = true;

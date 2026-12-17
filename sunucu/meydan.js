@@ -1,12 +1,13 @@
 // ---------- Canlı meydan: her galaksi bir oda (Durable Object + WebSocket) ----------
 // Giriş yapan herkes aynı odaya bağlanır, mesajlar herkese aynı anda gider. Bot yok.
 // Oda son mesajları ve balonları kendi küçük veritabanında (SQLite) tutar; her mesaj puanlanabilsin diye D1'e de yazılır.
-// Balon kuralı (Ali kararı): Genel akışta aynı konuyu son 60 dakikada 5 farklı kişi konuşunca o konunun balonu açılır.
+// Balon kuralı (Ali kararı): Genel akışta aynı konuyu son 60 dakikada KONU_ESIK (şimdilik 2) farklı kişi konuşunca o konunun balonu açılır.
 import {DurableObject} from 'cloudflare:workers';
 import {denetle} from './denetim.js';
 import {xpFor, GP_PER_LEVEL} from './kurallar.js';
+import {yazmaEngeli} from './ceza.js';
 
-const KONU_ESIK = 5, KONU_PENCERE = 60 * 60e3;     // istemcideki konular.js ile aynı
+const KONU_ESIK = 2, KONU_PENCERE = 60 * 60e3;     // Ali kararı (2026-12-17, deneme süresi): 2 kişi yeterli. İstemcideki konular.js ile aynı
 const BALON_OMUR = 4 * 3600e3;                     // hiç yazılmazsa 4 saatte kapanır (çok konuşulduysa 8 saate kadar uzar)
 const GENEL_SAKLA = 150, BALON_SAKLA = 80, TOPLAM_SAKLA = 1000;
 const AKIS = {aralik: 2000, pencere: 30000, sinir: 5, tekrar: 120000};   // TAHMİN: istemcideki denetim.js ile aynı
@@ -84,6 +85,8 @@ export class Meydan extends DurableObject {
     if (a.gonderim.filter(g => simdi - g.t < AKIS.pencere).length >= AKIS.sinir) return hata('30 saniyede en fazla 5 mesaj yazılabilir.');
     const iz = ozet(metin);
     if (a.gonderim.some(g => g.m === iz)) return hata('Aynı mesajı 2 dakika içinde tekrar yazamazsın.');
+    const ceza = await yazmaEngeli(this.env.DB, a.hesap);   // susturma ya da uzaklaştırma (Kural 6)
+    if (ceza) return hata(ceza);
     const engel = denetle(metin);
     if (engel) return hata(engel);
     a.gonderim.push({t: simdi, m: iz});   // ek alanı 2 KB ile sınırlı: metnin kendisi değil kısa izi saklanır
@@ -106,7 +109,7 @@ export class Meydan extends DurableObject {
     this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);
   }
 
-  // Genel akışta aynı konuyu son 60 dakikada 5 farklı kişi konuştuysa balonu aç, o konudaki mesajları taşı
+  // Genel akışta aynı konuyu son 60 dakikada KONU_ESIK (şimdilik 2) farklı kişi konuştuysa balonu aç, o konudaki mesajları taşı
   balonKontrol(k, kAd, simdi) {
     const kisiler = this.sql.exec(`SELECT DISTINCT nick FROM mesaj WHERE balon = 'genel' AND k = ? AND t > ?`, k, simdi - KONU_PENCERE).toArray().map(r => r.nick);
     if (kisiler.length < KONU_ESIK) return;

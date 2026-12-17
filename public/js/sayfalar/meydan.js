@@ -3,7 +3,7 @@
 const yatayOlur = () => Math.min(innerWidth, innerHeight) >= 600 && innerWidth >= 700 || innerWidth > innerHeight;
 function sayfaCiz(main) {
   const sel = selB();
-  const atBottom = main.scrollHeight - main.scrollTop - main.clientHeight < 80;
+  const atBottom = ALTTA || altaYakin(main);   // meydan-etkilesim.js
   const me = S.me.nick;
   const msgHTML = (m, tb) => mesajHTML(m, tb, sel);   // meydan-etkilesim.js
   const list = openB().sort((a, c) => lastT(c) - lastT(a));
@@ -15,7 +15,7 @@ function sayfaCiz(main) {
   const gen = genelB();
   if (view === 'genel') {
     const all = [gen, ...openB()].flatMap(b => b.msgs.map(m => ({m, b: b.genel ? null : b}))).sort((x, y) => x.m.t - y.m.t).slice(-100);
-    // Konu sayacı: aynı konuyu 5 kişi konuşunca balon açılır
+    // Konu sayacı: aynı konuyu KONU_ESIK kişi konuşunca balon açılır
     const say = konuSay(gen), ks = Object.keys(say).sort((x, y) => say[y].size - say[x].size);
     const pano = `<div class="konupano"><b>Genel akışta konuşulanlar</b>${ks.length ? ks.map(k => `<span class="kp"><span>${esc(konuAd(k))}</span><i style="--p:${(say[k].size / KONU_ESIK).toFixed(2)}"></i><small>${say[k].size}/${KONU_ESIK} kişi</small></span>`).join('') : '<small>Henüz belirgin bir konu yok.</small>'}<small class="note">Aynı konuyu ${KONU_ESIK} farklı kişi konuşunca o konunun balonu açılır.</small></div>`;
     body = all.map(({m, b}) => msgHTML(m, b)).join('') + pano;   // sayaç en altta, son mesajların yanında
@@ -28,11 +28,11 @@ function sayfaCiz(main) {
     ${oneri ? `<div class="sys oneri">“${esc(oneri.a.title)}” balonu sessiz. “${esc(oneri.b.title)}” balonuyla birleştirilsin mi? <button class="rate" id="birEvet">Birleştir</button> <button class="rep" id="birHayir">Kalsın</button></div>` : ''}
     ${yatay ? body : `<div class="msgs">${body}</div>`}${cubuk}`;
   if (oneri) { $('birEvet').onclick = () => birlestir(oneri.a, oneri.b); $('birHayir').onclick = () => { S.birRed[oneri.a.id] = 1; save(); renderMain(); }; }
-  $('hint').textContent = S.me.misafir ? 'Misafir olarak izliyorsun. Yazmak, puanlamak ve tepki vermek için kayıt olman gerekir (Kural 6).' : !S.me.first && !(CANLI && S.me.xp) ? 'İlk mesajını yaz, level 1\'e çık. Aynı konuyu 5 kişi konuşunca o konu için balon açılır.' : sel.genel ? 'Genel akışa yazıyorsun. Konusu açık bir balona uyan mesaj o balona gider; birine ismiyle seslenirsen onun olduğu yere gider.' : `“${sel.title}” balonuna yazıyorsun. Genel akışa dönmek için Genel sekmesine dokun.`;
-  main.querySelectorAll('.chip2').forEach(c => c.onclick = () => { S.view = c.dataset.v; S.sel = S.view === 'genel' ? gen.id : S.view; save(); renderMain(); main.scrollTop = main.scrollHeight; });
+  $('hint').textContent = S.me.misafir ? 'Misafir olarak izliyorsun. Yazmak, puanlamak ve tepki vermek için kayıt olman gerekir (Kural 6).' : !S.me.first && !(CANLI && S.me.xp) ? `İlk mesajını yaz, level 1'e çık. Aynı konuyu ${KONU_ESIK} kişi konuşunca o konu için balon açılır.` : sel.genel ? 'Genel akışa yazıyorsun. Konusu açık bir balona uyan mesaj o balona gider; birine ismiyle seslenirsen onun olduğu yere gider.' : `“${sel.title}” balonuna yazıyorsun. Genel akışa dönmek için Genel sekmesine dokun.`;
+  main.querySelectorAll('.chip2').forEach(c => c.onclick = () => { S.view = c.dataset.v; S.sel = S.view === 'genel' ? gen.id : S.view; ALTTA = true; save(); renderMain(); });
   main.querySelectorAll('.btag').forEach(c => c.onclick = () => { S.sel = c.dataset.b; save(); renderMain(); toast(`Artık “${esc(bal(c.dataset.b).title)}” balonuna yazıyorsun.`); $('txt').focus(); });
   $('newB').onclick = () => {
-    if (levelOf(S.me.xp) < 21) { toast('Kendi balonunu kurmak level 21\'de (Elder) açılır. Şimdilik balonlar, aynı konuyu 5 kişi konuşunca kendiliğinden açılır.'); return; }
+    if (levelOf(S.me.xp) < 21) { toast(`Kendi balonunu kurmak level 21'de (Elder) açılır. Şimdilik balonlar, aynı konuyu ${KONU_ESIK} kişi konuşunca kendiliğinden açılır.`); return; }
     $('sheet').innerHTML = `<h2 id="shT">Kendi balonunu kur (Elder)</h2><div class="field"><label for="nbT">Balonun konusu</label><input type="text" id="nbT" maxlength="40"></div><div class="btns"><button class="btn ghost" id="shX">Vazgeç</button><button class="btn" id="nbGo">Kur</button></div>`;
     $('veil').hidden = false; $('shX').onclick = closeSheet; setTimeout(() => $('nbT').focus(), 30);
     $('nbGo').onclick = () => {
@@ -44,6 +44,6 @@ function sayfaCiz(main) {
   if ($('modeB')) $('modeB').onclick = () => { S.mode = yatay ? 'dikey' : 'yatay'; save(); renderMain(); toast(yatay ? 'Dikey mod sabitlendi. Ayarlar\'dan otomatiğe dönebilirsin.' : 'Yatay mod sabitlendi.'); };
   main.querySelectorAll('.avb').forEach(r => r.onclick = () => openCard(r.dataset.card));
   baglaEtkilesim(main);
-  if (atBottom) main.scrollTop = main.scrollHeight;
+  if (atBottom) { ALTTA = true; altaIn(main); }
   if (S.prefill) { $('txt').value = S.prefill; S.prefill = null; save(); $('txt').focus(); }
 }
