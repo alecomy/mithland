@@ -1,8 +1,8 @@
 // ---------- Giriş: dil, giriş yolu, doğum tarihi, şartlar, tekrar giriş (Kural 20, 20.1, 20.2) ----------
 let ob = {step:'k', nick:'', ok:false, race:null, av:0, err:''};
 const OB_TXT = {
-  tr: {h:'<span lang="en">Mithland</span>\'a hoş geldiniz', back:'<span lang="en">Mithland</span>\'a tekrar hoş geldin', p:'Birkaç dokunuşla hesabını aç, karakterini kur ve ana galaksiye in.', lang:'Dil', g:'Google ile bağlan', f:'Facebook ile devam et', a:'Apple ile giriş', e:'E-posta ile kayıt ol', note:'Telefonla kayıt yoktur.', yakinda:'yakında', soon:'Google, Facebook ve Apple ile giriş henüz açılmadı. Şimdilik e-posta ile kayıt olabilirsin.'},
-  en: {h:'Welcome to Mithland', back:'Welcome back to Mithland', p:'Open your account in a few taps, build your character and land in the main galaxy.', lang:'Language', g:'Continue with Google', f:'Continue with Facebook', a:'Sign in with Apple', e:'Sign up with e-mail', note:'The rest of the app is in Turkish for now.', yakinda:'soon', soon:'Google, Facebook and Apple sign-in are not available yet. For now, sign up with e-mail.'}
+  tr: {h:'<span lang="en">Mithland</span>\'a hoş geldiniz', back:'<span lang="en">Mithland</span>\'a tekrar hoş geldin', p:'Birkaç dokunuşla hesabını aç, karakterini kur ve ana galaksiye in.', lang:'Dil', g:'Google ile bağlan', f:'Facebook ile devam et', a:'Apple ile giriş', e:'E-posta ile kayıt ol', note:'Telefonla kayıt yoktur.', yakinda:'yakında', soon:'Google, Facebook ve Apple ile giriş henüz açılmadı. Şimdilik e-posta ile kayıt olabilirsin.', yeni:'Yeni hesap aç', veri:'Kayıt için yalnızca bir nick seçersin; e-posta, telefon, şifre ya da sosyal hesap istemiyoruz. Hesabın kayıt olduğun cihazda kalır.'},
+  en: {h:'Welcome to Mithland', back:'Welcome back to Mithland', p:'Open your account in a few taps, build your character and land in the main galaxy.', lang:'Language', g:'Continue with Google', f:'Continue with Facebook', a:'Sign in with Apple', e:'Sign up with e-mail', note:'The rest of the app is in Turkish for now.', yakinda:'soon', soon:'Google, Facebook and Apple sign-in are not available yet. For now, sign up with e-mail.', yeni:'Create account', veri:'You only pick a nick; no e-mail, phone, password or social account. Your account stays on this device.'}
 };
 const TERMS_V = '2026-12';   // kabul edilen metin sürümü
 function renderObPre(c) {
@@ -10,7 +10,8 @@ function renderObPre(c) {
   if (ob.step === 'k') {   // İlk giriş ekranı: Mithland kapak görseli (gorseller/giris-kapak.jpg) ve "Evrene katıl"
     $('ob').style.setProperty('--kapak', `url(${IMG('giris-kapak.jpg')})`);
     c.innerHTML = `<h1 class="gizli">Mithland'a hoş geldiniz · Üç Evren</h1>
-      <div class="kapak-alt"><button class="btn katil" id="katil">Evrene katıl</button><button class="btn ghost" id="misafir" style="margin-top:8px">Misafir olarak izle</button>
+      <div class="yorunge" aria-hidden="true">    <div class="yr y1"><div class="cizgi"></div><div class="kol"><div class="gz"></div></div></div>    <div class="yr y2"><div class="cizgi"></div><div class="kol"><div class="gz"></div></div></div>    <div class="yr y3"><div class="cizgi"></div><div class="kol"><div class="gz"></div></div></div>  </div><div class="orta-dugme"><button class="btn katil" id="katil">Evrene katıl</button></div>
+      <div class="kapak-alt"><button class="btn ghost" id="misafir" style="margin-top:8px">Misafir olarak izle</button>
       <p class="note">Yazı tabanlı galaktik sohbet evreni · deneme sürümü</p></div>`;
     $('katil').onclick = () => { ob.step = 'g'; renderOb(); };
     $('misafir').onclick = misafirGir;
@@ -81,7 +82,7 @@ function renderObPre(c) {
       ${ob.yeniden ? '<p>Metinler son onayından sonra değişti. Devam etmek için yeniden okuyup onayla.</p>' : ''}<p>İkisini ayrı ayrı açıp okuyabilirsin. Kutular önceden işaretli gelmez.</p>
       <details class="card" style="margin:0 0 8px;padding:12px"><summary>Hizmet şartları (özet, sürüm ${TERMS_V})</summary><p class="note">18 yaş ve üstü. Sohbet ahlakı (Kural 5) her yerde geçerli. İhlaller moderasyon ve galaktik mahkemeyle değerlendirilir. Yıldız tozu ve gelişim puanı paraya çevrilmez.</p></details>
       <label class="check"><input type="checkbox" id="c1" ${o.terms ? 'checked' : ''}><span>Hizmet şartlarını okudum, kabul ediyorum (zorunlu)</span></label>
-      <details class="card" style="margin:8px 0;padding:12px"><summary>Gizlilik bildirimi ve KVKK aydınlatma metni (özet)</summary><p class="note">Sohbetler KVKK'ya uyumlu bulutta saklanır. Sosyal hesaptan yalnızca giriş için gereken bilgi alınır; gerçek adın ve fotoğrafın evrende gösterilmez. Şikâyet edilen kayıtlar inceleme için işlenir; bu hizmetin parçasıdır, ayrıca rıza istenmez.</p></details>
+      <details class="card" style="margin:8px 0;padding:12px"><summary>Gizlilik bildirimi ve KVKK aydınlatma metni (özet)</summary><p class="note">Sohbetler KVKK'ya uyumlu bulutta saklanır. ${SUNUCU ? 'Kayıt için e-posta, telefon, şifre ya da sosyal hesap istenmez; hesabın bu cihazdaki oturuma bağlıdır. Doğum tarihin yalnızca 18 yaş kontrolü için tutulur, kimseye gösterilmez.' : 'Sosyal hesaptan yalnızca giriş için gereken bilgi alınır; gerçek adın ve fotoğrafın evrende gösterilmez.'} Şikâyet edilen kayıtlar inceleme için işlenir; bu hizmetin parçasıdır, ayrıca rıza istenmez.</p></details>
       <label class="check"><input type="checkbox" id="c2" ${o.priv ? 'checked' : ''}><span>Gizlilik bildirimini ve KVKK aydınlatma metnini okudum, kabul ediyorum (zorunlu)</span></label>
       <div class="err" id="sErr"></div>
       <div class="btns"><button class="btn ghost" id="bk">Geri</button><button class="btn" id="nx">Kabul et ve devam</button></div>`;

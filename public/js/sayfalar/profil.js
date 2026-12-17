@@ -1,4 +1,5 @@
 // ---------- Profil sayfası: level, istatistik, açılan özellikler, çıkış ----------
+const cihazaBagli = () => !!(S.me && S.me.sunucu && (S.me.login || [])[0] === 'r' && !S.me.sifreli);
 function sayfaCiz(main) {
   const L = levelOf(S.me.xp), a = xpFor(L), z = xpFor(Math.min(L + 1, MAXL));
   const pct = L >= MAXL ? 100 : (S.me.xp - a) / (z - a) * 100;
@@ -25,6 +26,7 @@ function sayfaCiz(main) {
       <div class="field"><label>Ekran yerleşimi (Kural 21)</label><div class="seg" role="group" aria-label="Ekran yerleşimi">${[['oto','Otomatik'],['dikey','Dikey'],['yatay','Yatay']].map(([k, n]) => `<button data-mod="${k}" aria-pressed="${(S.mode || 'oto') === k}">${n}</button>`).join('')}</div><small class="note">Otomatik: telefon dik tutulunca dikey, yan çevrilince ve tablet ya da bilgisayarda yatay. Yatay mod dar ekranda dikey görünür.</small></div>
       <div class="field"><label>Dil (Kural 20)</label><div class="seg" role="group" aria-label="Dil">${[['tr','Türkçe'],['en','English']].map(([k, n]) => `<button data-dil="${k}" aria-pressed="${(S.me.lang || 'tr') === k}">${n}</button>`).join('')}</div><small class="note">Deneme sürümünde İngilizce yalnızca giriş ekranında var; uygulamanın geri kalanı şimdilik Türkçe.</small></div>
       <label class="check"><input type="checkbox" id="ayHatirla" ${localStorage.getItem(SK_HATIRLA) ? 'checked' : ''}><span>Beni hatırla: bu cihazda uygulamayı her açtığında yeniden giriş isteme</span></label>
+      ${cihazaBagli() ? '<p class="note" style="margin:10px 0 0">Hesabın bu cihaza bağlı (yalnızca nick). Çıkış yaparsan ya da tarayıcı verisini silersen bu hesaba bir daha giremezsin.</p>' : ''}
       <p class="note" style="margin:6px 0 0">Durum ve şehir (Kural 19) Keşfet sayfasından seçilir.</p>
     </div>
     <div class="card"><h2>Level ile açılanlar</h2><ul class="list">${UNLOCKS.map(([l, t]) => `<li class="${L >= l ? 'on' : 'off'}"><span class="lv">Lv ${l}</span><span>${L >= l ? '✓ ' : ''}${esc(t)}</span></li>`).join('')}</ul></div>
@@ -32,7 +34,11 @@ function sayfaCiz(main) {
   bindSub(); gorevBagla(main);
   $('openCard').onclick = () => openCard();
   $('cardBtn').onclick = () => openCard();
-  $('logout').onclick = logout;
+  $('logout').onclick = () => {   // yalnızca nick'le açılan hesapta çıkış hesabı kaybettirir: iki kez sor
+    const b = $('logout');
+    if (cihazaBagli() && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Çıkarsan bu hesaba bir daha giremezsin. Emin misin? Tekrar bas'; return; }
+    logout();
+  };
   main.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => { S.mode = b.dataset.mod === 'oto' ? undefined : b.dataset.mod; save(); renderMain(); toast('Ekran yerleşimi kaydedildi.'); });
   main.querySelectorAll('[data-dil]').forEach(b => b.onclick = () => { S.me.lang = b.dataset.dil; save(); renderMain(); toast(S.me.lang === 'en' ? 'Language saved. The app is in Turkish for now.' : 'Dil kaydedildi.'); });
   $('ayHatirla').onchange = e => { try { if (e.target.checked) localStorage.setItem(SK_HATIRLA, '1'); else localStorage.removeItem(SK_HATIRLA); } catch (er) {} toast(e.target.checked ? 'Bu cihazda hatırlanacaksın.' : 'Tarayıcı kapanınca yeniden giriş istenecek.'); };

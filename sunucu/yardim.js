@@ -3,7 +3,7 @@ export const json = (veri, durum = 200, basliklar = {}) =>
   new Response(JSON.stringify(veri), {status: durum, headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...basliklar}});
 export const hata = (mesaj, durum = 400, ek = {}) => json({hata: mesaj, ...ek}, durum);
 
-const b64url = bayt => btoa(String.fromCharCode(...bayt)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const b64url = bayt => btoa(String.fromCharCode(...bayt)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export const rastgele = (n = 32) => b64url(crypto.getRandomValues(new Uint8Array(n)));
 export const kimlik = () => crypto.randomUUID();
 

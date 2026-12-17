@@ -1,0 +1,22 @@
+/* ---------- Açılış: ortadaki düğmenin çevresinde 3 gezegen (Ali isteği 2026-12-17) ----------
+   Atomun elektronları gibi üç eğik yörünge. Her yörünge: dış kutu (eğim + basıklık) → dönen kol → gezegen.
+   Gezegen, kolun dönüşünü ve dış kutunun basıklığını geri alır; böylece hep yuvarlak görünür. */
+.yorunge{position:fixed;left:50%;top:50%;width:0;height:0;z-index:2;pointer-events:none;--r:min(47vw,36vh,280px)}
+.yorunge .yr{position:absolute;left:0;top:0;width:0;height:0;transform:rotate(var(--a)) scaleY(var(--k))}
+.yorunge .cizgi{position:absolute;left:calc(-1 * var(--r));top:calc(-1 * var(--r));width:calc(2 * var(--r));height:calc(2 * var(--r));
+  border-radius:50%;border:1.5px solid #CFC6FF59;box-shadow:0 0 14px #8B7CF655}
+.yorunge .kol{position:absolute;left:0;top:0;width:0;height:0;animation:yr-don var(--s) linear infinite;animation-delay:var(--g)}
+.yorunge .gz{position:absolute;left:calc(var(--d) / -2);top:calc(var(--d) / -2);width:var(--d);height:var(--d);border-radius:50%;
+  background:radial-gradient(circle at 32% 30%,#fff 0 6%,var(--c1) 22%,var(--c2) 70%,#0008 100%);
+  box-shadow:0 0 12px var(--c1),0 0 30px -4px var(--c1);
+  animation:yr-gz var(--s) linear infinite;animation-delay:var(--g)}
+.yorunge .y1{--a:-28deg;--k:.38;--s:7s;--g:0s;--d:26px;--c1:#F7D88A;--c2:#C9963E}
+.yorunge .y2{--a:32deg;--k:.38;--s:9.5s;--g:-3s;--d:20px;--c1:#B9AEFF;--c2:#6A58E0}
+.yorunge .y3{--a:90deg;--k:.42;--s:12s;--g:-7s;--d:23px;--c1:#7FE3F0;--c2:#2E8FA6}
+@keyframes yr-don{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes yr-gz{
+  from{transform:translateX(var(--r)) rotate(0deg) scaleY(calc(1 / var(--k))) rotate(calc(-1 * var(--a)))}
+  to{transform:translateX(var(--r)) rotate(-360deg) scaleY(calc(1 / var(--k))) rotate(calc(-1 * var(--a)))}}
+/* Ortadaki düğme yörüngenin tam merkezinde */
+.orta-dugme{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1}
+@media (prefers-reduced-motion:reduce){.yorunge .kol{animation:none}.yorunge .gz{animation:none;transform:translateX(var(--r)) scaleY(calc(1 / var(--k))) rotate(calc(-1 * var(--a)))}}

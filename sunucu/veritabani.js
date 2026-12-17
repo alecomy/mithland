@@ -1,7 +1,7 @@
 // ---------- D1 veritabanı şeması ----------
 // Tablolar ilk istekte kendiliğinden kurulur; konsolda komut çalıştırmak gerekmez.
 // Şemayı değiştirirsen SEMA_SURUM'u bir artır ve değişikliği ADIMLAR listesinin sonuna ekle (eski adımları silme).
-const SEMA_SURUM = 4;
+const SEMA_SURUM = 5;
 const ADIMLAR = [
   // 1: hesaplar, karakterler, oturumlar, e-posta bağlantıları, mesajlar, puanlar
   `CREATE TABLE IF NOT EXISTS hesap (
@@ -40,10 +40,13 @@ const ADIMLAR = [
   `CREATE INDEX IF NOT EXISTS sikayet_durum ON sikayet(durum, zaman)`,
   `CREATE TABLE IF NOT EXISTS ceza (hesap_id TEXT PRIMARY KEY, kademe INTEGER NOT NULL DEFAULT 0, son INTEGER NOT NULL DEFAULT 0,
     susturma INTEGER NOT NULL DEFAULT 0, uzak INTEGER NOT NULL DEFAULT 0, sikayet_kilit INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS giris_deneme (nick_k TEXT NOT NULL, t INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS giris_deneme_nick ON giris_deneme(nick_k, t)`,
 ];
 // Tek seferlik veri düzeltmeleri: yalnızca veritabanı o sürümün altındaysa çalışır
 const TEK_SEFER = {
-  4: [`UPDATE karakter SET xp = MAX(xp, 13048) WHERE nick_k = 'al_el'`],   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
+  4: [`UPDATE karakter SET xp = MAX(xp, 13048) WHERE nick_k = 'al_el'`],
+  5: [`ALTER TABLE hesap ADD COLUMN sifre TEXT`],   // Ali kararı (2026-12-17): rumuz + şifreyle giriş (sifre.js)   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
 };
 let hazir = false;   // aynı sunucu kopyasında şema bir kez kontrol edilir
 

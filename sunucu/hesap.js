@@ -37,7 +37,7 @@ export const karakterGorunum = k => k && ({
 
 export async function ben(db, hesap) {
   const k = await db.prepare('SELECT * FROM karakter WHERE hesap_id = ?').bind(hesap.id).first();
-  return {hesap: {eposta: hesap.eposta || null, google: !!hesap.google}, karakter: karakterGorunum(k), sartSurum: TERMS_V};
+  return {hesap: {eposta: hesap.eposta || null, google: !!hesap.google, sifreli: !!hesap.sifreli}, karakter: karakterGorunum(k), sartSurum: TERMS_V};
 }
 
 // Kayıt sonunda karakteri oluştur. Hatalıysa {durum, hata, alan} döner.

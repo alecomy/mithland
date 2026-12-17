@@ -2,32 +2,22 @@
 // SUNUCU açıksa giriş ve kayıt ekranları buradaki düğmeleri kullanır; değilse giris-hesap.js'deki deneme akışı çalışır.
 // Hesap ve karakter sunucuda (D1) saklanır, böylece başka cihazdan girince karakter geri gelir.
 
-// Giriş düğmeleri: Google (Client ID varsa), Facebook/Apple (yakında), e-posta bağlantısı
+// Giriş: yalnızca rumuz (Ali kararı 2026-12-17: kişisel veri toplanmasın; e-posta, telefon, şifre, sosyal hesap istenmez).
+// Hesap kayıt olunan cihazdaki oturuma bağlıdır; başka cihazdan girilemez, çıkış yapan hesabını kaybeder.
+// Google girişi yalnızca eski hesaplar için gizli yoldan açılır: giris.html?google (ör. Ali'nin Al_El hesabı).
+const ESKI_GOOGLE = new URLSearchParams(location.search).has('google');
 function sunucuGirisHTML(T, kayit) {
-  const s = SUNUCU, kapali = k => `<button class="btn ghost" aria-disabled="true" style="opacity:.55">${T[k]} · ${T.yakinda}</button>`;
-  return `<div class="btns" style="flex-direction:column;align-items:stretch">
-      ${s.google ? '<div id="gBtn" style="min-height:44px;display:flex;justify-content:center;color-scheme:light"></div>' : kapali('g')}
-      ${kapali('f')}${kapali('a')}
-      <button class="btn${ob.method === 'e' ? ' ghost' : ''}" data-m="e">${kayit ? T.e : 'E-posta ile giriş'}</button></div>
-    ${ob.method === 'e' ? `<div class="field" style="margin-top:12px"><label for="em">E-posta</label><input type="email" id="em" autocomplete="email" value="${esc(ob.email || '')}" placeholder="ornek@posta.com"><div class="err" id="emErr"></div></div>
-      ${ob.sent ? `<div class="sys" role="status">Giriş bağlantısı ${esc(ob.email)} adresine gönderildi. E-postandaki bağlantıya bu cihazda dokun. Bağlantı 15 dakika geçerli.</div>
-        <div class="btns"><button class="btn ghost" id="emSend">Yeniden gönder</button></div>`
-      : '<div class="btns"><button class="btn" id="emSend">Giriş bağlantısı gönder</button></div>'}` : ''}
-    ${ob.hataS ? `<div class="err" role="alert" style="margin-top:8px">${esc(ob.hataS)}</div>` : ''}
-    <label class="check"><input type="checkbox" id="hatirla" ${ob.hatirla ? 'checked' : ''}><span>Beni hatırla (bu cihazda uygulamayı her açtığında yeniden giriş isteme)</span></label>`;
+  const google = ESKI_GOOGLE && SUNUCU.google ? '<p class="note">Eski Google hesabınla giriş:</p><div id="gBtn" style="min-height:44px;display:flex;justify-content:center;color-scheme:light"></div>' : '';
+  if (!kayit) return `<div class="sys" role="status">Bu cihazda bu karakterin oturumu bulunamadı. Hesaplar yalnızca kayıt olunan cihazda açık kalır; çıkış yapılınca ya da tarayıcı verisi silinince geri alınamaz.</div>
+    ${ob.hataS ? `<div class="err" role="alert">${esc(ob.hataS)}</div>` : ''}${google}`;
+  return `<div class="btns" style="flex-direction:column;align-items:stretch"><button class="btn" id="yeniHesap">${T.yeni}</button></div>
+    ${ob.hataS ? `<div class="err" role="alert">${esc(ob.hataS)}</div>` : ''}
+    <p class="note">${T.veri}</p>${google}`;
 }
 
 function sunucuGirisBagla(c) {
-  if (SUNUCU.google && $('gBtn')) googleCiz($('gBtn'));
-  c.querySelectorAll('[data-m="e"]').forEach(b => b.onclick = () => { ob.method = 'e'; ob.hataS = ''; renderOb(); });
-  $('hatirla').onchange = e => { ob.hatirla = e.target.checked; };
-  if ($('emSend')) $('emSend').onclick = async () => {
-    const v = $('em').value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { $('emErr').textContent = 'Geçerli bir e-posta yaz.'; return; }
-    $('emSend').disabled = true; ob.email = v; ob.hataS = '';
-    try { await api('giris/eposta', {eposta: v, hatirla: !!ob.hatirla}); ob.sent = true; } catch (e) { ob.hataS = e.message; ob.sent = false; }
-    renderOb();
-  };
+  if (ESKI_GOOGLE && SUNUCU.google && $('gBtn')) googleCiz($('gBtn'));
+  if ($('yeniHesap')) $('yeniHesap').onclick = () => { ob.hataS = ''; ob.method = 'r'; ob.hatirla = true; ob.step = 'd'; renderOb(); };
 }
 
 // Google'ın kendi düğmesi (Google Identity Services). Dokununca Google bir kimlik kartı verir, sunucu doğrular.
@@ -56,7 +46,7 @@ async function girisSonrasi() {
   ob.sunucuHesap = b.hesap;
   if (!b.karakter) {
     if (S.me && !S.me.misafir && !S.me.sunucu) { S = fresh(); }   // bu tarayıcıdaki eski deneme karakteri yeni hesaba karışmasın
-    ob.method = b.hesap.google ? 'g' : 'e'; ob.email = b.hesap.eposta || ob.email || '';
+    ob.method = b.hesap.google ? 'g' : b.hesap.eposta ? 'e' : 'r'; ob.email = b.hesap.eposta || ob.email || '';
     ob.step = 'd'; renderOb(); return;
   }
   karakterYukle(b.karakter, b.hesap);
@@ -70,16 +60,19 @@ function karakterYukle(k, h) {
   if (!S.me || S.me.misafir || S.me.nick !== k.nick) S = fresh();
   const me = S.me || {xp: 0, dust: 0, gp: 0, first: false, recv: 0, sent: []};
   S.me = Object.assign(me, {nick: k.nick, race: k.irk, av: k.avatar, gender: k.cinsiyet, realG: k.gercekCinsiyet, same: k.ayni,
-    lang: k.dil, birth: k.dogum, email: (h && h.eposta) || me.email || '', login: [h && h.google ? 'g' : 'e'], sunucu: true,
+    lang: k.dil, birth: k.dogum, email: (h && h.eposta) || '', login: [h && h.google ? 'g' : h && h.eposta ? 'e' : 'r'], sunucu: true, sifreli: !!(h && h.sifreli),
     xp: k.xp || 0, consent: {...(me.consent || {}), v: k.onaySurum}});
   if (!S.balloons.some(x => x.genel && x.gx === 'ana')) S.balloons.push({id: 'g-ana', gx: 'ana', genel: true, title: 'Genel', opened: now(), msgs: []});
 }
 
-// Kaydın son adımı: karakteri sunucuda kur. Başarılıysa true döner; nick alınmışsa nick adımına geri götürür.
+// Kaydın son adımı: hesap (yalnızca rumuz) ve karakter sunucuda birlikte açılır. Başarılıysa true döner.
+// Eski yol: Google/e-postayla açılmış ama karakteri olmayan hesapta yalnızca karakter kurulur.
 async function sunucuKarakterKur() {
+  const g = {nick: ob.nick, irk: ob.race, avatar: ob.av, cinsiyet: ob.cg, gercekCinsiyet: ob.rg, ayni: !!ob.same,
+    dogum: ob.birth, dil: ob.lang || 'tr', onaySurum: TERMS_V, sartlar: !!(ob.ok2 || {}).terms, gizlilik: !!(ob.ok2 || {}).priv};
   try {
-    await api('karakter', {nick: ob.nick, irk: ob.race, avatar: ob.av, cinsiyet: ob.cg, gercekCinsiyet: ob.rg, ayni: !!ob.same,
-      dogum: ob.birth, dil: ob.lang || 'tr', onaySurum: TERMS_V, sartlar: !!(ob.ok2 || {}).terms, gizlilik: !!(ob.ok2 || {}).priv});
+    if (ob.sunucuHesap) await api('karakter', g);
+    else { await api('kayit', g); ob.hatirla = true; }   // hesap bu cihaza bağlı: her açılışta giriş istenmez
     return true;
   } catch (e) {
     if (e.durum === 401) { ob.step = 'g'; ob.hataS = 'Oturumun kapanmış, yeniden giriş yap.'; renderOb(); return false; }

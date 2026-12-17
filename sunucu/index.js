@@ -4,6 +4,9 @@
 //
 // Uç noktalar (1. aşama):
 //   GET  /api/durum                  sunucu ayakta mı, hangi giriş yolları açık
+//   POST /api/kayit                  {nick, irk, avatar, ...}  yalnızca rumuzla yeni hesap ve karakter, 400 günlük oturum (sifre.js)
+//   POST /api/giris/rumuz            {nick, sifre, hatirla}  rumuz + şifreyle giriş (hazır, ekranda kapalı; 8 yanlış/15 dk sınırı)
+//   POST /api/sifre                  {sifre, eski}  girişliyken şifre belirle/değiştir (hazır, ekranda kapalı)
 //   POST /api/giris/google           {credential, hatirla}  Google ile giriş
 //   POST /api/giris/eposta           {eposta, hatirla}      e-postaya tek kullanımlık bağlantı
 //   GET  /api/giris/eposta/onay?t=   bağlantının açtığı sayfa  ·  POST aynı adres: girişi tamamlar
@@ -33,9 +36,10 @@ export {Meydan} from './meydan.js';
 export {Kutu} from './kutu.js';
 import {sikayetEt, sikayetlerim, modListe, modKarar, moderatorMu} from './sikayet.js';
 import {cezaOku} from './ceza.js';
+import {rumuzKayit, rumuzGiris, sifreDegistir} from './sifre.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
 
-const SURUM = '3.1.0';
+const SURUM = '3.2.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
@@ -43,9 +47,22 @@ const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Obje
 async function api(istek, env, url) {
   const db = env.DB, yol = url.pathname.replace(/\/+$/, ''), yaz = istek.method === 'POST';
   if (yaz && !kokenUygun(istek)) return hata('İzin verilmeyen kaynak', 403);
-  if (yol === '/api/durum') return json({surum: SURUM, google: env.GOOGLE_CLIENT_ID || null, eposta: !!env.EMAIL});
+  if (yol === '/api/durum') return json({surum: SURUM, rumuz: true, google: env.GOOGLE_CLIENT_ID || null, eposta: !!env.EMAIL});   // Ali kararı: ekranda yalnızca rumuz + şifre; Google eski hesaplar için gizli yol (giris.html?google)
   await semaHazirla(db);
 
+  if (yol === '/api/kayit' && yaz) {   // rumuz + şifre + karakter tek adımda
+    const g = (await govdeAl(istek)) || {};
+    const r = await rumuzKayit(db, g);
+    if (r.durum !== 200) return sonuc(r);
+    const {hesapId, durum, ...geri} = r;
+    return json({ok: true, ...geri}, 200, {'set-cookie': await oturumAc(db, hesapId, g.sifre ? !!g.hatirla : 'kalici')});   // şifresiz hesap çereze bağlı: kalıcı oturum
+  }
+  if (yol === '/api/giris/rumuz' && yaz) {
+    const g = (await govdeAl(istek)) || {};
+    const r = await rumuzGiris(db, g);
+    if (r.durum !== 200) return sonuc(r);
+    return json({ok: true}, 200, {'set-cookie': await oturumAc(db, r.hesapId, !!g.hatirla)});
+  }
   if (yol === '/api/giris/google' && yaz) {
     const g = await govdeAl(istek);
     let kimlik;
@@ -83,6 +100,7 @@ async function api(istek, env, url) {
     return json({...(await ben(db, hesap)), moderator: moderatorMu(env, k), ceza: {kademe: c.kademe, susturma: c.susturma, uzak: c.uzak}});
   }   // oturum yoksa da 200: konsolda kırmızı hata çıkmasın
   if (!hesap) return hata('Oturum yok', 401);
+  if (yol === '/api/sifre' && yaz) return sonuc(await sifreDegistir(db, hesap, await govdeAl(istek)));
   if (yol === '/api/karakter' && yaz) return sonuc(await karakterKur(db, hesap, await govdeAl(istek)));
   if (yol === '/api/onay' && yaz) return sonuc(await onayYenile(db, hesap, await govdeAl(istek)));
   if (yol === '/api/kutu') {
