@@ -55,7 +55,7 @@ async function api(istek, env, url) {
   }
   if (yol === '/api/cikis' && yaz) return json({ok: true}, 200, {'set-cookie': await oturumKapat(db, istek)});
   if (yol === '/api/canli/saglik') {   // canlı odanın durumu (bağlantı sorunlarını anlamak için)
-    try { const r = await env.MEYDAN.get(env.MEYDAN.idFromName(url.searchParams.get('gx') || 'ana')).fetch('https://meydan/saglik'); return new Response(await r.text(), {status: r.status, headers: {'content-type': 'application/json'}}); }
+    try { const r = await env.MEYDAN.get(env.MEYDAN.idFromName(url.searchParams.get('gx') || 'ana')).fetch('https://meydan/saglik', {headers: {'x-is': 'saglik'}}); return new Response(await r.text(), {status: r.status, headers: {'content-type': 'application/json'}}); }
     catch (e) { return hata('Oda hatası: ' + e.message, 500); }
   }
   if (yol === '/api/canli') return canli(istek, env, url, db);
@@ -70,7 +70,7 @@ async function api(istek, env, url) {
     const r = await puanVer(db, hesap, (await govdeAl(istek)) || {});
     if (r.durum === 200 && r.yer) {   // puan alan kişi canlı meydandaysa XP'si anında güncellensin
       const stub = env.MEYDAN.get(env.MEYDAN.idFromName(r.yer));
-      await stub.fetch('https://meydan/bildir', {method: 'POST', body: JSON.stringify({hesap: r.alan, xp: r.xp, toplam: r.alanXp})}).catch(() => {});
+      await stub.fetch('https://meydan/bildir', {method: 'POST', headers: {'x-is': 'bildir'}, body: JSON.stringify({hesap: r.alan, xp: r.xp, toplam: r.alanXp})}).catch(() => {});
     }
     delete r.yer; delete r.alan; delete r.alanXp;
     return sonuc(r);
@@ -90,7 +90,10 @@ async function canli(istek, env, url, db) {
     if (k) kim = {hesap: hesap.id, nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp};
   }
   const stub = env.MEYDAN.get(env.MEYDAN.idFromName(gx));
-  const ileri = new Request('https://meydan/baglan?gx=' + gx, {headers: {upgrade: 'websocket', 'x-kim': encodeURIComponent(JSON.stringify(kim))}});
+  // Tarayıcının asıl isteği (WebSocket başlıklarıyla) olduğu gibi odaya gider; kim olduğu ek başlıkta
+  const ileri = new Request(istek);
+  ileri.headers.set('x-kim', encodeURIComponent(JSON.stringify(kim)));
+  ileri.headers.delete('cookie');
   return stub.fetch(ileri);
 }
 
