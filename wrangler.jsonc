@@ -20,7 +20,7 @@
 
   // Google ile giriş: Google Cloud'dan alınan Web istemci kimliği (Client ID). Gizli değildir.
   "vars": {
-    "GOOGLE_CLIENT_ID": "",
+    "GOOGLE_CLIENT_ID": "883721014701-gqdrqmb2728q3s1u3su1ke1iv7ibe6en.apps.googleusercontent.com",
     "EPOSTA_GONDEREN": "giris@mithland.com"
   },
 
