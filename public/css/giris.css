@@ -33,20 +33,13 @@
 /* ---------- İlk giriş ekranı: Mithland kapak görseli ---------- */
 .gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ob.kapak{background:#070A16;align-items:flex-end;overflow:hidden}
-.ob.kapak::before,.ob.kapak::after{content:'';position:absolute;inset:0;z-index:-1;background:var(--kapak) center/cover no-repeat}
-.ob.kapak::before{display:none}
+.ob.kapak::after{content:'';position:absolute;inset:0;z-index:-1;background:var(--kapak-y) center/cover no-repeat}
 .ob.kapak .obc{margin:auto 0 0;align-items:center;text-align:center;max-width:none}
 .kapak-alt{display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:2vh}
 .kapak-alt .note{margin:0;color:#E9E3FF;text-shadow:0 1px 6px #000;font-size:13px}
 .btn.katil{min-width:220px;min-height:54px;font-size:18px;font-family:Cinzel,Georgia,serif;letter-spacing:.06em;border-radius:999px;
   background:linear-gradient(180deg,#F7E2B5,#E8B75A);color:#1a1300;border:1px solid #FFF3D6;box-shadow:0 0 28px -4px rgba(232,183,90,.75),0 6px 18px rgba(0,0,0,.55)}
 .btn.katil:hover{filter:brightness(1.06)}
-/* Dikey ekran (telefon): başlık ve galaksi ortada büyük, yanlar bulanık dolgu, düğme altta */
-@media (max-aspect-ratio:1/1){
-  .ob.kapak::before{display:block;inset:-40px;filter:blur(22px) brightness(.45)}
-  .ob.kapak::after{inset:auto 0;top:11vh;height:121vw;background-size:215vw auto;background-position:center;
-    -webkit-mask-image:linear-gradient(180deg,transparent,#000 14%,#000 84%,transparent);mask-image:linear-gradient(180deg,transparent,#000 14%,#000 84%,transparent)}
-  .kapak-alt{padding-bottom:4vh}
-}
-@media (min-aspect-ratio:16/9){.ob.kapak::after{background-position:center top}.kapak-alt{padding-bottom:1vh}}
+/* Dikey ekran (telefon, dikey tablet): Ali'nin dikey kapağı (gorseller/kapak-dikey.jpg) tam ekran */
+@media (max-aspect-ratio:1/1){.ob.kapak::after{background-image:var(--kapak-d)}.kapak-alt{padding-bottom:calc(4vh + env(safe-area-inset-bottom))}}
 .toasts{top:calc(64px + env(safe-area-inset-top));bottom:auto}   /* bildirimler üstte: yazı kutusunu kapatmasın */

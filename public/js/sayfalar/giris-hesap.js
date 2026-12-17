@@ -7,8 +7,8 @@ const OB_TXT = {
 const TERMS_V = '2026-12';   // kabul edilen metin sürümü
 function renderObPre(c) {
   $('ob').classList.toggle('kapak', ob.step === 'k');
-  if (ob.step === 'k') {   // İlk giriş ekranı: Mithland kapak görseli (gorseller/giris-kapak.jpg) ve "Evrene katıl"
-    $('ob').style.setProperty('--kapak', `url(${IMG('giris-kapak.jpg')})`);
+  if (ob.step === 'k') {   // İlk giriş ekranı: Mithland kapak görseli (gorseller/kapak-yatay.jpg, dikey ekranda kapak-dikey.jpg) ve "Evrene katıl"
+    $('ob').style.setProperty('--kapak-y', `url(${IMG('kapak-yatay.jpg')})`); $('ob').style.setProperty('--kapak-d', `url(${IMG('kapak-dikey.jpg')})`);
     c.innerHTML = `<h1 class="gizli">Mithland'a hoş geldiniz · Üç Evren</h1>
       <div class="yorunge" aria-hidden="true">    <div class="yr y1"><div class="cizgi"></div><div class="kol"><div class="gz"></div></div></div>    <div class="yr y2"><div class="cizgi"></div><div class="kol"><div class="gz"></div></div></div>    <div class="yr y3"><div class="cizgi"></div><div class="kol"><div class="gz"></div></div></div>  </div><div class="orta-dugme"><button class="btn katil" id="katil">Evrene katıl</button></div>
       <div class="kapak-alt"><button class="btn ghost" id="misafir" style="margin-top:8px">Misafir olarak izle</button>

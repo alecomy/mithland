@@ -1,6 +1,13 @@
 // ---------- Görseller: hepsi gorseller/ klasöründen yüklenir (aynı adla değiştirilebilir) ----------
 const IMG = n => new URL('gorseller/' + n, location.href).href;   // tam adres: CSS içinden de doğru yüklensin
-$('sky').style.backgroundImage = `url(${IMG('arkaplan-ana.jpg')})`;
+// Arka plan: ana galakside dikey ekranda Ali'nin dikey görseli (arkaplan-ana-dikey.jpg), yatayda arkaplan-ana.jpg
+let SKY_ID = 'ana';
+function arkaplanAyarla(id) {
+  SKY_ID = id || 'ana';
+  const dikey = SKY_ID === 'ana' && innerHeight > innerWidth;
+  $('sky').style.backgroundImage = `url(${IMG(`arkaplan-${SKY_ID}${dikey ? '-dikey' : ''}.jpg`)})`;
+}
+arkaplanAyarla('ana'); addEventListener('resize', () => arkaplanAyarla(SKY_ID));
 
 // ---------- Bildirim ----------
 function toast(html, cls = '') {

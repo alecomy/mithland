@@ -8,7 +8,7 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--vio2);outline-offset:2px}
 h1,h2,h3{font-family:Cinzel,serif;margin:0;line-height:1.1}
-.app{position:relative;z-index:1;max-width:760px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:#0B0F1Ecc;border-inline:1px solid var(--line)}
+.app{position:relative;z-index:1;max-width:760px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:#0B0F1E80;border-inline:1px solid var(--line)}
 header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0B0F1E}
 header .where{flex:1}
 header .where b{display:block;font-family:Cinzel,serif;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

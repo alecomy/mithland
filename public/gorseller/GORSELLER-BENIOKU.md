@@ -9,7 +9,8 @@ Uygulamadaki bütün görseller bu klasörden yükleniyor. Bir görseli değişt
 
 | Dosya | Nerede görünüyor | Boyut (piksel) | Oran | Not |
 |---|---|---|---|---|
-| arkaplan-ana.jpg | Ana galaksi arka planı ve giriş ekranı | 1920 × 1080 | 16:9 | Ekranı kaplar. Telefonda yanları kırpılır, önemli kısmı ortaya koy |
+| arkaplan-ana.jpg | Ana galaksi arka planı, yatay ekran (Ali'nin Üç Evren görseli) | 1600 × 900 | 16:9 | Ekranı kaplar |
+| arkaplan-ana-dikey.jpg | Ana galaksi arka planı, dikey ekran | 900 × 1600 | 9:16 | Telefonda dik tutunca kullanılır |
 | arkaplan-muzik.jpg | Müzik galaksisi | 1920 × 1080 | 16:9 | Aynı kural; Keşfet kartında küçük hâli de görünür |
 | arkaplan-yemek.jpg | Yemek galaksisi | 1920 × 1080 | 16:9 | |
 | arkaplan-sinema.jpg | Sinema galaksisi | 1920 × 1080 | 16:9 | |
@@ -22,7 +23,8 @@ Uygulamadaki bütün görseller bu klasörden yükleniyor. Bir görseli değişt
 | arkaplan-nobet.jpg | Nöbetteyim | 1920 × 1080 | 16:9 | |
 | kart-sahne-insan.jpg | İnsan karakterlerin tam ekran kartı ve mağazadaki kart önizlemesi | 1200 × 800 | 3:2 | Sol üçte bir avatarın yeri, orayı sade bırak. Sağ tarafa isim ve level yazısı biner. Telefonda sol kısım görünür |
 | kart-sahne-elf.jpg | Elf karakterlerin kartı | 1200 × 800 | 3:2 | Aynı kural |
-| giris-kapak.jpg | İlk giriş ekranı (Mithland · Üç Evren kapağı, "Evrene katıl" düğmesi altta) | 1920 × 1080 | 16:9 | Başlık üst ortada, galaksi ortada kalsın: telefonda yanlar kırpılır, geniş ekranda alt kısım biraz kırpılabilir |
+| kapak-yatay.jpg | Açılış kapağı, yatay ekran (Ali'nin 16:9 Mithland · Üç Evren görseli, 1920×1080) |
+| kapak-dikey.jpg | Açılış kapağı, dikey ekran/telefon (9:16, 1080×1920) |
 | kart-sahne-kadim.jpg | Kadim karakterlerin kartı | 1200 × 800 | 3:2 | Aynı kural |
 | avatar-insan-1.png … avatar-insan-5.png | İnsan ırkının 5 avatarı | 512 × 512 | 1:1 | Her yerde daire içinde kırpılır. Yüz ortada olsun |
 | avatar-elf-1.png … avatar-elf-5.png | Elf ırkının 5 avatarı | 512 × 512 | 1:1 | Aynı kural |

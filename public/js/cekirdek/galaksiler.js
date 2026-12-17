@@ -71,7 +71,7 @@ function gxLocked(id) {
   return '';
 }
 function setSky(id) {
-  $('sky').style.backgroundImage = `url(${IMG(`arkaplan-${id}.jpg`)})`;
+  arkaplanAyarla(id);   // gorsel.js: ana galakside dikey/yatay görsel
   const w = document.querySelector('.where b'); if (w) w.textContent = gxOf(id)[1];
 }
 function travel(id) {
