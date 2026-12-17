@@ -13,9 +13,9 @@
     "run_worker_first": ["/api/*"]
   },
 
-  // Veritabanı (D1). İlk yayında Cloudflare "mithland" adlı veritabanını kendisi açar ve bağlar.
+  // Veritabanı (D1): Cloudflare panelindeki "mithland" veritabanı.
   "d1_databases": [
-    { "binding": "DB", "database_name": "mithland" }
+    { "binding": "DB", "database_name": "mithland", "database_id": "46d148ba-12f2-4e33-8f4e-ecbe80c193bc" }
   ],
 
   // Google ile giriş: Google Cloud'dan alınan Web istemci kimliği (Client ID). Gizli değildir.
