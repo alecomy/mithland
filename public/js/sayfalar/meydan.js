@@ -14,7 +14,7 @@ function sayfaCiz(main) {
   let body, gorunen = [];
   const gen = genelB();
   if (view === 'genel') {
-    const all = [gen, ...openB()].flatMap(b => b.msgs.map(m => ({m, b: b.genel ? null : b}))).sort((x, y) => x.m.t - y.m.t).slice(-100);
+    const all = gen.msgs.map(m => ({m, b: null})).sort((x, y) => x.m.t - y.m.t).slice(-100);   // Ali kararı (2026-12-17): Genel'de yalnızca Genel'e yazılanlar; balon mesajları kendi sekmesinde
     // Konu sayacı: aynı konuyu KONU_ESIK kişi konuşunca balon açılır
     const say = konuSay(gen), ks = Object.keys(say).sort((x, y) => say[y].size - say[x].size);
     const pano = `<div class="konupano"><b>Genel akışta konuşulanlar</b>${ks.length ? ks.map(k => `<span class="kp"><span>${esc(konuAd(k))}</span><i style="--p:${(say[k].size / KONU_ESIK).toFixed(2)}"></i><small>${say[k].size}/${KONU_ESIK} kişi</small></span>`).join('') : '<small>Henüz belirgin bir konu yok.</small>'}<small class="note">Aynı konuyu ${KONU_ESIK} farklı kişi konuşunca o konunun balonu açılır.</small></div>`;
@@ -22,9 +22,9 @@ function sayfaCiz(main) {
     gorunen = all.map(x => x.m);
   } else { body = bal(view).msgs.map(m => msgHTML(m)).join(''); gorunen = bal(view).msgs; }
   const oneri = birlesmeOnerisi(list), cubuk = yeniCubuk(main, gorunen, atBottom);
-  const wide = yatayOlur(), yatay = wide && S.mode !== 'dikey';   // Kural 21: tablet, bilgisayar ve yan çevrilmiş telefonda varsayılan yatay
+  const wide = yatayOlur(), yatay = wide && S.mode === 'yatay2';   // Ali kararı (2026-12-17): balonlar yan yana gösterilmez, seçilen sekme görünür. Yan yana görünüm yalnızca Profil > Ayarlar'dan açılır
   if (yatay) body = `<div class="cols"><section class="col ${sel.genel ? 'cur' : ''}"><h3><span>Genel</span>${sel.genel ? '<span class="note">buraya yazıyorsun</span>' : `<button class="rate" data-colw="${gen.id}">Buraya yaz</button>`}</h3><div class="msgs">${gen.msgs.slice(-12).map(m => msgHTML(m)).join('')}</div></section>${list.map(b => `<section class="col ${b.id === sel.id ? 'cur' : ''}"><h3><span>${esc(b.title)}</span>${b.id === sel.id ? '<span class="note">buraya yazıyorsun</span>' : `<button class="rate" data-colw="${b.id}">Buraya yaz</button>`}</h3><div class="msgs">${b.msgs.slice(-12).map(m => msgHTML(m)).join('')}</div></section>`).join('')}</div>`;
-  main.innerHTML = `<div class="chips" role="group" aria-label="Sohbet görünümü"><button class="chip2 gen" data-v="genel" aria-pressed="${view === 'genel'}"><span class="ci"><b>Genel</b><span>${list.length ? 'Tüm mesajlar, zamana göre' : 'Herkes burada konuşuyor'}</span></span></button>${list.map(chip).join('')}<button class="chip lock" id="newB"><b>+ Yeni balon</b><span>Level 21'de açılır</span></button>${wide ? `<button class="chip lock" id="modeB"><b>${yatay ? 'Dikey mod' : 'Yatay mod'}</b><span>${yatay ? 'Tek balon, sohbete odak' : 'Balonlar yan yana (Kural 21)'}</span></button>` : ''}</div>
+  main.innerHTML = `<div class="chips" role="group" aria-label="Sohbet görünümü"><button class="chip2 gen" data-v="genel" aria-pressed="${view === 'genel'}"><span class="ci"><b>Genel</b><span>Herkes burada konuşuyor</span></span></button>${list.map(chip).join('')}<button class="chip lock" id="newB"><b>+ Yeni balon</b><span>Level 21'de açılır</span></button>${yatay ? `<button class="chip lock" id="modeB"><b>${yatay ? 'Dikey mod' : 'Yatay mod'}</b><span>${yatay ? 'Tek balon, sohbete odak' : 'Balonlar yan yana (Kural 21)'}</span></button>` : ''}</div>
     ${oneri ? `<div class="sys oneri">“${esc(oneri.a.title)}” balonu sessiz. “${esc(oneri.b.title)}” balonuyla birleştirilsin mi? <button class="rate" id="birEvet">Birleştir</button> <button class="rep" id="birHayir">Kalsın</button></div>` : ''}
     ${yatay ? body : `<div class="msgs">${body}</div>`}${cubuk}`;
   if (oneri) { $('birEvet').onclick = () => birlestir(oneri.a, oneri.b); $('birHayir').onclick = () => { S.birRed[oneri.a.id] = 1; save(); renderMain(); }; }
@@ -41,7 +41,7 @@ function sayfaCiz(main) {
     closeSheet(); const id = 'u' + (S.seq++); S.balloons.push({id, gx: S.gx || 'ana', topic: null, title, opened: now(), own: S.me.nick, msgs: []}); S.sel = id; S.view = id; save(); renderMain(); toast(`“${esc(title)}” balonunu kurdun. İlk mesajı sen yaz.`); $('txt').focus();
   }; };
   main.querySelectorAll('[data-colw]').forEach(c => c.onclick = () => { S.sel = c.dataset.colw; save(); renderMain(); $('txt').focus(); });
-  if ($('modeB')) $('modeB').onclick = () => { S.mode = yatay ? 'dikey' : 'yatay'; save(); renderMain(); toast(yatay ? 'Dikey mod sabitlendi. Ayarlar\'dan otomatiğe dönebilirsin.' : 'Yatay mod sabitlendi.'); };
+  if ($('modeB')) $('modeB').onclick = () => { S.mode = yatay ? 'dikey' : 'yatay2'; save(); renderMain(); toast(yatay ? 'Tek balon görünümüne dönüldü.' : 'Yatay mod sabitlendi.'); };
   main.querySelectorAll('.avb').forEach(r => r.onclick = () => openCard(r.dataset.card));
   baglaEtkilesim(main);
   if (atBottom) { ALTTA = true; altaIn(main); }
