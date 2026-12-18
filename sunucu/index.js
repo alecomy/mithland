@@ -28,6 +28,9 @@
 //   POST /api/ozel/davet {nick} · /api/ozel/yanit {id, kabul} · /api/ozel/kapat {id} · /api/ozel/yaz {id, metin}
 //   GET  /api/ozel/mesajlar?id=
 //   POST /api/sikayet {mesaj, sebep} · GET /api/sikayetlerim
+//   GET  /api/ilerleme               görevler, rozetler, unvanlar, yetenekler (sunucu/ilerleme.js, tanımlar ilerleme-tanim.js)
+//   POST /api/ilerleme/topla         biten görev ve rozetlerin yıldız tozunu al
+//   POST /api/ilerleme/unvan {id} · POST /api/yetenek/gelistir {id} · POST /api/yetenek/not {metin}
 //   GET  /api/mod/sikayetler · POST /api/mod/karar {id, hakli, not}   yalnızca MODERATORLER (wrangler.jsonc)
 import {json, hata, govdeAl, kokenUygun} from './yardim.js';
 import {semaHazirla} from './veritabani.js';
@@ -43,9 +46,10 @@ import {sikayetEt, sikayetlerim, modListe, modKarar, moderatorMu} from './sikaye
 import {cezaOku} from './ceza.js';
 import {rumuzKayit, rumuzGiris, sifreDegistir, nickDurum} from './sifre.js';
 import {nickKaydet, nickKaydetKod, nickKaydetOnay, sifirlaKod, sifirlaOnay} from './kayitli.js';
+import {ilerlemeDurum, oduluTopla, unvanSec, yetenekGelistir, uzaktaNotu, sayacArt, kaliciVarlik, unvanAdi} from './ilerleme.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
 
-const SURUM = '3.5.0';
+const SURUM = '3.6.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
@@ -135,10 +139,20 @@ async function api(istek, env, url) {
     if (yol === '/api/mod/sikayetler' && !yaz) return sonuc(await modListe(db));
     if (yol === '/api/mod/karar' && yaz) return sonuc(await modKarar(env, db, hesap, k, (await govdeAl(istek)) || {}));
   }
+  if (yol === '/api/ilerleme' && !yaz) return sonuc(await ilerlemeDurum(db, hesap));
+  if (yol === '/api/ilerleme/topla' && yaz) return sonuc(await oduluTopla(db, hesap));
+  if (yol === '/api/ilerleme/unvan' && yaz) return sonuc(await unvanSec(db, hesap, await govdeAl(istek)));
+  if (yol === '/api/yetenek/gelistir' && yaz) return sonuc(await yetenekGelistir(db, hesap, await govdeAl(istek)));
+  if (yol === '/api/yetenek/not' && yaz) return sonuc(await uzaktaNotu(db, hesap, await govdeAl(istek)));
   const SOSYAL = {'/api/arkadas': arkadasIslem, '/api/engel': engelIslem, '/api/ozel/davet': ozelDavet, '/api/ozel/yanit': ozelYanit, '/api/ozel/kapat': ozelKapat, '/api/ozel/yaz': ozelYaz};
-  if (SOSYAL[yol] && yaz) return sonuc(await SOSYAL[yol](env, db, hesap, (await govdeAl(istek)) || {}));
+  if (SOSYAL[yol] && yaz) {
+    const r = await SOSYAL[yol](env, db, hesap, (await govdeAl(istek)) || {});
+    if (yol === '/api/ozel/yaz' && r.durum === 200) await sayacArt(db, hesap.id, 'ozel_mesaj');
+    return sonuc(r);
+  }
   if (yol === '/api/puan' && yaz) {
     const r = await puanVer(db, hesap, (await govdeAl(istek)) || {});
+    if (r.durum === 200) await Promise.all([sayacArt(db, hesap.id, 'puan_ver'), sayacArt(db, r.alan, 'puan_al')]);
     if (r.durum === 200 && r.yer) {   // puan alan kişi canlı meydandaysa XP'si anında güncellensin
       const stub = env.MEYDAN.get(odaKimligi(env, r.yer));
       await stub.fetch('https://meydan/bildir', {method: 'POST', headers: {'x-is': 'bildir'}, body: JSON.stringify({hesap: r.alan, xp: r.xp, toplam: r.alanXp})}).catch(() => {});
@@ -157,8 +171,9 @@ async function canli(istek, env, url, db) {
   const hesap = await oturumHesap(db, istek);
   let kim = {misafir: true};
   if (hesap) {
-    const k = karakterGorunum(await db.prepare('SELECT * FROM karakter WHERE hesap_id = ?').bind(hesap.id).first());
-    if (k) kim = {hesap: hesap.id, nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp};
+    const satir = await db.prepare('SELECT * FROM karakter WHERE hesap_id = ?').bind(hesap.id).first(), k = karakterGorunum(satir);
+    if (k) kim = {hesap: hesap.id, nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp, unvan: unvanAdi(satir.unvan),
+      kv: await kaliciVarlik(db, hesap.id)};   // kalıcı varlık kademesi: çıkınca uzakta kalma süresi (sunucu/meydan.js)
   }
   const stub = env.MEYDAN.get(odaKimligi(env, gx));
   // Tarayıcının asıl isteği (WebSocket başlıklarıyla) olduğu gibi odaya gider; kim olduğu ek başlıkta

@@ -22,7 +22,7 @@ function gunGorev() {
   return S.me.gv = {day: S.day, ids: sec, n: {}, yer: [], bitti: {}, tamam: false};
 }
 function gorevIsle(tur, d = {}) {
-  if (!S.me || S.me.misafir) return;
+  if (!S.me || S.me.misafir || CANLI) return;   // canlıda görevleri sunucu sayar (Gelişim sayfası, sunucu/ilerleme.js)
   const g = gunGorev(), art = k => { g.n[k] = (g.n[k] || 0) + 1; };
   if (tur === 'mesaj') {
     art('mesaj5');
@@ -46,8 +46,8 @@ function gorevIsle(tur, d = {}) {
 // Profil'de gösterilen kart: görevler, seri ve süs seçimi
 function gorevKarti() {
   const g = gunGorev(), s = S.me.seri || {n: 0, gun: 0}, L = levelOf(S.me.xp), seri = s.gun >= S.day - 1 ? s.n : 0;
-  return `<div class="card"><h2>Günlük görevler</h2><p class="note" style="margin:0 0 8px">Görev başı ✦ ${GOREV_TOZ}. Üçü bitince serin bir artar. Seri: <b style="color:var(--gold)">${seri} gün</b></p>
-    <ul class="list">${g.ids.map(k => `<li class="${g.bitti[k] ? 'on' : 'off'}"><span style="flex:1">${g.bitti[k] ? '✓ ' : ''}${esc(GOREVLER[k][0])}</span><b>${Math.min(g.n[k] || 0, GOREVLER[k][1])} / ${GOREVLER[k][1]}</b></li>`).join('')}</ul></div>
+  return (CANLI ? `<div class="card"><h2>Gelişim</h2><p class="note" style="margin:0 0 8px">Günlük ve haftalık görevler, rozetler, unvanlar ve yetenekler Gelişim sayfasında.</p><div class="btns"><button class="btn" onclick="S.sub='ilerleme';save();renderMain()">Gelişim'e git</button></div></div>` : `<div class="card"><h2>Günlük görevler</h2><p class="note" style="margin:0 0 8px">Görev başı ✦ ${GOREV_TOZ}. Üçü bitince serin bir artar. Seri: <b style="color:var(--gold)">${seri} gün</b></p>
+    <ul class="list">${g.ids.map(k => `<li class="${g.bitti[k] ? 'on' : 'off'}"><span style="flex:1">${g.bitti[k] ? '✓ ' : ''}${esc(GOREVLER[k][0])}</span><b>${Math.min(g.n[k] || 0, GOREVLER[k][1])} / ${GOREVLER[k][1]}</b></li>`).join('')}</ul></div>`) + `
     <div class="card"><h2>Süslerin</h2><p class="note" style="margin:0 0 8px">Her level mesaj kenarın için yeni bir ton açar. Yalnızca görünüm; XP vermez.</p>
     <div class="seg" role="group" aria-label="Mesaj tonu">${TONLAR.filter(t => t[0] <= Math.max(1, L)).map(([l, ad, r]) => `<button data-ton="${l}" aria-pressed="${(S.me.ton || 1) === l}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${r};margin-inline-end:6px"></span>${esc(ad)}</button>`).join('')}</div>
     ${Math.max(1, L) < 30 ? `<p class="note" style="margin:8px 0 0">Level ${Math.max(1, L) + 1} olunca: ${esc(levelSusu(Math.max(1, L) + 1)[1])}</p>` : ''}</div>`;
