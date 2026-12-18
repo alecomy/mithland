@@ -5,6 +5,7 @@
 // Kaba kuvvet koruması: aynı rumuza 15 dakikada en çok 8 yanlış deneme.
 import {kimlik, b64url} from './yardim.js';
 import {karakterKur} from './hesap.js';
+import {epostaGecerli} from './eposta.js';
 
 const TUR = 100000, DENEME_SINIR = 8, DENEME_PENCERE = 15 * 60e3;
 const nickAnahtar = n => String(n || '').trim().toLocaleLowerCase('tr');
@@ -37,15 +38,35 @@ export async function sifreDogru(sifre, kayit) {
 }
 
 // Yeni kayıt: hesap + karakter birlikte açılır. Karakter kurulamazsa (nick alınmış vb.) hesap geri silinir.
+// Ali kararı (2026-12-18): şifre isteğe bağlı. Şifre yazan e-posta da yazar (onaysız kurtarma adresi) ve nick hemen kayıtlı olur;
+// şifre yazmayan geçici nick'le girer.
 export async function rumuzKayit(db, g) {
-  const sifreVar = !!(g && g.sifre);   // şimdilik istemci şifre göndermiyor (yalnızca rumuz)
-  if (sifreVar) { const sh = sifreKurali(g.sifre); if (sh) return {durum: 400, alan: 'sifre', hata: sh}; }
+  const sifreVar = !!(g && g.sifre);
+  let eposta = null;
+  if (sifreVar) {
+    const sh = sifreKurali(g.sifre); if (sh) return {durum: 400, alan: 'sifre', hata: sh};
+    eposta = String(g.eposta || '').trim().toLowerCase();
+    if (!epostaGecerli(eposta)) return {durum: 400, alan: 'eposta', hata: 'Şifre koyduysan e-posta adresini de yaz (hesap kurtarma için).'};
+  }
   const id = kimlik();
-  await db.prepare('INSERT INTO hesap (id, sifre, olusma) VALUES (?, ?, ?)').bind(id, sifreVar ? await sifreOzet(g.sifre) : null, Date.now()).run();
+  await db.prepare('INSERT INTO hesap (id, sifre, kurtarma, olusma) VALUES (?, ?, ?, ?)').bind(id, sifreVar ? await sifreOzet(g.sifre) : null, eposta, Date.now()).run();
   let r;
-  try { r = await karakterKur(db, {id}, g); } catch (e) { r = {durum: 500, hata: 'Kayıt tamamlanamadı, yeniden dene.'}; }
+  try {
+    r = await karakterKur(db, {id}, g);
+    if (r.durum === 200 && sifreVar) {
+      try { await db.prepare('UPDATE karakter SET kayitli = 1 WHERE hesap_id = ?').bind(id).run(); r.karakter.kayitli = true; }
+      catch (e) { if (!/UNIQUE/i.test(String(e && e.message))) throw e; await db.prepare('DELETE FROM karakter WHERE hesap_id = ?').bind(id).run(); r = {durum: 409, alan: 'nick', hata: 'Bu nick az önce kaydedildi. Başka bir nick dene.'}; }
+    }
+  } catch (e) { r = {durum: 500, hata: 'Kayıt tamamlanamadı, yeniden dene.'}; }
   if (r.durum !== 200) { await db.prepare('DELETE FROM hesap WHERE id = ?').bind(id).run(); return r; }
   return {...r, hesapId: id};
+}
+
+// Nick kayıtlı mı? (giriş ekranı: kayıtlıysa şifre istenir, değilse geçici nick'le kayda geçilir)
+export async function nickDurum(db, nick) {
+  const nk = String(nick || '').trim().toLocaleLowerCase('tr');
+  if (!nk) return {durum: 400, hata: 'Nick yaz.'};
+  return {durum: 200, kayitli: !!(await db.prepare('SELECT 1 FROM karakter WHERE nick_k = ? AND kayitli = 1').bind(nk).first())};
 }
 
 // Giriş: rumuz + şifre. Hangi bilginin yanlış olduğu söylenmez.

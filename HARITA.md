@@ -204,7 +204,7 @@ mithland.com'da giriş yapan herkes (ve misafirler, yalnızca izleyerek) galaksi
 - Canlıda Kişiler sayfası aynı dosyayla çalışır; düğmeler sunucuya gider. Klanlar sekmesi "yakında" der (3c).
 
 ## Nick modeli (2026-12-18, Ali kararı)
-- Herkes önce **geçici nick**le girer (`/api/kayit`): e-posta yok, hesap cihazdaki 400 günlük çereze bağlı, aynı nick'i başkası da alabilir.
+- Giriş ekranı tek form (2026-12-18): nick + isteğe bağlı şifre. `/api/nick-durum` kayıtlı derse şifreyle giriş; değilse şifre boşsa **geçici nick**le kayıt (cihaza bağlı, 400 gün, tekil değil), şifre varsa e-posta da istenir ve `/api/kayit` nick'i hemen **kayıtlı** açar.
 - **Kayıtlı nick**: Profil > "Nick'ini kaydet" → kurtarma e-postası (onaysız, hesap.kurtarma) + şifre → nick hemen kayıtlı (`/api/nick-kaydet`, `sunucu/kayitli.js`). Kayıtlı nick tekildir (`karakter_kayitli_nick` kısmi tekil dizin), sahibi her cihazdan `/api/giris/rumuz` ile girer. Kodlu akış (`/api/nick-kaydet/kod`, `/onay`) Ali kararıyla şimdilik kapalı.
 - Şifremi unuttum (`/api/sifirla/*`) şimdilik ekranda gizli; e-posta gönderimi açılınca /api/durum kurtarma:true ile görünür.
 - Kod e-postası Cloudflare Email Service (`send_email` EMAIL) ister; wrangler.jsonc'de kapalıysa 503 döner.

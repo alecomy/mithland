@@ -21,30 +21,43 @@ function sunucuGirisHTML(T, kayit) {
       <div class="field"><label for="uS2">Yeni şifre tekrar</label><input type="password" id="uS2" autocomplete="new-password" maxlength="72"></div>` : ''}
     ${bilgi}${hata}
     <div class="btns"><button class="btn ghost" id="uGeri">Geri</button>${ob.kodGitti ? '<button class="btn ghost" id="uKodGonder">Kodu yeniden gönder</button><button class="btn" id="uTamam">Şifreyi yenile ve gir</button>' : '<button class="btn" id="uKodGonder">Kod gönder</button>'}</div>`;
+  // Tek form (Ali kararı 2026-12-18): nick + isteğe bağlı şifre. Kayıtlı nick → şifreyle giriş.
+  // Kayıtlı değil, şifre boş → geçici nick'le kayıt. Kayıtlı değil, şifre var → e-posta da istenir, nick kayıtlı açılır.
   const form = `<div class="field"><label for="gNick">Nick</label><input type="text" id="gNick" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" value="${esc(nick)}"></div>
-    <div class="field"><label for="gSifre">Şifre</label><input type="password" id="gSifre" autocomplete="current-password" maxlength="72"></div>
+    <div class="field"><label for="gSifre">Şifre <span class="note">(isteğe bağlı)</span></label><input type="password" id="gSifre" autocomplete="current-password" maxlength="72" value="${esc(ob.gSifre || '')}"></div>
+    <div class="field" id="gEpAlan" ${ob.gSifre && !ob.kayitliNick ? '' : 'hidden'}><label for="gEp">E-posta <span class="note">(şifre koyduysan gerekli, hesap kurtarma için)</span></label><input type="email" id="gEp" autocomplete="email" value="${esc(ob.gEposta || '')}"></div>
     ${bilgi}${hata}
-    <div class="btns"><button class="btn${kayit ? ' ghost' : ''}" id="gGir">${T.gir}</button></div>
+    <div class="btns"><button class="btn" id="gGir">${T.devam}</button></div>
     ${SUNUCU.eposta && SUNUCU.kurtarma ? '<div class="btns" style="margin-top:0"><button class="btn ghost" id="gUnuttum" style="min-height:36px;font-size:14px">Şifremi unuttum</button></div>' : ''}
-    <label class="check"><input type="checkbox" id="hatirla" ${ob.hatirla ? 'checked' : ''}><span>Beni hatırla (bu cihazda uygulamayı her açtığında yeniden giriş isteme)</span></label>`;
-  if (!kayit) return `<p class="note" style="margin-top:0">Nick'ini kaydettiysen şifrenle gir. Kaydedilmemiş (geçici) nick'ler yalnızca açıldıkları cihazda kalır.</p>${form}${google}`;
-  return `<div class="btns" style="flex-direction:column;align-items:stretch"><button class="btn" id="yeniHesap">${T.yeni}</button></div>
-    <p class="note">${T.veri}</p>
-    <p class="note" style="text-align:center;margin:18px 0 4px">${T.varsa}</p>${form}${google}`;
+    <p class="note">${T.veri}</p>`;
+  if (!kayit) return `<p class="note" style="margin-top:0">Nick'ini şifreyle kaydettiysen şifrenle gir. Şifresiz (geçici) nick'ler yalnızca açıldıkları cihazda kalır.</p>${form}${google}`;
+  return `${form}${google}`;
 }
 
 function sunucuGirisBagla(c) {
   if (ESKI_GOOGLE && SUNUCU.google && $('gBtn')) googleCiz($('gBtn'));
-  if ($('yeniHesap')) $('yeniHesap').onclick = () => { ob.hataS = ''; ob.bilgiS = ''; ob.method = 'r'; ob.hatirla = true; ob.step = 'd'; renderOb(); };
-  if ($('hatirla')) $('hatirla').onchange = e => { ob.hatirla = e.target.checked; };
-  if ($('gNick')) $('gNick').oninput = e => { ob.girisNick = e.target.value; };
-  const gir = async () => {
-    const nick = $('gNick').value.trim(), sifre = $('gSifre').value;
-    if (!nick || !sifre) { ob.hataS = 'Nick\'ini ve şifreni yaz.'; ob.bilgiS = ''; renderOb(); return; }
-    $('gGir').disabled = true; ob.girisNick = nick; ob.bilgiS = '';
-    await sunucuGiris('giris/rumuz', {nick, sifre, hatirla: !!ob.hatirla});
+  if ($('gNick')) $('gNick').oninput = e => { ob.girisNick = e.target.value; ob.kayitliNick = false; };
+  if ($('gSifre')) $('gSifre').oninput = e => { ob.gSifre = e.target.value; if ($('gEpAlan')) $('gEpAlan').hidden = !ob.gSifre || ob.kayitliNick; };
+  if ($('gEp')) $('gEp').oninput = e => { ob.gEposta = e.target.value; };
+  const devam = async () => {
+    const nick = $('gNick').value.trim(), sifre = $('gSifre').value, ep = $('gEp') ? $('gEp').value.trim() : '';
+    ob.girisNick = nick; ob.gSifre = sifre; ob.gEposta = ep; ob.hataS = ''; ob.bilgiS = '';
+    if (!/^[\p{L}0-9_]{3,16}$/u.test(nick)) { ob.hataS = 'Nick 3–16 karakter olmalı; harf, rakam ve _ kullanılabilir.'; renderOb(); return; }
+    $('gGir').disabled = true;
+    let d; try { d = await api('nick-durum?nick=' + encodeURIComponent(nick)); } catch (e) { ob.hataS = e.message; renderOb(); return; }
+    ob.kayitliNick = d.kayitli;
+    if (d.kayitli) {   // kayıtlı nick: şifreyle giriş
+      if (!sifre) { ob.hataS = 'Bu nick kayıtlı. Senin nick\'in ise şifreni yaz; değilse başka bir nick seç.'; renderOb(); return; }
+      ob.hatirla = true; await sunucuGiris('giris/rumuz', {nick, sifre, hatirla: true}); return;
+    }
+    if (sifre) {   // kayıtlı değil, şifre var: e-postayla birlikte kayıtlı açılacak
+      if (sifre.length < 8) { ob.hataS = 'Şifre en az 8 karakter olmalı (ya da şifreyi boş bırak).'; renderOb(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ep)) { ob.hataS = 'Şifre koyduysan e-posta adresini de yaz (hesap kurtarma için).'; renderOb(); return; }
+      ob.sifre = sifre; ob.eposta = ep;
+    } else { ob.sifre = ''; ob.eposta = ''; }
+    ob.nick = nick; ob.method = 'r'; ob.hatirla = true; ob.step = 'd'; renderOb();   // doğum tarihi → şartlar → nick (dolu) → karakter
   };
-  if ($('gGir')) { $('gGir').onclick = gir; $('gSifre').onkeydown = e => { if (e.key === 'Enter') gir(); }; }
+  if ($('gGir')) { $('gGir').onclick = devam; ['gNick', 'gSifre', 'gEp'].forEach(id => { if ($(id)) $(id).onkeydown = e => { if (e.key === 'Enter') devam(); }; }); }
   if ($('gUnuttum')) $('gUnuttum').onclick = () => { ob.unuttum = true; ob.kodGitti = false; ob.hataS = ''; ob.bilgiS = ''; renderOb(); };
   if ($('uGeri')) $('uGeri').onclick = () => { ob.unuttum = false; ob.hataS = ''; ob.bilgiS = ''; renderOb(); };
   if ($('uKodGonder')) $('uKodGonder').onclick = async () => {
@@ -119,10 +132,11 @@ async function sunucuKarakterKur() {
     dogum: ob.birth, dil: ob.lang || 'tr', onaySurum: TERMS_V, sartlar: !!(ob.ok2 || {}).terms, gizlilik: !!(ob.ok2 || {}).priv};
   try {
     if (ob.sunucuHesap) await api('karakter', g);
-    else { await api('kayit', g); ob.hatirla = true; }   // hesap bu cihaza bağlı: her açılışta giriş istenmez
+    else { await api('kayit', ob.sifre ? {...g, sifre: ob.sifre, eposta: ob.eposta} : g); ob.hatirla = true; }   // şifre varsa nick kayıtlı açılır
     return true;
   } catch (e) {
     if (e.durum === 401) { ob.step = 'g'; ob.hataS = 'Oturumun kapanmış, yeniden giriş yap.'; renderOb(); return false; }
+    if (e.alan === 'sifre' || e.alan === 'eposta') { ob.step = 'g'; ob.hataS = e.message; renderOb(); return false; }
     if (e.alan === 'nick') { ob.step = 0; ob.err = e.message; renderOb(); return false; }
     if (e.alan === 'dogum') { ob.step = 'd'; renderOb(); setTimeout(() => { if ($('bdErr')) $('bdErr').textContent = e.message; }); return false; }
     if ($('gErr')) $('gErr').textContent = e.message;

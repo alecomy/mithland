@@ -8,7 +8,7 @@ function renderOb() {
       <h1>Ana galaksiye iniş</h1>
       <p>Evrende bu nick ve karakterinle görünürsün. Gerçek adını, telefonunu ya da başkasını taklit eden bir ad kullanma.</p>
       <div class="field"><label for="nk">Nick</label><input type="text" id="nk" maxlength="16" value="${esc(ob.nick)}" placeholder="ör. yildiz_kedisi"><div class="err" id="nkErr">${esc(ob.err)}</div></div>
-      ${SUNUCU && !ob.sunucuHesap ? '<p class="note" style="margin-top:0">Bu nick geçicidir: başkası da aynı nick\'le girebilir ve hesabın yalnızca bu cihazda kalır. Nick\'in senin olsun istersen sonra Profil\'den şifreyle kaydet.</p>' : ''}
+      ${SUNUCU && !ob.sunucuHesap ? (ob.sifre ? '<p class="note" style="margin-top:0">Şifre koyduğun için bu nick kayıtlı olacak: başkası alamaz, her cihazdan şifrenle girersin.</p>' : '<p class="note" style="margin-top:0">Bu nick geçicidir: başkası da aynı nick\'le girebilir ve hesabın yalnızca bu cihazda kalır. Nick\'in senin olsun istersen sonra Profil\'den şifreyle kaydet.</p>') : ''}
       <label class="check"><input type="checkbox" id="ok" ${ob.ok?'checked':''}><span>Sohbet ahlakı kurallarını (Kural 5) okudum, uyacağım.</span></label>
       <div class="btns"><button class="btn" id="nx">Devam</button></div>
       <div class="btns" style="margin-top:0"><button class="btn ghost" id="bk0">Geri</button></div>`;
@@ -49,7 +49,7 @@ function renderOb() {
     $('nx').onclick = async () => {
       if (!ob.cg || !ob.rg) { $('gErr').textContent = 'Karakter cinsiyetini ve gerçek cinsiyetini seç.'; return; }
       if (SUNUCU) { $('nx').disabled = true; if (!(await sunucuKarakterKur())) { if ($('nx')) $('nx').disabled = false; return; } }   // giris-sunucu.js
-      S.me = {nick: ob.nick, race: ob.race, av: ob.av, xp: 0, dust: 0, gp: 0, first: false, recv: 0, sent: [], gender: ob.cg, realG: ob.rg, same: !!ob.same, lang: ob.lang || 'tr', login: [ob.method], email: ob.method === 'e' ? ob.email : '', birth: ob.birth, consent: {v: TERMS_V, at: now(), ...ob.ok2}, sunucu: !!SUNUCU};
+      S.me = {nick: ob.nick, race: ob.race, av: ob.av, xp: 0, dust: 0, gp: 0, first: false, recv: 0, sent: [], gender: ob.cg, realG: ob.rg, same: !!ob.same, lang: ob.lang || 'tr', login: [ob.method], email: ob.method === 'e' ? ob.email : '', birth: ob.birth, consent: {v: TERMS_V, at: now(), ...ob.ok2}, sunucu: !!SUNUCU, kayitli: !!(SUNUCU && ob.sifre), sifreli: !!(SUNUCU && ob.sifre)};
       let b = S.balloons.find(x => x.genel && x.gx === 'ana');   // ana galaksinin Genel akışı
       if (!b) { b = {id: 'g-ana', gx: 'ana', genel: true, title: 'Genel', opened: now(), msgs: []}; S.balloons.push(b); }
       b.msgs.push({id:'m'+(S.seq++), sys:true, text: ob.lang === 'en' ? `Welcome to Mithland, ${ob.nick}!` : `Mithland'a hoş geldin ${ob.nick}! Burası ana galaksinin Genel akışı.`, t: now()});

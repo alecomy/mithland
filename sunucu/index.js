@@ -4,7 +4,8 @@
 //
 // Uç noktalar (1. aşama):
 //   GET  /api/durum                  sunucu ayakta mı, hangi giriş yolları açık
-//   POST /api/kayit                  {nick, irk, avatar, ...}  geçici nick'le yeni hesap ve karakter, 400 günlük oturum (sifre.js)
+//   POST /api/kayit                  {nick, irk, avatar, ..., sifre?, eposta?}  yeni hesap; şifre+e-posta varsa nick hemen kayıtlı (sifre.js)
+//   GET  /api/nick-durum?nick=       {kayitli}  giriş ekranı: kayıtlıysa şifre istenir
 //   POST /api/giris/rumuz            {nick, sifre, hatirla}  kayıtlı nick + şifreyle giriş (8 yanlış/15 dk sınırı)
 //   POST /api/sifre                  {sifre, eski}  girişliyken şifre değiştir
 //   POST /api/nick-kaydet            {eposta, sifre}  nick'i hemen kaydet, e-posta onaysız kurtarma adresi (kayitli.js)
@@ -40,11 +41,11 @@ export {Meydan} from './meydan.js';
 export {Kutu} from './kutu.js';
 import {sikayetEt, sikayetlerim, modListe, modKarar, moderatorMu} from './sikayet.js';
 import {cezaOku} from './ceza.js';
-import {rumuzKayit, rumuzGiris, sifreDegistir} from './sifre.js';
+import {rumuzKayit, rumuzGiris, sifreDegistir, nickDurum} from './sifre.js';
 import {nickKaydet, nickKaydetKod, nickKaydetOnay, sifirlaKod, sifirlaOnay} from './kayitli.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
 
-const SURUM = '3.3.1';
+const SURUM = '3.4.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
@@ -60,8 +61,9 @@ async function api(istek, env, url) {
     const r = await rumuzKayit(db, g);
     if (r.durum !== 200) return sonuc(r);
     const {hesapId, durum, ...geri} = r;
-    return json({ok: true, ...geri}, 200, {'set-cookie': await oturumAc(db, hesapId, g.sifre ? !!g.hatirla : 'kalici')});   // şifresiz hesap çereze bağlı: kalıcı oturum
+    return json({ok: true, ...geri}, 200, {'set-cookie': await oturumAc(db, hesapId, g.sifre ? true : 'kalici')});   // şifresiz hesap çereze bağlı: kalıcı oturum
   }
+  if (yol === '/api/nick-durum' && !yaz) return sonuc(await nickDurum(db, url.searchParams.get('nick')));
   if (yol === '/api/giris/rumuz' && yaz) {
     const g = (await govdeAl(istek)) || {};
     const r = await rumuzGiris(db, g);
