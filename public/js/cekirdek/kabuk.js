@@ -27,14 +27,14 @@ function renderTabs() {
   $('tabbar').querySelectorAll('button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; if (S.tab === 'profil') S.sub = 'me'; save(); renderAll(); });
 }
 
-const subNav = () => `<div class="seg" role="group" aria-label="Profil bölümleri">${[['me','Profil'],['shop','Mağaza'],['games','Oyunlar'],['kayit','Puan kaydı']].map(([k, n]) => `<button data-sub="${k}" aria-pressed="${(S.sub || 'me') === k}">${n}</button>`).join('')}</div>`;
+const subNav = () => `<div class="seg" role="group" aria-label="Profil bölümleri">${[['me','Profil'],['ilerleme','Gelişim'],['shop','Mağaza'],['games','Oyunlar'],['kayit','Puan kaydı']].map(([k, n]) => `<button data-sub="${k}" aria-pressed="${(S.sub || 'me') === k}">${n}</button>`).join('')}</div>`;
 
 function bindSub() { $('main').querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub; save(); renderMain(); $('main').scrollTop = 0; }); }
 
 
 // Her bölüm kendi HTML sayfasında. Sekme ya da alt bölüm değişince doğru sayfaya gidilir.
 const SAYFALAR = {meydan:'meydan.html', kesfet:'kesfet.html', gecmis:'gecmis.html', kisiler:'kisiler.html', mesaj:'mesajlar.html',
-  'profil:me':'profil.html', 'profil:shop':'magaza.html', 'profil:games':'oyunlar.html', 'profil:kayit':'kayit.html'};
+  'profil:me':'profil.html', 'profil:ilerleme':'ilerleme.html', 'profil:shop':'magaza.html', 'profil:games':'oyunlar.html', 'profil:kayit':'kayit.html'};
 const sayfaAdi = () => S.tab === 'profil' ? (SAYFALAR['profil:' + (S.sub || 'me')] || 'profil.html') : (SAYFALAR[S.tab] || 'meydan.html');
 function git(url) { saveNow(); location.href = url; }
 function renderMain() {

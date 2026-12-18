@@ -208,3 +208,22 @@ mithland.com'da giriş yapan herkes (ve misafirler, yalnızca izleyerek) galaksi
 - **Kayıtlı nick**: Profil > "Nick'ini kaydet" → kurtarma e-postası (onaysız, hesap.kurtarma) + şifre → nick hemen kayıtlı (`/api/nick-kaydet`, `sunucu/kayitli.js`). Kayıtlı nick tekildir (`karakter_kayitli_nick` kısmi tekil dizin), sahibi her cihazdan `/api/giris/rumuz` ile girer. Kodlu akış (`/api/nick-kaydet/kod`, `/onay`) Ali kararıyla şimdilik kapalı.
 - Şifremi unuttum (`/api/sifirla/*`) şimdilik ekranda gizli; e-posta gönderimi açılınca /api/durum kurtarma:true ile görünür.
 - Kod e-postası Cloudflare Email Service (`send_email` EMAIL) ister; wrangler.jsonc'de kapalıysa 503 döner.
+
+## İlerleme modülü (MMO tarzı, 2026-12-18, Ali isteği)
+Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yalnızca canlıda (mithland.com) çalışır; deneme kopyasında eski günlük görevler (gorev.js) sürer.
+| Dosya | Ne yapar |
+|---|---|
+| sunucu/ilerleme-tanim.js | **Ali'nin düzenleyeceği tanımlar**: günlük ve haftalık görev havuzları, başarım rozetleri, unvanlar, yetenekler ve kademeleri. Bütün sayılar TAHMİN |
+| sunucu/ilerleme.js | Sayaçlar (günlük/haftalık/toplam), görev ve rozet ödülü (yalnızca yıldız tozu, XP yok), unvan seçimi, yetenek geliştirme |
+| public/gorseller/ikonlar/ | Yer tutucu ikonlar (128×128 PNG). Aynı adla yeni PNG koyunca ikon değişir. Ad = tanımdaki `ikon` değeri; galaksiler `galaksi-<id>.png` |
+- Sayaçları sunucu kendisi artırır: meydan mesajı, balon mesajı, seslenme/yanıt (meydan.js), puan verme/alma (index.js `/api/puan`), özel mesaj, günlük giriş. Oyunlar sayılmaz (tarayıcıda çalışıyorlar).
+- Görevler her gün/hafta kişiye göre sabit seçilir. Biten görevin ve kazanılan rozetin tozu "Ödülleri al" ile alınır (`/api/ilerleme/topla`).
+- Unvan meydandakiler listesinde nick'in altında görünür (meydana yeniden girince).
+- Galaksiler sekmesi galaksiler.js'deki `GX` listesindeki level kilitlerini gösterir.
+- Tablolar (şema 9): `sayac`, `odul`, `rozet`, `yetenek`; `karakter.unvan`.
+
+### Kalıcı varlık (ilk yetenek, Ali kararı: sayılı hak yok, süreli "Geliştir")
+- Geliştir'e basınca sonraki kademe süre dolunca açılır: 1 dk, 8 dk, 50 dk, 3 gün (Ali'nin örneği; `kademeler[].gelistirme`, dakika). Her kademe bir karakter leveli ister (`lv`) ve isteğe bağlı toz (`toz`, şimdilik 0). Aynı anda tek geliştirme.
+- Kademe açıkken kişi meydandan son sekmesini kapatınca karakteri o kademenin süresi kadar (`uzakta`, dakika) listede "Uzakta" görünür. Ona "@nick", "nick," ya da Yanıtla ile yazılan mesajlar (en fazla `bekleyen` tane) odada saklanır; o galaksiye dönünce "Sen yokken sana yazılanlar" olarak gelir (Gelişim sayfasının üstünde).
+- 3. kademeden itibaren uzakta notu yazılabilir (`not`). Not denetimden geçer.
+- Sınır: uzakta kaydı ve bekleyen mesajlar galaksi odası başınadır; başka galaksiye dönen kişi o odadakileri oraya döndüğünde alır.

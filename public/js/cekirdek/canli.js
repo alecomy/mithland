@@ -21,6 +21,7 @@ function canliKisi(p) {
   let b = S.bots.find(x => x.nick === p.nick);
   if (!b) { b = {nick: p.nick, race: p.irk || 'insan', av: p.av || 0, xp: p.xp || 0, canli: true}; S.bots.push(b); }
   else Object.assign(b, {race: p.irk || b.race, av: p.av ?? b.av, xp: p.xp ?? b.xp});
+  if (p.unvan !== undefined) b.unvan = p.unvan;
   return b;
 }
 const canliMesaj = m => { canliKisi(m); return {id: m.id, from: m.nick, text: m.text, t: m.t, k: m.k, yanit: m.yanit || null}; };
@@ -73,13 +74,21 @@ function canliAl(v) {
     if (v.ilk) toast('<b>Level 1!</b> İlk mesaj ödülü', 'gold');
     else toast(`Mesajın beğenildi: <b>+${v.kazanc} XP</b>`);
     if (levelOf(v.xp) > once) toast(`<b>Level ${levelOf(v.xp)}!</b>`, 'gold');
+  } else if (v.tip === 'bekleyen') {   // kalıcı varlık: sen yokken sana yazılanlar
+    S.bekleyen = [...(S.bekleyen || []), ...v.mesajlar].slice(-100);
+    toast(`Sen yokken <b>${v.mesajlar.length}</b> mesaj seni bekliyordu. <a href="ilerleme.html#bekleyen" style="color:inherit">Gör</a>`, 'gold');
+    if (typeof bekleyenAc === 'function') bekleyenAc();
   } else if (v.tip === 'hata') {
     if (v.gecici) { const b = S.balloons.find(x => x.msgs.some(m => m.id === v.gecici)); if (b) b.msgs = b.msgs.filter(m => m.id !== v.gecici); }
     toast(esc(v.text), 'red');
   }
   save(); if (S.tab === 'meydan') renderMain(); renderHead();
 }
-function canliKisiler(list) { S.canliKisiler = (list || []).map(p => canliKisi(p).nick); }
+function canliKisiler(list) {
+  S.canliKisiler = (list || []).map(p => canliKisi(p).nick);
+  // Kalıcı varlık: çıkmış ama hâlâ "uzakta" görünenler {nick: {bitis, notu}}
+  S.canliUzakta = Object.fromEntries((list || []).filter(p => p.uzakta).map(p => [p.nick, {bitis: p.bitis, notu: p.notu || ''}]));
+}
 
 // Mesaj gönder: ekranda hemen görünür (geçici), sunucu onaylayınca gerçek kimliğiyle yer değiştirir
 function canliGonder(b, text, k, yanit) {

@@ -1,7 +1,7 @@
 // ---------- D1 veritabanı şeması ----------
 // Tablolar ilk istekte kendiliğinden kurulur; konsolda komut çalıştırmak gerekmez.
 // Şemayı değiştirirsen SEMA_SURUM'u bir artır ve değişikliği ADIMLAR listesinin sonuna ekle (eski adımları silme).
-const SEMA_SURUM = 8;
+const SEMA_SURUM = 9;
 const ADIMLAR = [
   // 1: hesaplar, karakterler, oturumlar, e-posta bağlantıları, mesajlar, puanlar
   `CREATE TABLE IF NOT EXISTS hesap (
@@ -46,6 +46,11 @@ const ADIMLAR = [
   `CREATE TABLE IF NOT EXISTS eposta_onay (hesap_id TEXT NOT NULL, amac TEXT NOT NULL, eposta TEXT NOT NULL, kod TEXT NOT NULL, sifre TEXT,
     bitis INTEGER NOT NULL, deneme INTEGER NOT NULL DEFAULT 0, zaman INTEGER NOT NULL, PRIMARY KEY (hesap_id, amac))`,
   `CREATE TABLE IF NOT EXISTS eposta_istek (hesap_id TEXT NOT NULL, t INTEGER NOT NULL)`,
+  // 9: ilerleme modülü (sunucu/ilerleme.js): sayaçlar (donem: g:gün, h:pazartesi, t toplam), görev/rozet ödülleri, rozetler, yetenekler
+  `CREATE TABLE IF NOT EXISTS sayac (hesap_id TEXT NOT NULL, donem TEXT NOT NULL, anahtar TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (hesap_id, donem, anahtar))`,
+  `CREATE TABLE IF NOT EXISTS odul (hesap_id TEXT NOT NULL, donem TEXT NOT NULL, kaynak TEXT NOT NULL, toz INTEGER NOT NULL, toplandi INTEGER NOT NULL DEFAULT 0, zaman INTEGER NOT NULL, PRIMARY KEY (hesap_id, donem, kaynak))`,
+  `CREATE TABLE IF NOT EXISTS rozet (hesap_id TEXT NOT NULL, rozet TEXT NOT NULL, zaman INTEGER NOT NULL, PRIMARY KEY (hesap_id, rozet))`,
+  `CREATE TABLE IF NOT EXISTS yetenek (hesap_id TEXT NOT NULL, yetenek TEXT NOT NULL, kademe INTEGER NOT NULL DEFAULT 0, gelisen INTEGER, notu TEXT, PRIMARY KEY (hesap_id, yetenek))`,
 ];
 // Tek seferlik veri düzeltmeleri: yalnızca veritabanı o sürümün altındaysa çalışır
 const TEK_SEFER = {
@@ -75,6 +80,7 @@ const TEK_SEFER = {
       `UPDATE karakter SET cinsiyet = CASE irk || avatar WHEN 'insan0' THEN 'e' WHEN 'insan1' THEN 'e' WHEN 'insan2' THEN 'e' WHEN 'insan3' THEN 'k' WHEN 'insan4' THEN 'k'
         WHEN 'elf0' THEN 'k' WHEN 'elf1' THEN 'k' WHEN 'elf2' THEN 'k' WHEN 'elf3' THEN 'e' WHEN 'elf4' THEN 'e'
         WHEN 'kadim0' THEN 'k' WHEN 'kadim1' THEN 'k' WHEN 'kadim2' THEN 'e' WHEN 'kadim3' THEN 'e' WHEN 'kadim4' THEN 'k' ELSE cinsiyet END`],   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
+  9: [`ALTER TABLE karakter ADD COLUMN unvan TEXT`],   // ilerleme modülü: seçilen unvan (ilerleme-tanim.js UNVANLAR)
 };
 let hazir = false;   // aynı sunucu kopyasında şema bir kez kontrol edilir
 

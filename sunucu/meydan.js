@@ -6,6 +6,9 @@ import {DurableObject} from 'cloudflare:workers';
 import {denetle} from './denetim.js';
 import {xpFor, GP_PER_LEVEL} from './kurallar.js';
 import {yazmaEngeli} from './ceza.js';
+import {sayacArt, gunSay} from './ilerleme.js';
+// Kalıcı varlık (ilerleme modülü, Ali isteği 2026-12-18): yeteneği olan kişi çıkınca kademesine göre bir süre "uzakta" görünür.
+// Ona seslenen ya da yanıt veren mesajlar "bekleyen" tablosunda saklanır, döndüğünde tek seferde iletilir.
 
 const KONU_ESIK = 2, KONU_PENCERE = 60 * 60e3;     // Ali kararı (2026-12-17, deneme süresi): 2 kişi yeterli. İstemcideki konular.js ile aynı
 const BALON_OMUR = 4 * 3600e3;                     // hiç yazılmazsa 4 saatte kapanır (çok konuşulduysa 8 saate kadar uzar)
@@ -22,6 +25,8 @@ export class Meydan extends DurableObject {
       metin TEXT, t INTEGER, k TEXT, balon TEXT, yanit TEXT)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS mesaj_balon ON mesaj(balon, t)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS balon (id TEXT PRIMARY KEY, k TEXT, baslik TEXT, acilis INTEGER, kapali INTEGER DEFAULT 0)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS uzakta (hesap TEXT PRIMARY KEY, nick TEXT, irk TEXT, av INTEGER, xp INTEGER, unvan TEXT, notu TEXT, bitis INTEGER, sinir INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS bekleyen (id TEXT PRIMARY KEY, hesap TEXT, veri TEXT, t INTEGER)`);
   }
 
   // Yeni bağlantı (Worker oturumu doğruladı, kim olduğunu x-kim başlığında yolladı)
@@ -36,6 +41,12 @@ export class Meydan extends DurableObject {
     this.ctx.acceptWebSocket(sunucu);
     sunucu.serializeAttachment({...kim, gx, gonderim: []});
     sunucu.send(JSON.stringify(this.durum(kim, gx)));
+    if (kim.hesap) {   // döndü: uzakta kaydı biter, bekleyen mesajlar iletilir
+      this.sql.exec(`DELETE FROM uzakta WHERE hesap = ?`, kim.hesap);
+      const bek = this.sql.exec(`SELECT veri FROM bekleyen WHERE hesap = ? ORDER BY t`, kim.hesap).toArray().map(r => JSON.parse(r.veri));
+      if (bek.length) { sunucu.send(JSON.stringify({tip: 'bekleyen', mesajlar: bek})); this.sql.exec(`DELETE FROM bekleyen WHERE hesap = ?`, kim.hesap); }
+      this.ctx.waitUntil(gunSay(this.env.DB, kim.hesap));
+    }
     this.kisilerYay();
     return new Response(null, {status: 101, webSocket: istemci});
   }
@@ -64,8 +75,17 @@ export class Meydan extends DurableObject {
   }
   kisiler(haric) {
     const gor = new Map();
-    for (const ws of this.ctx.getWebSockets()) { if (ws === haric) continue; const a = ws.deserializeAttachment(); if (a && !a.misafir) gor.set(a.hesap, {nick: a.nick, irk: a.irk, av: a.av, xp: a.xp}); }
+    for (const ws of this.ctx.getWebSockets()) { if (ws === haric) continue; const a = ws.deserializeAttachment(); if (a && !a.misafir) gor.set(a.hesap, {nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, unvan: a.unvan || ''}); }
+    for (const u of this.uzaktakiler()) if (!gor.has(u.hesap)) gor.set(u.hesap, {nick: u.nick, irk: u.irk, av: u.av, xp: u.xp, unvan: u.unvan || '', uzakta: true, bitis: u.bitis, notu: u.notu || ''});
     return [...gor.values()];
+  }
+  uzaktakiler() { return this.sql.exec(`SELECT * FROM uzakta WHERE bitis > ?`, Date.now()).toArray(); }
+  // Süresi biten uzakta kayıtlarını sil, listeyi yay, bir sonrakine alarm kur
+  async alarm() {
+    this.sql.exec(`DELETE FROM uzakta WHERE bitis <= ?`, Date.now());
+    this.kisilerYay();
+    const s = this.sql.exec(`SELECT MIN(bitis) AS b FROM uzakta`).one().b;
+    if (s) await this.ctx.storage.setAlarm(s + 1000);
   }
   yay(v, haric) { const s = JSON.stringify(v); for (const ws of this.ctx.getWebSockets()) if (ws !== haric) try { ws.send(s); } catch (e) {} }
   kisilerYay(haric) { this.yay({tip: 'kisiler', kisiler: this.kisiler(haric)}, haric); }
@@ -106,6 +126,20 @@ export class Meydan extends DurableObject {
     this.ctx.waitUntil(this.env.DB.prepare('INSERT INTO mesaj (id, hesap_id, yer, metin, zaman) VALUES (?, ?, ?, ?, ?)').bind(m.id, m.hesap, a.gx || 'ana', metin, simdi).run().catch(e => console.log('D1 mesaj', e.message)));
     if (!a.xp) this.ctx.waitUntil(this.ilkOdul(ws, a.hesap));   // Kural 7: ilk mesaj level 1
     if (m.balon === 'genel' && k) this.balonKontrol(k, kAd, simdi);
+    // İlerleme sayaçları ve uzaktakilere bırakılan mesajlar
+    const sayac = ['mesaj'];
+    if (m.balon !== 'genel') sayac.push('balon_mesaj');
+    const kucuk = metin.toLocaleLowerCase('tr'), hedefMi = n => { const x = String(n).toLocaleLowerCase('tr'); return kucuk.includes('@' + x) || kucuk.startsWith(x + ',') || kucuk.startsWith(x + ' ,'); };
+    const yanitKim = v.yanit && v.yanit.from;
+    if (yanitKim || this.kisiler().some(p => p.nick !== a.nick && hedefMi(p.nick))) sayac.push('seslen');
+    this.ctx.waitUntil(sayacArt(this.env.DB, a.hesap, sayac));
+    const bagli = new Set(this.ctx.getWebSockets().map(w => (w.deserializeAttachment() || {}).hesap));
+    for (const u of this.uzaktakiler()) {
+      if (bagli.has(u.hesap) || u.hesap === a.hesap || !(u.nick === yanitKim || hedefMi(u.nick))) continue;
+      if (this.sql.exec(`SELECT COUNT(*) AS n FROM bekleyen WHERE hesap = ?`, u.hesap).one().n >= (u.sinir || 10)) continue;
+      const yer = m.balon === 'genel' ? 'Genel' : ((this.sql.exec(`SELECT baslik FROM balon WHERE id = ?`, m.balon).toArray()[0] || {}).baslik || 'Balon');
+      this.sql.exec(`INSERT INTO bekleyen (id, hesap, veri, t) VALUES (?, ?, ?, ?)`, m.id, u.hesap, JSON.stringify({id: m.id, from: a.nick, text: metin, t: simdi, yer, balon: m.balon, gx: a.gx || 'ana'}), simdi);
+    }
     this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);
   }
 
@@ -135,7 +169,19 @@ export class Meydan extends DurableObject {
     return new Response('ok');
   }
 
-  async webSocketClose(ws) { try { ws.close(); } catch (e) {} this.kisilerYay(ws); }
+  async webSocketClose(ws) {
+    try { ws.close(); } catch (e) {}
+    const a = ws.deserializeAttachment();
+    // Kalıcı varlık: son sekmesi de kapandıysa kademesindeki süre kadar uzakta görünür
+    if (a && a.hesap && a.kv && a.kv.uzakta && !this.ctx.getWebSockets().some(w => w !== ws && (w.deserializeAttachment() || {}).hesap === a.hesap)) {
+      const bitis = Date.now() + a.kv.uzakta * 60e3;
+      this.sql.exec(`INSERT OR REPLACE INTO uzakta (hesap, nick, irk, av, xp, unvan, notu, bitis, sinir) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        a.hesap, a.nick, a.irk, a.av, a.xp, a.unvan || '', a.kv.notu || '', bitis, a.kv.bekleyen || 10);
+      const al = await this.ctx.storage.getAlarm();
+      if (!al || al > bitis) await this.ctx.storage.setAlarm(bitis + 1000);
+    }
+    this.kisilerYay(ws);
+  }
   async webSocketError(ws) { this.kisilerYay(ws); }
 }
 

@@ -40,3 +40,7 @@ Kart, karakterin ırkına göre kendi sahnesini yükler. Yeni bir ırk eklenirse
 Şu an klasördeki görseller, uygulamanın kendi basit çizimlerinden üretilmiş yer tutucular.
 
 Kodda kalanlar: menü ve düğme simgeleri, kart efektleri (parıltı, kar, kuyruklu yıldız: hareketli oldukları için) ve level rozetleri. Bunları da görsele çevirmek istersen ayrıca yapılabilir.
+
+## İkonlar (ilerleme modülü, `ikonlar/` klasörü)
+Görev, rozet, unvan, yetenek ve galaksi ikonları. Şu an yer tutucu (renkli çerçeve + baş harfler). 128×128 PNG, köşeleri yuvarlak gösterilir.
+Değiştirmek için aynı adla yeni PNG koy. Adlar `sunucu/ilerleme-tanim.js` içindeki `ikon` değerleridir: `gorev-*`, `rozet-*`, `unvan-*`, `yetenek-kalici-varlik`, `galaksi-<id>`.
