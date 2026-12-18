@@ -1,7 +1,7 @@
 {
   "name": "Mithland",
   "short_name": "Mithland",
-  "description": "Yazı tabanlı galaktik sohbet evreni (deneme sürümü)",
+  "description": "Türkçe sohbet sitesi: yazı tabanlı galaktik sohbet evreni",
   "lang": "tr",
   "start_url": "index.html",
   "scope": "./",
