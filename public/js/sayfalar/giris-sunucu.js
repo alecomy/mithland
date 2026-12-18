@@ -3,7 +3,8 @@
 // Hesap ve karakter sunucuda (D1) saklanır, böylece başka cihazdan girince karakter geri gelir.
 
 // Giriş (Ali kararı 2026-12-18): herkes önce GEÇİCİ nick'le girer (e-posta yok, hesap cihaza bağlı, aynı nick'i başkası da alabilir).
-// İsteyen Profil'den e-posta + onay kodu + şifreyle nick'ini KAYDEDER; sonra her cihazdan nick + şifreyle girer.
+// İsteyen Profil'den kurtarma e-postası + şifreyle nick'ini KAYDEDER; sonra her cihazdan nick + şifreyle girer.
+// "Şifremi unuttum" (e-posta koduyla) Ali kararıyla şimdilik kapalı; sunucu /api/durum'da kurtarma:true dönünce görünür.
 // Google girişi yalnızca eski hesaplar için gizli yoldan açılır: giris.html?google (ör. Ali'nin Al_El hesabı).
 const ESKI_GOOGLE = new URLSearchParams(location.search).has('google');
 function sunucuGirisHTML(T, kayit) {
@@ -24,7 +25,7 @@ function sunucuGirisHTML(T, kayit) {
     <div class="field"><label for="gSifre">Şifre</label><input type="password" id="gSifre" autocomplete="current-password" maxlength="72"></div>
     ${bilgi}${hata}
     <div class="btns"><button class="btn${kayit ? ' ghost' : ''}" id="gGir">${T.gir}</button></div>
-    <div class="btns" style="margin-top:0"><button class="btn ghost" id="gUnuttum" style="min-height:36px;font-size:14px">Şifremi unuttum</button></div>
+    ${SUNUCU.eposta && SUNUCU.kurtarma ? '<div class="btns" style="margin-top:0"><button class="btn ghost" id="gUnuttum" style="min-height:36px;font-size:14px">Şifremi unuttum</button></div>' : ''}
     <label class="check"><input type="checkbox" id="hatirla" ${ob.hatirla ? 'checked' : ''}><span>Beni hatırla (bu cihazda uygulamayı her açtığında yeniden giriş isteme)</span></label>`;
   if (!kayit) return `<p class="note" style="margin-top:0">Nick'ini kaydettiysen şifrenle gir. Kaydedilmemiş (geçici) nick'ler yalnızca açıldıkları cihazda kalır.</p>${form}${google}`;
   return `<div class="btns" style="flex-direction:column;align-items:stretch"><button class="btn" id="yeniHesap">${T.yeni}</button></div>

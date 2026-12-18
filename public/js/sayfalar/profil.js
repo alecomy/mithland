@@ -45,7 +45,7 @@ function sayfaCiz(main) {
   if (S.ayarGit) { delete S.ayarGit; save(); $('ayarlar').scrollIntoView({block: 'start'}); }
 }
 
-// ---------- Nick kaydı (Ali kararı 2026-12-18): geçici nick → e-posta + onay kodu + şifre → kayıtlı nick ----------
+// ---------- Nick kaydı (Ali kararı 2026-12-18): geçici nick → kurtarma e-postası + şifre → kayıtlı nick (e-posta onayı şimdilik yok) ----------
 let NK = {};   // bu sayfadaki form durumu (kaydedilmez)
 function nickKarti() {
   if (!S.me || !S.me.sunucu) return '';
@@ -58,16 +58,12 @@ function nickKarti() {
       <div class="err" id="sfErr"></div><div class="btns" style="margin-top:6px"><button class="btn" id="sfKaydet">Şifreyi kaydet</button></div></details></div>`;
   return `<div class="card" id="nickKart"><h2>Nick'ini kaydet</h2>
     <p class="note" style="margin:0 0 8px">“${esc(S.me.nick)}” şu an geçici: başkası da bu nick'le girebilir ve hesabın yalnızca bu cihazda. Kaydedersen nick senin olur ve her cihazdan şifrenle girersin. Çıkış yaparsan ya da tarayıcı verisini silersen geçici hesap geri gelmez.</p>
-    ${NK.kodGitti ? `<div class="sys" role="status">${esc(NK.eposta)} adresine 6 haneli kod gönderildi. Kod 15 dakika geçerli.</div>
-      <div class="field"><label for="nkKod">E-postana gelen kod</label><input type="text" id="nkKod" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
-      <div class="err" id="nkErr"></div>
-      <div class="btns"><button class="btn ghost" id="nkGeri">E-postayı değiştir</button><button class="btn" id="nkOnay">Onayla ve kaydet</button></div>`
-    : `<div class="field"><label for="nkEp">E-posta</label><input type="email" id="nkEp" autocomplete="email" value="${esc(NK.eposta || '')}"></div>
+    <div class="field"><label for="nkEp">Kurtarma e-postası</label><input type="email" id="nkEp" autocomplete="email" value="${esc(NK.eposta || '')}"></div>
       <div class="field"><label for="nkS1">Şifre (en az 8 karakter)</label><input type="password" id="nkS1" autocomplete="new-password" maxlength="72"></div>
       <div class="field"><label for="nkS2">Şifre tekrar</label><input type="password" id="nkS2" autocomplete="new-password" maxlength="72"></div>
-      <p class="note" style="margin:0">E-postan yalnızca onay kodu ve şifre yenileme için kullanılır, kimseye gösterilmez.</p>
+      <p class="note" style="margin:0">E-postan yalnızca ileride hesap kurtarma için saklanır, kimseye gösterilmez. Şimdilik e-posta onayı yok; şifreni bir yere not et.</p>
       <div class="err" id="nkErr"></div>
-      <div class="btns"><button class="btn" id="nkGonder">Onay kodu gönder</button></div>`}</div>`;
+      <div class="btns"><button class="btn" id="nkGonder">Nick'imi kaydet</button></div></div>`;
 }
 function nickBagla() {
   if ($('nkGonder')) $('nkGonder').onclick = async () => {
@@ -76,16 +72,8 @@ function nickBagla() {
     if (s1.length < 8) { $('nkErr').textContent = 'Şifre en az 8 karakter olmalı.'; return; }
     if (s1 !== s2) { $('nkErr').textContent = 'İki şifre aynı değil.'; return; }
     $('nkGonder').disabled = true;
-    try { await api('nick-kaydet/kod', {eposta: ep, sifre: s1}); NK = {eposta: ep, kodGitti: true}; renderMain(); }
+    try { await api('nick-kaydet', {eposta: ep, sifre: s1}); NK = {}; S.me.kayitli = true; S.me.sifreli = true; save(); renderMain(); toast(`<b>“${esc(S.me.nick)}” artık senin!</b> Her cihazdan şifrenle girebilirsin.`, 'gold'); }
     catch (e) { $('nkErr').textContent = e.message; $('nkGonder').disabled = false; }
-  };
-  if ($('nkGeri')) $('nkGeri').onclick = () => { NK.kodGitti = false; renderMain(); };
-  if ($('nkOnay')) $('nkOnay').onclick = async () => {
-    const kod = $('nkKod').value.trim();
-    if (!/^\d{6}$/.test(kod)) { $('nkErr').textContent = 'E-postana gelen 6 haneli kodu yaz.'; return; }
-    $('nkOnay').disabled = true;
-    try { await api('nick-kaydet/onay', {kod}); NK = {}; S.me.kayitli = true; S.me.sifreli = true; save(); renderMain(); toast(`<b>“${esc(S.me.nick)}” artık senin!</b> Her cihazdan şifrenle girebilirsin.`, 'gold'); }
-    catch (e) { $('nkErr').textContent = e.message; $('nkOnay').disabled = false; }
   };
   if ($('sfKaydet')) $('sfKaydet').onclick = async () => {
     const y = $('sfYeni').value, y2 = $('sfYeni2').value, e = $('sfEski') ? $('sfEski').value : '';

@@ -2,6 +2,8 @@
 // Geçici nick'le giren kişi Profil'den e-postasını ve bir şifre yazar; e-postasına 6 haneli kod gider.
 // Kodu girince nick kayıtlı olur: başkası bu nick'i alamaz, sahibi her cihazdan nick + şifreyle girer.
 // Şifremi unuttum: nick + e-posta → kod → yeni şifre.
+// Ali kararı (2026-12-18): e-posta onayı ŞİMDİLİK KAPALI. nickKaydet() nick'i hemen kaydeder, e-posta onaysız "kurtarma" olarak
+// saklanır (hesap.kurtarma). Kurtarma isteyen çok olursa kodlu akış (nickKaydetKod/Onay, sifirla*) EMAIL bağlanarak açılır.
 // E-posta, Cloudflare Email Service ile gider (wrangler.jsonc "send_email", adı EMAIL). Açık değilse 503 döner.
 import {ozet} from './yardim.js';
 import {epostaGecerli} from './eposta.js';
@@ -106,4 +108,24 @@ export async function sifirlaOnay(db, g) {
     db.prepare('DELETE FROM oturum WHERE hesap_id = ?').bind(h.hesap_id),   // eski oturumlar kapanır
   ]);
   return {durum: 200, hesapId: h.hesap_id};
+}
+
+// Onaysız kayıt (şu an kullanılan): e-posta kurtarma adresi olarak saklanır, nick hemen kayıtlı olur
+export async function nickKaydet(db, hesap, g) {
+  const k = await db.prepare('SELECT * FROM karakter WHERE hesap_id = ?').bind(hesap.id).first();
+  if (!k) return {durum: 400, hata: 'Önce karakterini kur.'};
+  if (k.kayitli) return {durum: 409, hata: 'Nick\'in zaten kayıtlı.'};
+  const eposta = String((g && g.eposta) || '').trim().toLowerCase();
+  if (!epostaGecerli(eposta)) return {durum: 400, alan: 'eposta', hata: 'Geçerli bir e-posta yaz.'};
+  const sh = sifreKurali(g.sifre); if (sh) return {durum: 400, alan: 'sifre', hata: sh};
+  try {
+    await db.batch([
+      db.prepare('UPDATE hesap SET kurtarma = ?, sifre = ? WHERE id = ?').bind(eposta, await sifreOzet(g.sifre), hesap.id),
+      db.prepare('UPDATE karakter SET kayitli = 1 WHERE hesap_id = ?').bind(hesap.id),
+    ]);
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e && e.message))) return {durum: 409, hata: 'Bu nick\'i başka biri kaydetmiş. Başka bir nick\'le yeni hesap açman gerekir.'};
+    throw e;
+  }
+  return {durum: 200};
 }

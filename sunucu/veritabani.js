@@ -1,7 +1,7 @@
 // ---------- D1 veritabanı şeması ----------
 // Tablolar ilk istekte kendiliğinden kurulur; konsolda komut çalıştırmak gerekmez.
 // Şemayı değiştirirsen SEMA_SURUM'u bir artır ve değişikliği ADIMLAR listesinin sonuna ekle (eski adımları silme).
-const SEMA_SURUM = 6;
+const SEMA_SURUM = 7;
 const ADIMLAR = [
   // 1: hesaplar, karakterler, oturumlar, e-posta bağlantıları, mesajlar, puanlar
   `CREATE TABLE IF NOT EXISTS hesap (
@@ -68,7 +68,8 @@ const TEK_SEFER = {
     `ALTER TABLE karakter_yeni RENAME TO karakter`,
     `CREATE UNIQUE INDEX IF NOT EXISTS karakter_kayitli_nick ON karakter(nick_k) WHERE kayitli = 1`,
     `CREATE INDEX IF NOT EXISTS karakter_nick ON karakter(nick_k)`,
-  ],   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
+  ],
+  7: [`ALTER TABLE hesap ADD COLUMN kurtarma TEXT`],   // Ali kararı (2026-12-18): kurtarma e-postası şimdilik onaysız saklanır   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
 };
 let hazir = false;   // aynı sunucu kopyasında şema bir kez kontrol edilir
 
