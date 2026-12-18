@@ -26,6 +26,10 @@ function sunucuGirisHTML(T, kayit) {
   const form = `<div class="field"><label for="gNick">Nick</label><input type="text" id="gNick" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" value="${esc(nick)}"></div>
     <div class="field"><label for="gSifre">Şifre <span class="note">(isteğe bağlı)</span></label><input type="password" id="gSifre" autocomplete="current-password" maxlength="72" value="${esc(ob.gSifre || '')}"></div>
     <div class="field" id="gEpAlan" ${ob.gSifre && !ob.kayitliNick ? '' : 'hidden'}><label for="gEp">E-posta <span class="note">(şifre koyduysan gerekli, hesap kurtarma için)</span></label><input type="email" id="gEp" autocomplete="email" value="${esc(ob.gEposta || '')}"></div>
+    ${ob.karAc ? `<h2 style="font-size:18px;margin:14px 0 6px">Karakterin</h2>
+      <div class="preview" style="margin:0 0 10px">${av(ob.race || 'insan', ob.av, 56)}<div><b>${esc(ob.girisNick || '')}</b><div class="note" style="margin:2px 0 0">${ob.gSifre ? 'Kayıtlı nick olacak' : 'Geçici nick'}</div></div></div>
+      ${karakterAlanHTML()}
+      <label class="check"><input type="checkbox" id="ok" ${ob.ok ? 'checked' : ''}><span>Sohbet ahlakı kurallarını (Kural 5) okudum, uyacağım. Gerçek adımı, telefonumu ya da başkasını taklit eden bir nick kullanmayacağım.</span></label>` : ''}
     ${bilgi}${hata}
     <div class="btns"><button class="btn" id="gGir">${T.devam}</button></div>
     ${SUNUCU.eposta && SUNUCU.kurtarma ? '<div class="btns" style="margin-top:0"><button class="btn ghost" id="gUnuttum" style="min-height:36px;font-size:14px">Şifremi unuttum</button></div>' : ''}
@@ -37,6 +41,7 @@ function sunucuGirisHTML(T, kayit) {
 function sunucuGirisBagla(c) {
   if (ESKI_GOOGLE && SUNUCU.google && $('gBtn')) googleCiz($('gBtn'));
   if ($('gNick')) $('gNick').oninput = e => { ob.girisNick = e.target.value; ob.kayitliNick = false; };
+  if (ob.karAc) { karakterBagla(c); $('ok').onchange = e => { ob.ok = e.target.checked; }; }   // giris.js
   if ($('gSifre')) $('gSifre').oninput = e => { ob.gSifre = e.target.value; if ($('gEpAlan')) $('gEpAlan').hidden = !ob.gSifre || ob.kayitliNick; };
   if ($('gEp')) $('gEp').oninput = e => { ob.gEposta = e.target.value; };
   const devam = async () => {
@@ -55,7 +60,16 @@ function sunucuGirisBagla(c) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ep)) { ob.hataS = 'Şifre koyduysan e-posta adresini de yaz (hesap kurtarma için).'; renderOb(); return; }
       ob.sifre = sifre; ob.eposta = ep;
     } else { ob.sifre = ''; ob.eposta = ''; }
-    ob.nick = nick; ob.method = 'r'; ob.hatirla = true; ob.step = 'd'; renderOb();   // doğum tarihi → şartlar → nick (dolu) → karakter
+    ob.nick = nick; ob.method = 'r'; ob.hatirla = true;
+    // Ali isteği (2026-12-18): nick, kurallar ve karakter aynı ekranda; ardından tek son adım (doğum tarihi + şartlar)
+    if (!ob.karAc) { ob.karAc = true; ob.race = ob.race || 'insan'; renderOb(); return; }
+    const low = nick.toLocaleLowerCase('tr');
+    ob.hataS = yasakBul(low.replace(/_/g, ' ')) ? 'Bu nick sohbet ahlakı filtresine takıldı.'
+      : SAKLI_NICK.some(x => x.toLocaleLowerCase('tr') === low) ? 'Bu nick alınmış, başka bir tane dene.'
+      : !ob.cg || !ob.rg ? 'Karakter cinsiyetini ve gerçek cinsiyetini seç.'
+      : !ob.ok ? 'Sohbet ahlakı kurallarını onayla.' : '';
+    if (ob.hataS) { renderOb(); return; }
+    ob.step = 'son'; renderOb();
   };
   if ($('gGir')) { $('gGir').onclick = devam; ['gNick', 'gSifre', 'gEp'].forEach(id => { if ($(id)) $(id).onkeydown = e => { if (e.key === 'Enter') devam(); }; }); }
   if ($('gUnuttum')) $('gUnuttum').onclick = () => { ob.unuttum = true; ob.kodGitti = false; ob.hataS = ''; ob.bilgiS = ''; renderOb(); };
@@ -136,7 +150,8 @@ async function sunucuKarakterKur() {
     return true;
   } catch (e) {
     if (e.durum === 401) { ob.step = 'g'; ob.hataS = 'Oturumun kapanmış, yeniden giriş yap.'; renderOb(); return false; }
-    if (e.alan === 'sifre' || e.alan === 'eposta') { ob.step = 'g'; ob.hataS = e.message; renderOb(); return false; }
+    if (e.alan === 'sifre' || e.alan === 'eposta' || (e.alan === 'nick' && !ob.sunucuHesap)) { ob.step = 'g'; ob.hataS = e.message; renderOb(); return false; }
+    if (e.alan === 'dogum' && !ob.sunucuHesap) { ob.step = 'son'; renderOb(); setTimeout(() => { if ($('bdErr')) $('bdErr').textContent = e.message; }); return false; }
     if (e.alan === 'nick') { ob.step = 0; ob.err = e.message; renderOb(); return false; }
     if (e.alan === 'dogum') { ob.step = 'd'; renderOb(); setTimeout(() => { if ($('bdErr')) $('bdErr').textContent = e.message; }); return false; }
     if ($('gErr')) $('gErr').textContent = e.message;
