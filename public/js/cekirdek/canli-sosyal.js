@@ -62,7 +62,7 @@ const canliDavet = nick => sosyalIs('ozel/davet', {nick}, `${esc(nick)} kişisin
 async function benYenile() {
   if (!CANLI || !S.me || S.me.misafir) return;
   try { const b = await api('ben'); if (!b.hesap || !b.karakter) return;
-    S.me.xp = b.karakter.xp; S.me.moderator = !!b.moderator; S.me.sifreli = !!b.hesap.sifreli;
+    S.me.xp = b.karakter.xp; S.me.moderator = !!b.moderator; S.me.sifreli = !!b.hesap.sifreli; S.me.kayitli = !!b.karakter.kayitli;
     if (b.ceza) { S.me.mute = b.ceza.susturma || 0; S.me.ban = b.ceza.uzak || 0; S.me.pen = b.ceza.kademe || 0; }
     save(); renderHead();
   } catch (e) {}

@@ -4,9 +4,12 @@
 //
 // Uç noktalar (1. aşama):
 //   GET  /api/durum                  sunucu ayakta mı, hangi giriş yolları açık
-//   POST /api/kayit                  {nick, irk, avatar, ...}  yalnızca rumuzla yeni hesap ve karakter, 400 günlük oturum (sifre.js)
-//   POST /api/giris/rumuz            {nick, sifre, hatirla}  rumuz + şifreyle giriş (hazır, ekranda kapalı; 8 yanlış/15 dk sınırı)
-//   POST /api/sifre                  {sifre, eski}  girişliyken şifre belirle/değiştir (hazır, ekranda kapalı)
+//   POST /api/kayit                  {nick, irk, avatar, ...}  geçici nick'le yeni hesap ve karakter, 400 günlük oturum (sifre.js)
+//   POST /api/giris/rumuz            {nick, sifre, hatirla}  kayıtlı nick + şifreyle giriş (8 yanlış/15 dk sınırı)
+//   POST /api/sifre                  {sifre, eski}  girişliyken şifre değiştir
+//   POST /api/nick-kaydet/kod        {eposta, sifre}  geçici nick'i kaydetmek için e-postaya 6 haneli kod (kayitli.js)
+//   POST /api/nick-kaydet/onay       {kod}  kod doğruysa nick kayıtlı olur
+//   POST /api/sifirla/kod            {nick, eposta}  şifremi unuttum: koda e-posta · POST /api/sifirla/onay {nick, kod, sifre, hatirla}
 //   POST /api/giris/google           {credential, hatirla}  Google ile giriş
 //   POST /api/giris/eposta           {eposta, hatirla}      e-postaya tek kullanımlık bağlantı
 //   GET  /api/giris/eposta/onay?t=   bağlantının açtığı sayfa  ·  POST aynı adres: girişi tamamlar
@@ -37,9 +40,10 @@ export {Kutu} from './kutu.js';
 import {sikayetEt, sikayetlerim, modListe, modKarar, moderatorMu} from './sikayet.js';
 import {cezaOku} from './ceza.js';
 import {rumuzKayit, rumuzGiris, sifreDegistir} from './sifre.js';
+import {nickKaydetKod, nickKaydetOnay, sifirlaKod, sifirlaOnay} from './kayitli.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
 
-const SURUM = '3.2.0';
+const SURUM = '3.3.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
@@ -60,6 +64,13 @@ async function api(istek, env, url) {
   if (yol === '/api/giris/rumuz' && yaz) {
     const g = (await govdeAl(istek)) || {};
     const r = await rumuzGiris(db, g);
+    if (r.durum !== 200) return sonuc(r);
+    return json({ok: true}, 200, {'set-cookie': await oturumAc(db, r.hesapId, !!g.hatirla)});
+  }
+  if (yol === '/api/sifirla/kod' && yaz) return sonuc(await sifirlaKod(env, db, (await govdeAl(istek)) || {}));
+  if (yol === '/api/sifirla/onay' && yaz) {
+    const g = (await govdeAl(istek)) || {};
+    const r = await sifirlaOnay(db, g);
     if (r.durum !== 200) return sonuc(r);
     return json({ok: true}, 200, {'set-cookie': await oturumAc(db, r.hesapId, !!g.hatirla)});
   }
@@ -95,12 +106,14 @@ async function api(istek, env, url) {
   const hesap = await oturumHesap(db, istek);
   if (yol === '/api/ben' && !yaz) {   // oturum yoksa da 200: konsolda kırmızı hata çıkmasın
     if (!hesap) return json({hesap: null});
-    const k = await db.prepare('SELECT nick_k FROM karakter WHERE hesap_id = ?').bind(hesap.id).first();
+    const k = await db.prepare('SELECT nick_k, kayitli FROM karakter WHERE hesap_id = ?').bind(hesap.id).first();
     const c = await cezaOku(db, hesap.id);
     return json({...(await ben(db, hesap)), moderator: moderatorMu(env, k), ceza: {kademe: c.kademe, susturma: c.susturma, uzak: c.uzak}});
   }   // oturum yoksa da 200: konsolda kırmızı hata çıkmasın
   if (!hesap) return hata('Oturum yok', 401);
   if (yol === '/api/sifre' && yaz) return sonuc(await sifreDegistir(db, hesap, await govdeAl(istek)));
+  if (yol === '/api/nick-kaydet/kod' && yaz) return sonuc(await nickKaydetKod(env, db, hesap, (await govdeAl(istek)) || {}));
+  if (yol === '/api/nick-kaydet/onay' && yaz) return sonuc(await nickKaydetOnay(db, hesap, (await govdeAl(istek)) || {}));
   if (yol === '/api/karakter' && yaz) return sonuc(await karakterKur(db, hesap, await govdeAl(istek)));
   if (yol === '/api/onay' && yaz) return sonuc(await onayYenile(db, hesap, await govdeAl(istek)));
   if (yol === '/api/kutu') {

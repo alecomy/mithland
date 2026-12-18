@@ -1,6 +1,6 @@
 // ---------- Rumuzla kayıt (Ali kararı 2026-12-17: kişisel veri toplanmasın, e-posta ve Google gizli) ----------
-// Ali'nin seçimi: YALNIZCA RUMUZ. Hesap kayıt olunan cihazdaki oturum çerezine bağlıdır; başka cihazdan girilemez.
-// Şifre kodu (sifreOzet, rumuzGiris, sifreDegistir) ileride "şifre de olsun" denirse diye hazır bekliyor; ekranda kullanılmıyor.
+// Ali kararı (2026-12-18): herkes önce geçici nick'le girer (cihaza bağlı, aynı nick'i başkası da alabilir).
+// İsteyen Profil'den e-posta + onay kodu + şifreyle nick'ini kaydeder (kayitli.js); sonra her cihazdan nick + şifreyle girer.
 // Şifre sunucuda düz saklanmaz: PBKDF2-SHA256 (100.000 tur, Workers'ın üst sınırı) + kişiye özel tuz.
 // Kaba kuvvet koruması: aynı rumuza 15 dakikada en çok 8 yanlış deneme.
 import {kimlik, b64url} from './yardim.js';
@@ -54,13 +54,13 @@ export async function rumuzGiris(db, g) {
   if (!nk || !g.sifre) return {durum: 400, hata: 'Rumuzunu ve şifreni yaz.'};
   const say = await db.prepare('SELECT COUNT(*) n FROM giris_deneme WHERE nick_k = ? AND t > ?').bind(nk, simdi - DENEME_PENCERE).first('n');
   if (say >= DENEME_SINIR) return {durum: 429, hata: 'Çok fazla yanlış deneme. 15 dakika sonra yeniden dene.'};
-  const h = await db.prepare('SELECT h.id, h.sifre, h.durum FROM karakter k JOIN hesap h ON h.id = k.hesap_id WHERE k.nick_k = ?').bind(nk).first();
+  const h = await db.prepare('SELECT h.id, h.sifre, h.durum FROM karakter k JOIN hesap h ON h.id = k.hesap_id WHERE k.nick_k = ? AND k.kayitli = 1').bind(nk).first();
   if (!h || !h.sifre || !(await sifreDogru(g.sifre, h.sifre))) {
     await db.batch([
       db.prepare('INSERT INTO giris_deneme (nick_k, t) VALUES (?, ?)').bind(nk, simdi),
       db.prepare('DELETE FROM giris_deneme WHERE t < ?').bind(simdi - DENEME_PENCERE),
     ]);
-    return {durum: 401, hata: h && !h.sifre ? 'Bu hesabın şifresi yok. Eski giriş yolunla girip Profil > Ayarlar\'dan şifre belirle.' : 'Rumuz ya da şifre yanlış.'};
+    return {durum: 401, hata: h && !h.sifre ? 'Bu hesabın şifresi yok. Eski giriş yolunla girip Profil\'den şifre belirle.' : 'Nick ya da şifre yanlış. Yalnızca kayıtlı nick\'lerle şifreyle girilir.'};
   }
   if (h.durum !== 'aktif') return {durum: 403, hata: 'Bu hesap kapalı.'};
   await db.prepare('DELETE FROM giris_deneme WHERE nick_k = ?').bind(nk).run();

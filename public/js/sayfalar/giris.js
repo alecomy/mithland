@@ -8,7 +8,7 @@ function renderOb() {
       <h1>Ana galaksiye iniş</h1>
       <p>Evrende bu nick ve karakterinle görünürsün. Gerçek adını, telefonunu ya da başkasını taklit eden bir ad kullanma.</p>
       <div class="field"><label for="nk">Nick</label><input type="text" id="nk" maxlength="16" value="${esc(ob.nick)}" placeholder="ör. yildiz_kedisi"><div class="err" id="nkErr">${esc(ob.err)}</div></div>
-      ${SUNUCU && !ob.sunucuHesap ? '<p class="note" style="margin-top:0">Hesabın bu cihaza bağlı kalır: şifre ya da e-posta yok. Başka cihazdan bu hesaba girilemez; çıkış yaparsan ya da tarayıcı verisini silersen hesap geri gelmez.</p>' : ''}
+      ${SUNUCU && !ob.sunucuHesap ? '<p class="note" style="margin-top:0">Bu nick geçicidir: başkası da aynı nick\'le girebilir ve hesabın yalnızca bu cihazda kalır. Nick\'in senin olsun istersen sonra Profil\'den e-posta ve şifreyle kaydet.</p>' : ''}
       <label class="check"><input type="checkbox" id="ok" ${ob.ok?'checked':''}><span>Sohbet ahlakı kurallarını (Kural 5) okudum, uyacağım.</span></label>
       <div class="btns"><button class="btn" id="nx">Devam</button></div>
       <div class="btns" style="margin-top:0"><button class="btn ghost" id="bk0">Geri</button></div>`;

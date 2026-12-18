@@ -1,13 +1,14 @@
 /* onboarding */
 .ob{position:fixed;inset:0;z-index:10;overflow:auto;display:flex;justify-content:center;padding:24px 16px}
 .ob[hidden]{display:none}
+.ob:not(.kapak){background:linear-gradient(180deg,#070A16e6,#070A16d0 60%,#070A16b0)}   /* kayıt adımları: arkadaki logolu görsel yazıyı bozmasın */
 .app[hidden],aside[hidden]{display:none!important}
 .obc{width:100%;max-width:520px;margin:auto 0;display:flex;flex-direction:column;gap:16px}
 .obc h1{font-size:clamp(30px,7vw,44px);line-height:1.05}
 .obc p{margin:0;color:var(--mut)}
 .step{font-size:13px;color:var(--vio2)}
 .field{display:flex;flex-direction:column;gap:6px}
-.field input[type=text],.field input[type=password]{font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--pan2)}
+.field input[type=text],.field input[type=password],.field input[type=email]{font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--pan2)}
 .err{color:var(--red);font-size:13px;min-height:18px}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mut);padding:4px;border-radius:8px}
 .check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--vio)}

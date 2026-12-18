@@ -2,22 +2,68 @@
 // SUNUCU açıksa giriş ve kayıt ekranları buradaki düğmeleri kullanır; değilse giris-hesap.js'deki deneme akışı çalışır.
 // Hesap ve karakter sunucuda (D1) saklanır, böylece başka cihazdan girince karakter geri gelir.
 
-// Giriş: yalnızca rumuz (Ali kararı 2026-12-17: kişisel veri toplanmasın; e-posta, telefon, şifre, sosyal hesap istenmez).
-// Hesap kayıt olunan cihazdaki oturuma bağlıdır; başka cihazdan girilemez, çıkış yapan hesabını kaybeder.
+// Giriş (Ali kararı 2026-12-18): herkes önce GEÇİCİ nick'le girer (e-posta yok, hesap cihaza bağlı, aynı nick'i başkası da alabilir).
+// İsteyen Profil'den e-posta + onay kodu + şifreyle nick'ini KAYDEDER; sonra her cihazdan nick + şifreyle girer.
 // Google girişi yalnızca eski hesaplar için gizli yoldan açılır: giris.html?google (ör. Ali'nin Al_El hesabı).
 const ESKI_GOOGLE = new URLSearchParams(location.search).has('google');
 function sunucuGirisHTML(T, kayit) {
   const google = ESKI_GOOGLE && SUNUCU.google ? '<p class="note">Eski Google hesabınla giriş:</p><div id="gBtn" style="min-height:44px;display:flex;justify-content:center;color-scheme:light"></div>' : '';
-  if (!kayit) return `<div class="sys" role="status">Bu cihazda bu karakterin oturumu bulunamadı. Hesaplar yalnızca kayıt olunan cihazda açık kalır; çıkış yapılınca ya da tarayıcı verisi silinince geri alınamaz.</div>
-    ${ob.hataS ? `<div class="err" role="alert">${esc(ob.hataS)}</div>` : ''}${google}`;
+  const nick = ob.girisNick != null ? ob.girisNick : (S.me && !S.me.misafir ? S.me.nick : '');
+  const hata = ob.hataS ? `<div class="err" role="alert">${esc(ob.hataS)}</div>` : '';
+  const bilgi = ob.bilgiS ? `<div class="sys" role="status">${esc(ob.bilgiS)}</div>` : '';
+  if (ob.unuttum) return `<h2 style="font-size:18px;margin:4px 0 8px">Şifremi unuttum</h2>
+    <p class="note" style="margin-top:0">Kayıtlı nick'ini ve kaydederken yazdığın e-postayı gir. E-postana 6 haneli bir kod gelir.</p>
+    <div class="field"><label for="uNick">Nick</label><input type="text" id="uNick" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" value="${esc(nick)}"></div>
+    <div class="field"><label for="uEp">E-posta</label><input type="email" id="uEp" autocomplete="email" value="${esc(ob.uEposta || '')}"></div>
+    ${ob.kodGitti ? `<div class="field"><label for="uKod">E-postana gelen kod</label><input type="text" id="uKod" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+      <div class="field"><label for="uS1">Yeni şifre (en az 8 karakter)</label><input type="password" id="uS1" autocomplete="new-password" maxlength="72"></div>
+      <div class="field"><label for="uS2">Yeni şifre tekrar</label><input type="password" id="uS2" autocomplete="new-password" maxlength="72"></div>` : ''}
+    ${bilgi}${hata}
+    <div class="btns"><button class="btn ghost" id="uGeri">Geri</button>${ob.kodGitti ? '<button class="btn ghost" id="uKodGonder">Kodu yeniden gönder</button><button class="btn" id="uTamam">Şifreyi yenile ve gir</button>' : '<button class="btn" id="uKodGonder">Kod gönder</button>'}</div>`;
+  const form = `<div class="field"><label for="gNick">Nick</label><input type="text" id="gNick" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" value="${esc(nick)}"></div>
+    <div class="field"><label for="gSifre">Şifre</label><input type="password" id="gSifre" autocomplete="current-password" maxlength="72"></div>
+    ${bilgi}${hata}
+    <div class="btns"><button class="btn${kayit ? ' ghost' : ''}" id="gGir">${T.gir}</button></div>
+    <div class="btns" style="margin-top:0"><button class="btn ghost" id="gUnuttum" style="min-height:36px;font-size:14px">Şifremi unuttum</button></div>
+    <label class="check"><input type="checkbox" id="hatirla" ${ob.hatirla ? 'checked' : ''}><span>Beni hatırla (bu cihazda uygulamayı her açtığında yeniden giriş isteme)</span></label>`;
+  if (!kayit) return `<p class="note" style="margin-top:0">Nick'ini kaydettiysen şifrenle gir. Kaydedilmemiş (geçici) nick'ler yalnızca açıldıkları cihazda kalır.</p>${form}${google}`;
   return `<div class="btns" style="flex-direction:column;align-items:stretch"><button class="btn" id="yeniHesap">${T.yeni}</button></div>
-    ${ob.hataS ? `<div class="err" role="alert">${esc(ob.hataS)}</div>` : ''}
-    <p class="note">${T.veri}</p>${google}`;
+    <p class="note">${T.veri}</p>
+    <p class="note" style="text-align:center;margin:18px 0 4px">${T.varsa}</p>${form}${google}`;
 }
 
 function sunucuGirisBagla(c) {
   if (ESKI_GOOGLE && SUNUCU.google && $('gBtn')) googleCiz($('gBtn'));
-  if ($('yeniHesap')) $('yeniHesap').onclick = () => { ob.hataS = ''; ob.method = 'r'; ob.hatirla = true; ob.step = 'd'; renderOb(); };
+  if ($('yeniHesap')) $('yeniHesap').onclick = () => { ob.hataS = ''; ob.bilgiS = ''; ob.method = 'r'; ob.hatirla = true; ob.step = 'd'; renderOb(); };
+  if ($('hatirla')) $('hatirla').onchange = e => { ob.hatirla = e.target.checked; };
+  if ($('gNick')) $('gNick').oninput = e => { ob.girisNick = e.target.value; };
+  const gir = async () => {
+    const nick = $('gNick').value.trim(), sifre = $('gSifre').value;
+    if (!nick || !sifre) { ob.hataS = 'Nick\'ini ve şifreni yaz.'; ob.bilgiS = ''; renderOb(); return; }
+    $('gGir').disabled = true; ob.girisNick = nick; ob.bilgiS = '';
+    await sunucuGiris('giris/rumuz', {nick, sifre, hatirla: !!ob.hatirla});
+  };
+  if ($('gGir')) { $('gGir').onclick = gir; $('gSifre').onkeydown = e => { if (e.key === 'Enter') gir(); }; }
+  if ($('gUnuttum')) $('gUnuttum').onclick = () => { ob.unuttum = true; ob.kodGitti = false; ob.hataS = ''; ob.bilgiS = ''; renderOb(); };
+  if ($('uGeri')) $('uGeri').onclick = () => { ob.unuttum = false; ob.hataS = ''; ob.bilgiS = ''; renderOb(); };
+  if ($('uKodGonder')) $('uKodGonder').onclick = async () => {
+    ob.girisNick = $('uNick').value.trim(); ob.uEposta = $('uEp').value.trim(); ob.hataS = ''; ob.bilgiS = '';
+    if (!ob.girisNick || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ob.uEposta)) { ob.hataS = 'Nick\'ini ve geçerli bir e-posta yaz.'; renderOb(); return; }
+    $('uKodGonder').disabled = true;
+    try { await api('sifirla/kod', {nick: ob.girisNick, eposta: ob.uEposta}); ob.kodGitti = true; ob.bilgiS = 'Nick ve e-posta eşleşiyorsa 6 haneli kod gönderildi. Kod 15 dakika geçerli.'; }
+    catch (e) { ob.hataS = e.message; }
+    renderOb();
+  };
+  if ($('uTamam')) $('uTamam').onclick = async () => {
+    const kod = $('uKod').value.trim(), s1 = $('uS1').value, s2 = $('uS2').value;
+    ob.hataS = ''; ob.bilgiS = '';
+    if (!/^\d{6}$/.test(kod)) { ob.hataS = 'E-postana gelen 6 haneli kodu yaz.'; renderOb(); return; }
+    if (s1.length < 8) { ob.hataS = 'Şifre en az 8 karakter olmalı.'; renderOb(); return; }
+    if (s1 !== s2) { ob.hataS = 'İki şifre aynı değil.'; renderOb(); return; }
+    $('uTamam').disabled = true; ob.unuttum = false;
+    await sunucuGiris('sifirla/onay', {nick: ob.girisNick, kod, sifre: s1, hatirla: !!ob.hatirla});
+    if (ob.hataS) { ob.unuttum = true; renderOb(); }
+  };
 }
 
 // Google'ın kendi düğmesi (Google Identity Services). Dokununca Google bir kimlik kartı verir, sunucu doğrular.
@@ -60,7 +106,7 @@ function karakterYukle(k, h) {
   if (!S.me || S.me.misafir || S.me.nick !== k.nick) S = fresh();
   const me = S.me || {xp: 0, dust: 0, gp: 0, first: false, recv: 0, sent: []};
   S.me = Object.assign(me, {nick: k.nick, race: k.irk, av: k.avatar, gender: k.cinsiyet, realG: k.gercekCinsiyet, same: k.ayni,
-    lang: k.dil, birth: k.dogum, email: (h && h.eposta) || '', login: [h && h.google ? 'g' : h && h.eposta ? 'e' : 'r'], sunucu: true, sifreli: !!(h && h.sifreli),
+    lang: k.dil, birth: k.dogum, email: (h && h.eposta) || '', login: [h && h.google ? 'g' : h && h.eposta ? 'e' : 'r'], sunucu: true, sifreli: !!(h && h.sifreli), kayitli: !!k.kayitli,
     xp: k.xp || 0, consent: {...(me.consent || {}), v: k.onaySurum}});
   if (!S.balloons.some(x => x.genel && x.gx === 'ana')) S.balloons.push({id: 'g-ana', gx: 'ana', genel: true, title: 'Genel', opened: now(), msgs: []});
 }

@@ -18,7 +18,7 @@ const SEBEP = {   // ad, botun kesin bakabildiği içerik türü
 };
 const hata = (durum, metin) => ({durum, hata: metin});
 const sid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
-export const moderatorMu = (env, karakter) => !!karakter && String(env.MODERATORLER || '').split(',').map(s => s.trim().toLocaleLowerCase('tr')).filter(Boolean).includes(karakter.nick_k);
+export const moderatorMu = (env, karakter) => !!karakter && !!karakter.kayitli && String(env.MODERATORLER || '').split(',').map(s => s.trim().toLocaleLowerCase('tr')).filter(Boolean).includes(karakter.nick_k);
 
 export async function sikayetEt(env, db, hesap, g) {
   const sebep = SEBEP[g && g.sebep];

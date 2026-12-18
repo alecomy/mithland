@@ -11,7 +11,8 @@ const kid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 const kisiOz = k => k && {nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp};
 const hata = (durum, metin) => ({durum, hata: metin});
 
-const kisiBul = (db, nick) => db.prepare('SELECT * FROM karakter WHERE nick_k = ?').bind(String(nick || '').toLocaleLowerCase('tr')).first();
+// Aynı geçici nick'i birden çok kişi kullanabilir: önce kayıtlı olan, yoksa en son açılan (TODO: istemciye hesaba özel kimlik gönder)
+const kisiBul = (db, nick) => db.prepare('SELECT * FROM karakter WHERE nick_k = ? ORDER BY kayitli DESC, olusma DESC LIMIT 1').bind(String(nick || '').toLocaleLowerCase('tr')).first();
 const benim = (db, hesap) => db.prepare('SELECT * FROM karakter WHERE hesap_id = ?').bind(hesap.id).first();
 const engelVar = (db, a, b) => db.prepare('SELECT 1 FROM engel WHERE (eden = ? AND edilen = ?) OR (eden = ? AND edilen = ?)').bind(a, b, b, a).first();
 

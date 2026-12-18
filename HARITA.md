@@ -202,3 +202,9 @@ mithland.com'da giriş yapan herkes (ve misafirler, yalnızca izleyerek) galaksi
 | js/cekirdek/canli-sosyal.js | İstemci: kutuya bağlanır, `/api/sosyal` durumunu `S.fr` ve `S.dm`'ye aynalar (S.dm st: open, pending, davet, blocked), `canliArkadas`, `canliEngel`, `canliDavet` |
 | js/sayfalar/canli-mesajlar.js | Canlıda Mesajlar sayfası: gelen davetler, sohbetler, davet et, sohbet ekranı. Hediye ve resim henüz yok |
 - Canlıda Kişiler sayfası aynı dosyayla çalışır; düğmeler sunucuya gider. Klanlar sekmesi "yakında" der (3c).
+
+## Nick modeli (2026-12-18, Ali kararı)
+- Herkes önce **geçici nick**le girer (`/api/kayit`): e-posta yok, hesap cihazdaki 400 günlük çereze bağlı, aynı nick'i başkası da alabilir.
+- **Kayıtlı nick**: Profil > "Nick'ini kaydet" → e-posta + şifre → e-postaya 6 haneli kod (`/api/nick-kaydet/kod`, `/onay`, `sunucu/kayitli.js`). Kayıtlı nick tekildir (`karakter_kayitli_nick` kısmi tekil dizin), sahibi her cihazdan `/api/giris/rumuz` ile girer.
+- Şifremi unuttum: nick + e-posta → kod → yeni şifre (`/api/sifirla/kod`, `/onay`).
+- Kod e-postası Cloudflare Email Service (`send_email` EMAIL) ister; wrangler.jsonc'de kapalıysa 503 döner.

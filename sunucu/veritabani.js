@@ -1,7 +1,7 @@
 // ---------- D1 veritabanı şeması ----------
 // Tablolar ilk istekte kendiliğinden kurulur; konsolda komut çalıştırmak gerekmez.
 // Şemayı değiştirirsen SEMA_SURUM'u bir artır ve değişikliği ADIMLAR listesinin sonuna ekle (eski adımları silme).
-const SEMA_SURUM = 5;
+const SEMA_SURUM = 6;
 const ADIMLAR = [
   // 1: hesaplar, karakterler, oturumlar, e-posta bağlantıları, mesajlar, puanlar
   `CREATE TABLE IF NOT EXISTS hesap (
@@ -42,11 +42,33 @@ const ADIMLAR = [
     susturma INTEGER NOT NULL DEFAULT 0, uzak INTEGER NOT NULL DEFAULT 0, sikayet_kilit INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS giris_deneme (nick_k TEXT NOT NULL, t INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS giris_deneme_nick ON giris_deneme(nick_k, t)`,
+  // 6: kayıtlı nick için e-posta onay kodları (kayit = nick kaydı, sifirla = şifremi unuttum)
+  `CREATE TABLE IF NOT EXISTS eposta_onay (hesap_id TEXT NOT NULL, amac TEXT NOT NULL, eposta TEXT NOT NULL, kod TEXT NOT NULL, sifre TEXT,
+    bitis INTEGER NOT NULL, deneme INTEGER NOT NULL DEFAULT 0, zaman INTEGER NOT NULL, PRIMARY KEY (hesap_id, amac))`,
+  `CREATE TABLE IF NOT EXISTS eposta_istek (hesap_id TEXT NOT NULL, t INTEGER NOT NULL)`,
 ];
 // Tek seferlik veri düzeltmeleri: yalnızca veritabanı o sürümün altındaysa çalışır
 const TEK_SEFER = {
   4: [`UPDATE karakter SET xp = MAX(xp, 13048) WHERE nick_k = 'al_el'`],
-  5: [`ALTER TABLE hesap ADD COLUMN sifre TEXT`],   // Ali kararı (2026-12-17): rumuz + şifreyle giriş (sifre.js)   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
+  5: [`ALTER TABLE hesap ADD COLUMN sifre TEXT`],   // Ali kararı (2026-12-17): rumuz + şifreyle giriş (sifre.js)
+  // Ali kararı (2026-12-18): geçici nick'ler tekil değil (aynı nick'i başkası da alabilir); yalnızca kayıtlı (e-posta + şifre) nick'ler tekil.
+  // SQLite UNIQUE kısıtı kaldırılamadığı için karakter tablosu yeniden kurulur; Google/e-postayla açılmış eski hesaplar kayıtlı sayılır.
+  6: [
+    `CREATE TABLE karakter_yeni (
+      hesap_id TEXT PRIMARY KEY REFERENCES hesap(id), nick TEXT NOT NULL, nick_k TEXT NOT NULL,
+      irk TEXT NOT NULL, avatar INTEGER NOT NULL, cinsiyet TEXT, gercek_cinsiyet TEXT, ayni INTEGER NOT NULL DEFAULT 0,
+      dogum TEXT NOT NULL, dil TEXT NOT NULL DEFAULT 'tr', onay_surum TEXT, onay_zaman INTEGER,
+      xp INTEGER NOT NULL DEFAULT 0, toz INTEGER NOT NULL DEFAULT 0, gp INTEGER NOT NULL DEFAULT 0, olusma INTEGER NOT NULL,
+      kayitli INTEGER NOT NULL DEFAULT 0)`,
+    `INSERT INTO karakter_yeni SELECT k.hesap_id, k.nick, k.nick_k, k.irk, k.avatar, k.cinsiyet, k.gercek_cinsiyet, k.ayni, k.dogum, k.dil,
+      k.onay_surum, k.onay_zaman, k.xp, k.toz, k.gp, k.olusma,
+      CASE WHEN h.google IS NOT NULL OR h.eposta IS NOT NULL OR h.sifre IS NOT NULL THEN 1 ELSE 0 END
+      FROM karakter k JOIN hesap h ON h.id = k.hesap_id`,
+    `DROP TABLE karakter`,
+    `ALTER TABLE karakter_yeni RENAME TO karakter`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS karakter_kayitli_nick ON karakter(nick_k) WHERE kayitli = 1`,
+    `CREATE INDEX IF NOT EXISTS karakter_nick ON karakter(nick_k)`,
+  ],   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
 };
 let hazir = false;   // aynı sunucu kopyasında şema bir kez kontrol edilir
 

@@ -32,7 +32,7 @@ export async function googleHesap(db, g) {
 // İstemciye giden karakter (gerçek cinsiyet ve doğum tarihi yalnızca sahibine gider)
 export const karakterGorunum = k => k && ({
   nick: k.nick, irk: k.irk, avatar: k.avatar, cinsiyet: k.cinsiyet, gercekCinsiyet: k.gercek_cinsiyet, ayni: !!k.ayni,
-  dogum: k.dogum, dil: k.dil, onaySurum: k.onay_surum, xp: k.xp, level: levelOf(k.xp), sonrakiXp: xpFor(levelOf(k.xp) + 1), toz: k.toz, gp: k.gp,
+  dogum: k.dogum, dil: k.dil, onaySurum: k.onay_surum, xp: k.xp, level: levelOf(k.xp), sonrakiXp: xpFor(levelOf(k.xp) + 1), toz: k.toz, gp: k.gp, kayitli: !!k.kayitli,
 });
 
 export async function ben(db, hesap) {
@@ -55,6 +55,9 @@ export async function karakterKur(db, hesap, g) {
   if (a < 18) return {durum: 403, alan: 'dogum', hata: 'Uygulama 18 yaş ve üstü içindir; kayıt tamamlanamaz.'};
   if (a > 120) return {durum: 400, alan: 'dogum', hata: 'Geçerli bir tarih gir.'};
   if (g.onaySurum !== TERMS_V || !g.sartlar || !g.gizlilik) return {durum: 400, alan: 'sartlar', hata: 'Zorunlu kutuları işaretlemeden kayıt tamamlanmaz.'};
+  // Geçici nick tekil değil; ama kayıtlı bir nick'i başkası alamaz (Ali kararı 2026-12-18)
+  if (await db.prepare('SELECT 1 FROM karakter WHERE nick_k = ? AND kayitli = 1').bind(nickAnahtar(nick)).first())
+    return {durum: 409, alan: 'nick', hata: 'Bu nick kayıtlı, başka biri kullanıyor. Başka bir nick dene.'};
   const var_ = await db.prepare('SELECT 1 FROM karakter WHERE hesap_id = ?').bind(hesap.id).first();
   if (var_) return {durum: 409, hata: 'Bu hesabın zaten bir karakteri var.'};
   try {
