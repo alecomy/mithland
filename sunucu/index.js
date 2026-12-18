@@ -45,7 +45,7 @@ import {rumuzKayit, rumuzGiris, sifreDegistir, nickDurum} from './sifre.js';
 import {nickKaydet, nickKaydetKod, nickKaydetOnay, sifirlaKod, sifirlaOnay} from './kayitli.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
 
-const SURUM = '3.4.0';
+const SURUM = '3.5.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));

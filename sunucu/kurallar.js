@@ -32,3 +32,7 @@ export const yas = dogum => {
   if (t.getUTCMonth() < d.getUTCMonth() || (t.getUTCMonth() === d.getUTCMonth() && t.getUTCDate() < d.getUTCDate())) a--;
   return a;
 };
+
+// Ali kararı (2026-12-18): cinsiyet sorulmaz; karakterin cinsiyeti seçilen avatardan belli olur (istemcide avatar.js AVATAR_CINSIYET ile aynı)
+export const AVATAR_CINSIYET = {insan: ['e', 'e', 'e', 'k', 'k'], elf: ['k', 'k', 'k', 'e', 'e'], kadim: ['k', 'k', 'e', 'e', 'k']};
+export const avatarCinsiyet = (irk, av) => (AVATAR_CINSIYET[irk] || [])[av] || null;

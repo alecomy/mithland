@@ -1,6 +1,6 @@
 // ---------- Hesap ve karakter ----------
 import {kimlik} from './yardim.js';
-import {IRKLAR, TERMS_V, SAKLI_NICK, levelOf, xpFor, yas} from './kurallar.js';
+import {IRKLAR, TERMS_V, SAKLI_NICK, levelOf, xpFor, yas, avatarCinsiyet} from './kurallar.js';
 
 const nickAnahtar = n => n.toLocaleLowerCase('tr');
 
@@ -31,7 +31,7 @@ export async function googleHesap(db, g) {
 
 // İstemciye giden karakter (gerçek cinsiyet ve doğum tarihi yalnızca sahibine gider)
 export const karakterGorunum = k => k && ({
-  nick: k.nick, irk: k.irk, avatar: k.avatar, cinsiyet: k.cinsiyet, gercekCinsiyet: k.gercek_cinsiyet, ayni: !!k.ayni,
+  nick: k.nick, irk: k.irk, avatar: k.avatar, cinsiyet: avatarCinsiyet(k.irk, k.avatar),
   dogum: k.dogum, dil: k.dil, onaySurum: k.onay_surum, xp: k.xp, level: levelOf(k.xp), sonrakiXp: xpFor(levelOf(k.xp) + 1), toz: k.toz, gp: k.gp, kayitli: !!k.kayitli,
 });
 
@@ -49,7 +49,6 @@ export async function karakterKur(db, hesap, g) {
   if (!IRKLAR.includes(g.irk)) return {durum: 400, hata: 'Irk seç.'};
   const avatar = Number(g.avatar);
   if (!Number.isInteger(avatar) || avatar < 0 || avatar > 4) return {durum: 400, hata: 'Avatar seç.'};
-  if (!['k', 'e'].includes(g.cinsiyet) || !['k', 'e'].includes(g.gercekCinsiyet)) return {durum: 400, hata: 'Karakter cinsiyetini ve gerçek cinsiyetini seç.'};
   if (!/^\d{4}-\d{2}-\d{2}$/.test(g.dogum || '')) return {durum: 400, alan: 'dogum', hata: 'Doğum tarihi girmeden kayıt tamamlanmaz.'};
   const a = yas(g.dogum);
   if (a < 18) return {durum: 403, alan: 'dogum', hata: 'Uygulama 18 yaş ve üstü içindir; kayıt tamamlanamaz.'};
@@ -62,8 +61,8 @@ export async function karakterKur(db, hesap, g) {
   if (var_) return {durum: 409, hata: 'Bu hesabın zaten bir karakteri var.'};
   try {
     await db.prepare(`INSERT INTO karakter (hesap_id, nick, nick_k, irk, avatar, cinsiyet, gercek_cinsiyet, ayni, dogum, dil, onay_surum, onay_zaman, olusma)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(hesap.id, nick, nickAnahtar(nick), g.irk, avatar, g.cinsiyet, g.gercekCinsiyet,
-      g.ayni && g.cinsiyet === g.gercekCinsiyet ? 1 : 0, g.dogum, g.dil === 'en' ? 'en' : 'tr', TERMS_V, Date.now(), Date.now()).run();
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(hesap.id, nick, nickAnahtar(nick), g.irk, avatar, avatarCinsiyet(g.irk, avatar), null,
+      0, g.dogum, g.dil === 'en' ? 'en' : 'tr', TERMS_V, Date.now(), Date.now()).run();
   } catch (e) {
     if (/UNIQUE/i.test(String(e && e.message))) return {durum: 409, alan: 'nick', hata: 'Bu nick alınmış, başka bir tane dene.'};
     throw e;

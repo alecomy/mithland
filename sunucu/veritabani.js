@@ -1,7 +1,7 @@
 // ---------- D1 veritabanı şeması ----------
 // Tablolar ilk istekte kendiliğinden kurulur; konsolda komut çalıştırmak gerekmez.
 // Şemayı değiştirirsen SEMA_SURUM'u bir artır ve değişikliği ADIMLAR listesinin sonuna ekle (eski adımları silme).
-const SEMA_SURUM = 7;
+const SEMA_SURUM = 8;
 const ADIMLAR = [
   // 1: hesaplar, karakterler, oturumlar, e-posta bağlantıları, mesajlar, puanlar
   `CREATE TABLE IF NOT EXISTS hesap (
@@ -69,7 +69,12 @@ const TEK_SEFER = {
     `CREATE UNIQUE INDEX IF NOT EXISTS karakter_kayitli_nick ON karakter(nick_k) WHERE kayitli = 1`,
     `CREATE INDEX IF NOT EXISTS karakter_nick ON karakter(nick_k)`,
   ],
-  7: [`ALTER TABLE hesap ADD COLUMN kurtarma TEXT`],   // Ali kararı (2026-12-18): kurtarma e-postası şimdilik onaysız saklanır   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
+  7: [`ALTER TABLE hesap ADD COLUMN kurtarma TEXT`],   // Ali kararı (2026-12-18): kurtarma e-postası şimdilik onaysız saklanır
+  // Ali kararı (2026-12-18): gerçek cinsiyet sorulmaz ve saklanmaz; karakter cinsiyeti avatardan gelir. Eski kayıtlardaki beyan silinir.
+  8: [`UPDATE karakter SET gercek_cinsiyet = NULL, ayni = 0`,
+      `UPDATE karakter SET cinsiyet = CASE irk || avatar WHEN 'insan0' THEN 'e' WHEN 'insan1' THEN 'e' WHEN 'insan2' THEN 'e' WHEN 'insan3' THEN 'k' WHEN 'insan4' THEN 'k'
+        WHEN 'elf0' THEN 'k' WHEN 'elf1' THEN 'k' WHEN 'elf2' THEN 'k' WHEN 'elf3' THEN 'e' WHEN 'elf4' THEN 'e'
+        WHEN 'kadim0' THEN 'k' WHEN 'kadim1' THEN 'k' WHEN 'kadim2' THEN 'e' WHEN 'kadim3' THEN 'e' WHEN 'kadim4' THEN 'k' ELSE cinsiyet END`],   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
 };
 let hazir = false;   // aynı sunucu kopyasında şema bir kez kontrol edilir
 

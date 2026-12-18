@@ -66,7 +66,6 @@ function sunucuGirisBagla(c) {
     const low = nick.toLocaleLowerCase('tr');
     ob.hataS = yasakBul(low.replace(/_/g, ' ')) ? 'Bu nick sohbet ahlakı filtresine takıldı.'
       : SAKLI_NICK.some(x => x.toLocaleLowerCase('tr') === low) ? 'Bu nick alınmış, başka bir tane dene.'
-      : !ob.cg || !ob.rg ? 'Karakter cinsiyetini ve gerçek cinsiyetini seç.'
       : !ob.ok ? 'Sohbet ahlakı kurallarını onayla.' : '';
     if (ob.hataS) { renderOb(); return; }
     ob.step = 'son'; renderOb();
@@ -133,7 +132,7 @@ async function girisSonrasi() {
 function karakterYukle(k, h) {
   if (!S.me || S.me.misafir || S.me.nick !== k.nick) S = fresh();
   const me = S.me || {xp: 0, dust: 0, gp: 0, first: false, recv: 0, sent: []};
-  S.me = Object.assign(me, {nick: k.nick, race: k.irk, av: k.avatar, gender: k.cinsiyet, realG: k.gercekCinsiyet, same: k.ayni,
+  S.me = Object.assign(me, {nick: k.nick, race: k.irk, av: k.avatar, gender: avCins(k.irk, k.avatar),
     lang: k.dil, birth: k.dogum, email: (h && h.eposta) || '', login: [h && h.google ? 'g' : h && h.eposta ? 'e' : 'r'], sunucu: true, sifreli: !!(h && h.sifreli), kayitli: !!k.kayitli,
     xp: k.xp || 0, consent: {...(me.consent || {}), v: k.onaySurum}});
   if (!S.balloons.some(x => x.genel && x.gx === 'ana')) S.balloons.push({id: 'g-ana', gx: 'ana', genel: true, title: 'Genel', opened: now(), msgs: []});
@@ -142,7 +141,7 @@ function karakterYukle(k, h) {
 // Kaydın son adımı: hesap (yalnızca rumuz) ve karakter sunucuda birlikte açılır. Başarılıysa true döner.
 // Eski yol: Google/e-postayla açılmış ama karakteri olmayan hesapta yalnızca karakter kurulur.
 async function sunucuKarakterKur() {
-  const g = {nick: ob.nick, irk: ob.race, avatar: ob.av, cinsiyet: ob.cg, gercekCinsiyet: ob.rg, ayni: !!ob.same,
+  const g = {nick: ob.nick, irk: ob.race, avatar: ob.av, 
     dogum: ob.birth, dil: ob.lang || 'tr', onaySurum: TERMS_V, sartlar: !!(ob.ok2 || {}).terms, gizlilik: !!(ob.ok2 || {}).priv};
   try {
     if (ob.sunucuHesap) await api('karakter', g);

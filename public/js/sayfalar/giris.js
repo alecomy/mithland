@@ -37,7 +37,6 @@ function renderOb() {
     $('hatirla').onchange = e => { ob.hatirla = e.target.checked; };
     $('bk').onclick = () => { ob.step = 0; renderOb(); };
     $('nx').onclick = async () => {
-      if (!ob.cg || !ob.rg) { $('gErr').textContent = 'Karakter cinsiyetini ve gerçek cinsiyetini seç.'; return; }
       kayitBitir($('nx'));
     };
   }
@@ -49,22 +48,16 @@ function karakterAlanHTML() {
   return `<div class="seg" role="group" aria-label="Irk" style="margin-bottom:10px">${Object.entries(RACES).map(([k, r]) => `<button data-r="${k}" aria-pressed="${ob.race === k}" title="${esc(r.d)}">${r.ad}</button>`).join('')}</div>
       <p class="note" style="margin:0 0 8px">${esc(RACES[ob.race].d)}. Herkes level 0'dan başlar; kanat, aura ve çerçeve emekle kazanılır.</p>
       <div class="avs">${[0,1,2,3,4].map(v => `<button data-v="${v}" aria-pressed="${ob.av===v}" aria-label="Avatar ${v+1}">${av(ob.race, v, 64)}</button>`).join('')}</div>
-      <div class="field"><label>Karakterinin cinsiyeti (rol, serbest)</label><div class="seg" id="cg"><button data-cg="k" aria-pressed="${ob.cg === 'k'}">Kadın</button><button data-cg="e" aria-pressed="${ob.cg === 'e'}">Erkek</button></div></div>
-      <div class="field"><label>Gerçek cinsiyetin (beyan, kimseye gösterilmez)</label><div class="seg" id="rg"><button data-rg="k" aria-pressed="${ob.rg === 'k'}">Kadın</button><button data-rg="e" aria-pressed="${ob.rg === 'e'}">Erkek</button></div></div>
-      <label class="check"><input type="checkbox" id="same" ${ob.same ? 'checked' : ''} ${ob.cg && ob.cg === ob.rg ? '' : 'disabled'}><span>Profilimde karakter cinsiyetimin gerçek cinsiyetimle aynı olduğunu gösteren işaret görünsün (isteğe bağlı)</span></label>
-      <p class="note" style="margin:0">Gerçek cinsiyeti yanlış beyan etmek Kural 12 ve 5'e göre ihlaldir.</p>`;
+      <p class="note" style="margin:6px 0 0">Karakterinin cinsiyeti seçtiğin avatardan belli olur.</p>`;
 }
 function karakterBagla(c) {
   c.querySelectorAll('.avs button').forEach(b => b.onclick = () => { ob.av = +b.dataset.v; renderOb(); });
   c.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ob.race = b.dataset.r; renderOb(); });
-  c.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { ob.cg = b.dataset.cg; if (ob.cg !== ob.rg) ob.same = false; renderOb(); });
-  c.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { ob.rg = b.dataset.rg; if (ob.cg !== ob.rg) ob.same = false; renderOb(); });
-  if ($('same')) $('same').onchange = e => { ob.same = e.target.checked; };
 }
 // Kaydı bitir: sunucu varsa hesap ve karakter sunucuda açılır, sonra meydana geçilir
 async function kayitBitir(dugme) {
   if (SUNUCU) { dugme.disabled = true; if (!(await sunucuKarakterKur())) { if (dugme.isConnected) dugme.disabled = false; return; } }   // giris-sunucu.js
-  S.me = {nick: ob.nick, race: ob.race, av: ob.av, xp: 0, dust: 0, gp: 0, first: false, recv: 0, sent: [], gender: ob.cg, realG: ob.rg, same: !!ob.same, lang: ob.lang || 'tr', login: [ob.method], email: ob.method === 'e' ? ob.email : '', birth: ob.birth, consent: {v: TERMS_V, at: now(), ...ob.ok2}, sunucu: !!SUNUCU, kayitli: !!(SUNUCU && ob.sifre), sifreli: !!(SUNUCU && ob.sifre)};
+  S.me = {nick: ob.nick, race: ob.race, av: ob.av, xp: 0, dust: 0, gp: 0, first: false, recv: 0, sent: [], gender: avCins(ob.race, ob.av), lang: ob.lang || 'tr', login: [ob.method], email: ob.method === 'e' ? ob.email : '', birth: ob.birth, consent: {v: TERMS_V, at: now(), ...ob.ok2}, sunucu: !!SUNUCU, kayitli: !!(SUNUCU && ob.sifre), sifreli: !!(SUNUCU && ob.sifre)};
   let b = S.balloons.find(x => x.genel && x.gx === 'ana');   // ana galaksinin Genel akışı
   if (!b) { b = {id: 'g-ana', gx: 'ana', genel: true, title: 'Genel', opened: now(), msgs: []}; S.balloons.push(b); }
   b.msgs.push({id:'m'+(S.seq++), sys:true, text: ob.lang === 'en' ? `Welcome to Mithland, ${ob.nick}!` : `Mithland'a hoş geldin ${ob.nick}! Burası ana galaksinin Genel akışı.`, t: now()});

@@ -1,4 +1,7 @@
 // ---------- Avatar ----------
+// Ali kararı (2026-12-18): cinsiyet sorulmaz; karakterin cinsiyeti seçilen avatardan belli olur (sunucuda kurallar.js ile aynı)
+const AVATAR_CINSIYET = {insan: ['e', 'e', 'e', 'k', 'k'], elf: ['k', 'k', 'k', 'e', 'e'], kadim: ['k', 'k', 'e', 'e', 'k']};
+const avCins = (race, v) => (AVATAR_CINSIYET[race] || [])[v % 5] || null;
 function av(race, v, size = 40) {
   const [c] = HUES[v % 5];
   return `<img class="avi" src="${IMG(`avatar-${race}-${v % 5 + 1}.png`)}" width="${size}" height="${size}" alt="" style="width:${size}px;height:${size}px;box-shadow:0 0 0 1.5px ${c}">`;
