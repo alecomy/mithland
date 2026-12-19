@@ -9,3 +9,12 @@ writeFileSync(new URL('sunucu/uretilen/denetim-kelime.js', kok),
   '// OTOMATİK ÜRETİLDİ (arac/denetim-uret.mjs). Elle düzenleme: değişiklik public/js/cekirdek/ altındaki dosyalarda yapılır.\n' +
   govde + '\nexport {icerikBul, anlamKontrol};\n');
 console.log('denetim-kelime.js üretildi');
+
+// Konu listesi (IRC köprüsünden gelen mesajları sunucu okur, balonlar gerçek kullanıcılardaki gibi açılsın diye; Ali isteği 2026-12-19)
+import vm from 'node:vm';
+const konuKod = ['konular.js', 'galaksiler.js'].map(f => readFileSync(new URL('public/js/cekirdek/' + f, kok), 'utf8')).join('\n');
+const konu = vm.runInNewContext(konuKod + '\n;({TOPICS: TOPICS.map(t => ({id: t.id, gx: t.gx, title: t.title, kw: t.kw || []})), KONU_ESIK})', {});
+writeFileSync(new URL('sunucu/uretilen/konular.js', kok),
+  '// OTOMATİK ÜRETİLDİ (arac/denetim-uret.mjs). Kaynak: public/js/cekirdek/konular.js ve galaksiler.js\n' +
+  `export const KONULAR = ${JSON.stringify(konu.TOPICS)};\n`);
+console.log('konular.js üretildi');

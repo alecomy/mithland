@@ -1,7 +1,7 @@
 // ---------- D1 veritabanı şeması ----------
 // Tablolar ilk istekte kendiliğinden kurulur; konsolda komut çalıştırmak gerekmez.
 // Şemayı değiştirirsen SEMA_SURUM'u bir artır ve değişikliği ADIMLAR listesinin sonuna ekle (eski adımları silme).
-const SEMA_SURUM = 10;
+const SEMA_SURUM = 11;
 const ADIMLAR = [
   // 1: hesaplar, karakterler, oturumlar, e-posta bağlantıları, mesajlar, puanlar
   `CREATE TABLE IF NOT EXISTS hesap (
@@ -23,6 +23,8 @@ const ADIMLAR = [
     agirlik REAL NOT NULL, xp INTEGER NOT NULL, gun TEXT NOT NULL, zaman INTEGER NOT NULL, UNIQUE(veren, mesaj))`,
   `CREATE INDEX IF NOT EXISTS puan_veren ON puan(gun, veren, alan)`,
   `CREATE TABLE IF NOT EXISTS sema (ad TEXT PRIMARY KEY, surum INTEGER NOT NULL)`,
+  // 11: IRC köprüsünden yansıyan kişilerin XP'si (Ali isteği 2026-12-19). Hesapları yok; nick'e (küçük harf) bağlı. Kimlikleri 'irc:' + nick_k
+  `CREATE TABLE IF NOT EXISTS irc_xp (nick_k TEXT PRIMARY KEY, xp INTEGER NOT NULL DEFAULT 0)`,
   // 2: arkadaşlık, engelleme, özel sohbet (3. aşama)
   `CREATE TABLE IF NOT EXISTS arkadas (kimden TEXT NOT NULL, kime TEXT NOT NULL, durum TEXT NOT NULL, zaman INTEGER NOT NULL, PRIMARY KEY (kimden, kime))`,
   `CREATE INDEX IF NOT EXISTS arkadas_kime ON arkadas(kime)`,
