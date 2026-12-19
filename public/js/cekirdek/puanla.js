@@ -1,4 +1,22 @@
-// ---------- Puanla penceresi ----------
+// ---------- Emojiyle puan (Ali isteği 2026-12-19) ----------
+// Mesajın altındaki ✅ ya da ❤️: bir mesaja bir kez, ikisinden biri. Önce mesaj yazmak gerekmez. Kimin verdiği gizli kalır (Kural 1).
+function emojiPuan(id, tur) {
+  if (S.me.misafir) return toast('Puan vermek için kayıt ol.', 'bad');
+  const m = mesajBul(id), me = S.me.nick;
+  if (!m || m.from === me || S.rated[id + '|' + me] || !PUAN_EMOJI[tur]) return;
+  const [e, ad, taban] = PUAN_EMOJI[tur];
+  if (CANLI) {
+    S.rated[id + '|' + me] = tur; renderMain();   // hemen işaretli görünsün; olmazsa geri alınır
+    api('puan', {mesaj: id, emoji: tur}).then(r => { cinc(me); cinc(me, m.from); toast(`${e} ${esc(m.from)} kişisine iletildi. Kimin verdiğini görmez.`); gorevIsle('puan'); })
+      .catch(er => { delete S.rated[id + '|' + me]; toast(esc(er.message), 'red'); }).finally(() => { save(); renderAll(); });
+    return;
+  }
+  const res = applyRating(me, m.from, [tur], id, taban);
+  if (res.ok) { S.rated[id + '|' + me] = tur; toast(`${e} ${esc(m.from)} kişisine iletildi. Kimin verdiğini görmez.`); gorevIsle('puan'); }
+  else toast(esc(res.why), 'red');
+  save(); renderAll();
+}
+// ---------- Puanla penceresi (eski: botlar ve deneme kopyası için duruyor, düğmesi kaldırıldı) ----------
 let sheet = null;
 function openRate(msgId) {
   if (S.me.misafir) return toast('Puanlamak için kayıt ol.', 'bad');

@@ -9,6 +9,7 @@ export const levelOf = xp => { let L = 0; while (L < MAXL && xp >= xpFor(L + 1))
 export const DAILY = 20;   // TAHMİN: kişi başı günlük puan verme sınırı
 export const PAIR = 3;     // TAHMİN: aynı kişiye günlük en fazla puan
 export const MUTUAL = 2;   // TAHMİN: karşı taraf sana bugün 2+ puan verdiyse ağırlık yarıya
+export const PUAN_EMOJI = {onay: 10, kalp: 25};   // Ali isteği (2026-12-19), TAHMİN: istemcideki ayarlar.js PUAN_EMOJI ile aynı
 export const PER = 10;     // TAHMİN: işaretlenen her ölçüt = 10 XP (ağırlıkla çarpılır)
 export const weight = L => 1 + L / 20;      // TAHMİN: Lv1 ×1,05 · Lv20 ×2 · Lv30 ×2,5
 export const GP_PER_LEVEL = 1;               // TAHMİN: level başına gelişim puanı
