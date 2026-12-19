@@ -11,9 +11,9 @@ function sayfaCiz(main) {
   main.innerHTML = `<div class="pad">
     ${subNav()}
     <div class="sys">Oyunlar yıldız tozu kazandırır: oynamak ✦ ${GAME_DUST_PLAY}, kazanmak ✦ ${GAME_DUST_WIN}. Bugün oyunlardan kazanabileceğin: ✦ ${Math.max(0, dustLeft)}. XP ve level yalnızca sohbetle gelir. İki kişilik oyunlarda rakip, adında Gamer geçen hazır bekleyen bottur.</div>
-    <div class="shop">${GAMES.map(([k, n, d, , , , two]) => { const s2 = (S.me.g || {})[k]; return `<div class="sk"><b>${n}</b><small>${d}</small><small style="color:var(--gold)">Oynama ✦ ${GAME_DUST_PLAY} · Kazanma ✦ ${GAME_DUST_WIN}</small><small>${s2 && s2.plays ? `En iyi: ${k === 'pong' ? s2.wins + ' galibiyet' : s2.best} · ${s2.plays} oyun` : 'Henüz oynamadın'}</small>${two
+    <div class="shop">${GAMES.map(([k, n, d, , , , two]) => `<div class="sk"><img class="oyun-gorsel" src="gorseller/oyunlar/oyun-${k}.jpg" alt="${esc(d)}" title="${esc(d)}" loading="lazy" width="640" height="360"><b>${n}</b>${two
       ? `<button class="btn" data-play="${k}" data-opp="rnd">Rastgele rakiple oyna</button><small class="note">Hazır bekleyen botlar:</small><div class="seg" role="group" aria-label="Hazır bekleyen botlar">${OYUN_BOTLARI.map(o => `<button data-play="${k}" data-bot="${esc(o.nick)}" title="${o.zor}">${esc(o.nick)} · Lv ${o.L}</button>`).join('')}</div><button class="btn ghost" data-inv="${k}" aria-expanded="false">Arkadaşını davet et</button><div class="seg" data-invl="${k}" hidden></div><small class="note" data-msg="${k}"></small>`
-      : `<button class="btn" data-play="${k}">Oyna</button>`}</div>`; }).join('')}</div>
+      : `<button class="btn" data-play="${k}">Oyna</button>`}</div>`).join('')}</div>
     <div class="card"><h2>Skor tablosu</h2>
       <div class="seg" style="margin-bottom:12px">${GAMES.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === g}">${n}</button>`).join('')}</div>
       <div class="stats" style="margin-bottom:14px"><div class="stat"><span>Sıran</span><b>${rank ? rank + ' / ' + rows.length : '—'}</b></div><div class="stat"><span>${g === 'pong' ? 'Galibiyetin' : 'En iyi skorun'}</span><b>${myScore ?? '—'}</b></div><div class="stat"><span>Oynama sayın</span><b>${st ? st.plays : 0}</b></div><div class="stat"><span>Ortalama skorun</span><b>${st && st.plays ? nf(Math.round(st.sum / st.plays * 10) / 10) : '—'}</b></div></div>

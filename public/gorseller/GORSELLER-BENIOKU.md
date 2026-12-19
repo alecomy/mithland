@@ -44,3 +44,7 @@ Kodda kalanlar: menü ve düğme simgeleri, kart efektleri (parıltı, kar, kuyr
 ## İkonlar (ilerleme modülü, `ikonlar/` klasörü)
 Görev, rozet, unvan, yetenek ve galaksi ikonları. Şu an yer tutucu (renkli çerçeve + baş harfler). 128×128 PNG, köşeleri yuvarlak gösterilir.
 Değiştirmek için aynı adla yeni PNG koy. Adlar `sunucu/ilerleme-tanim.js` içindeki `ikon` değerleridir: `gorev-*`, `rozet-*`, `unvan-*`, `yetenek-kalici-varlik`, `galaksi-<id>`.
+
+## Oyun görselleri (`oyunlar/` klasörü)
+Oyunlar sayfasındaki her kartın üstündeki görsel. Kartta açıklama yok, yalnızca bu görsel ve oyunun adı var (Ali isteği, 2026-12-19). Şu an yer tutucu (basit çizim).
+Boyut 640 × 360 (16:9) JPG. Değiştirmek için aynı adla yeni dosya koy: `oyun-<id>.jpg`. Id'ler: toz, kelime, bilmece, kosu, kirici, cark, pong, cizim (`js/cekirdek/oyun-veri.js` içindeki `GAMES`).

@@ -30,3 +30,4 @@
 body:has(.veil:not([hidden])) .toasts,body:has(.cardv:not([hidden])) .toasts{top:12px;bottom:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (orientation:landscape) and (max-height:520px){.cols{grid-auto-columns:minmax(260px,1fr);padding:8px}.col{max-height:calc(var(--app-h,100dvh) - 175px)}.col .msgs{padding:6px}}
+.sk .oyun-gorsel{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#0E1330}   /* Oyunlar kartı görseli: gorseller/oyunlar/oyun-<id>.jpg */
