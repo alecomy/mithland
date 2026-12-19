@@ -1,7 +1,7 @@
 // ---------- Meydan: mesaj kartı ve mesaj etkileşimleri (Ali isteği, 2026-12-16) ----------
 // Alıntılı yanıt, emoji tepkisi, @nick vurgusu, mesaj menüsü (uzun bas ya da ⋯), yeni mesaj çubuğu, balon birleştirme önerisi.
-// Ali kararı: Kural 1 kalır, "Puanla" mesajın altında görünmez; menüden ya da uzun basınca açılır, kimin puan verdiği gizlidir.
-const TEPKILER = ['👍', '❤️', '😂', '😮', '👏'];
+// Ali kararı (2026-12-19): Puanla penceresi yerine mesajın altında ✅ ve ❤️; önce mesaj yazmak gerekmez, kimin puan verdiği gizlidir (Kural 1).
+const TEPKILER = ['👍', '😂', '😮', '👏', '🔥'];   // ❤️ artık puan emojisi (PUAN_EMOJI), tepki listesinden çıktı
 let GORULEN = 0;   // ekranda en son görülen mesaj numarası (yeni mesaj çubuğu için)
 const mno = m => m.t || 0;   // mesaj sırası zamandan (canlı mesaj kimlikleri sayı değil)
 // Otomatik kaydırma: kullanıcı en alttaysa (ya da son mesajı görüyorsa) yeni mesajda en alta inilir.
@@ -32,6 +32,7 @@ function mesajHTML(m, tb, sel) {
     ${m.yanit ? `<div class="alinti"><b>${esc(m.yanit.from)}</b> ${esc(m.yanit.text)}</div>` : ''}
     ${m.text ? `<p>${metinHTML(m.text)}</p>` : ''}${m.img ? `<img class="mimg" src="${m.img}" alt="${esc(m.from)} kişisinin gönderdiği resim">` : ''}
     <div class="acts">${tep.map(([e, ns]) => `<button class="tep ${ns.includes(S.me.nick) ? 'on' : ''}" data-tep="${m.id}|${e}" aria-label="${e} tepkisi, ${ns.length} kişi">${e} ${ns.length}</button>`).join('')}
+      ${S.me.misafir || mine ? '' : Object.entries(PUAN_EMOJI).map(([t, [e, ad, x]]) => `<button class="tep puan ${myR === t ? 'on' : ''}" data-puan="${m.id}|${t}" ${myR ? 'disabled' : ''} aria-label="${ad}: ${esc(m.from)} kişisine puan ver" title="${ad}">${e}</button>`).join('')}
       ${S.me.misafir ? '' : `<button class="tep" data-tepac="${m.id}" aria-label="Tepki ekle">☺+</button>${mine ? '' : `<button class="rep" data-yan="${m.id}">Yanıtla</button>`}<button class="rep" data-men="${m.id}" aria-label="Mesaj menüsü">⋯</button>`}
       ${mine && got ? `<span class="got">✦ ${got} kişi puanladı</span>` : ''}${myR ? '<span class="rated">Puanladın</span>' : ''}</div>
     ${S.tepAcik === m.id ? `<div class="tepsec">${TEPKILER.map(e => `<button data-tep="${m.id}|${e}">${e}</button>`).join('')}</div>` : ''}
@@ -44,13 +45,12 @@ function tepki(id, e, kim = S.me.nick) {
   const i = ns.indexOf(kim); if (i >= 0) ns.splice(i, 1); else ns.push(kim);
   if (kim === S.me.nick && i < 0 && m.from !== S.me.nick) gorevIsle('tepki');
 }
-// Mesaj menüsü: yanıtla, tepki, puanla (Kural 1), şikâyet, taşı
+// Mesaj menüsü: yanıtla, şikâyet, taşı (puan artık mesajın altındaki ✅ ve ❤️ ile)
 function mesajMenu(id) {
   const m = mesajBul(id); if (!m || S.me.misafir) return;
   const mine = m.from === S.me.nick, myR = S.rated[m.id + '|' + S.me.nick];
   $('sheet').innerHTML = `<h2 id="shT">${esc(m.from)} · mesaj</h2><div class="quote">“${esc(m.text || 'resim')}”</div><div class="crit">
     ${mine ? '' : `<button data-a="yan">Yanıtla</button>`}
-    ${mine || myR ? '' : `<button data-a="puan" ${S.me.first ? '' : 'disabled'}>Puanla<small>${S.me.first ? 'Kimin puanladığı gizli kalır' : 'Önce bir mesaj yaz'}</small></button>`}
     ${mine ? (openB().length ? '<button data-a="tasi">Başka balona taşı</button>' : '') : `<button data-a="sik">${(S.reported || {})[m.id] ? 'Şikâyet edildi' : 'Şikâyet et'}</button>`}</div>
     <div class="btns"><button class="btn ghost" id="shX">Kapat</button></div>`;
   $('veil').hidden = false; $('shX').onclick = closeSheet;
@@ -93,6 +93,7 @@ function birlestir(a, b) {
 // Meydan sayfası çizildikten sonra etkileşim düğmeleri bağlanır
 function baglaEtkilesim(main) {
   main.querySelectorAll('[data-tep]').forEach(b => b.onclick = () => { const [id, e] = b.dataset.tep.split('|'); tepki(id, e); S.tepAcik = null; save(); renderMain(); });
+  main.querySelectorAll('[data-puan]').forEach(b => b.onclick = () => { const [id, t] = b.dataset.puan.split('|'); emojiPuan(id, t); });
   main.querySelectorAll('[data-tepac]').forEach(b => b.onclick = () => { S.tepAcik = S.tepAcik === b.dataset.tepac ? null : b.dataset.tepac; renderMain(); });
   main.querySelectorAll('[data-yan]').forEach(b => b.onclick = () => yanitBaslat(b.dataset.yan));
   main.querySelectorAll('[data-men]').forEach(b => b.onclick = () => mesajMenu(b.dataset.men));

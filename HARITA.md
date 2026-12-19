@@ -234,3 +234,8 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 - IRC kişilerinin level'i (Ali isteği 2026-12-19): kayıtlılarla aynı kural. İlk mesajda Level 1, sonra Mithland'dakilerin puanıyla (Kural 1). Mesajları D1 `mesaj`'a `irc:<nick>` kimliğiyle yazılır, XP D1 `irc_xp`'de (şema 11), `puan.js` `ircMi()` dalı; odada kopyası `irc_xp`, `bildir()` günceller. Gelişim puanı almazlar.
 - IRC mesajlarında konu (gruplama) ve balon: istemcinin `konuOku()` kuralını sunucu `ircKonu()` ile uygular; konu listesi her yayında `arac/denetim-uret.mjs` ile `sunucu/uretilen/konular.js`'e kopyalanır. Konusu açık balonsa mesaj oraya gider, değilse Genel'de `balonKontrol()` çalışır. Kişi listesinde IRC kişilerinin ünvanı boş (Ali kararı).
 - Avatar (Ali isteği): `ircKisi()` nick'ten ırk ve avatar seçer (insan/elf/kadim × 5), hep aynı sonuç.
+
+## Emojiyle puan (Ali isteği, 2026-12-19)
+- "Puanla" penceresi yerine her mesajın altında ✅ (Onayla, 10 XP) ve ❤️ (Kalp, 25 XP); ikisi de verenin level ağırlığıyla çarpılır (TAHMİN). Bir mesaja bir kez, ikisinden biri. Önce mesaj yazmak gerekmez; misafir veremez, kendi mesajına verilmez.
+- İstemci: `PUAN_EMOJI` (ayarlar.js), `emojiPuan()` (puanla.js), düğmeler `mesajHTML()` (meydan-etkilesim.js). Sunucu: `PUAN_EMOJI` (kurallar.js), `puanVer()` `{mesaj, emoji}` alır. IRC mesajlarında da çalışır.
+- ❤️ serbest tepki listesinden çıktı (yerine 🔥). sw.js SURUM mithland-v25.

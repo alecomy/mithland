@@ -62,7 +62,7 @@
 .alinti{font-size:13px;color:var(--mut);border-inline-start:3px solid var(--vio);padding:2px 8px;margin:4px 0;background:#0B0F1E80;border-radius:4px;overflow-wrap:anywhere}
 .alinti b{color:var(--vio2);margin-inline-end:4px}
 .bahis{color:var(--vio2);font-weight:600}.bahis.ben{color:var(--gold)}
-.tep{font-size:13px;border:1px solid #3A3F74;border-radius:999px;padding:2px 9px;min-height:28px;color:var(--ink)}.tep.on{border-color:var(--gold);background:#2a2412}
+.tep{font-size:13px;border:1px solid #3A3F74;border-radius:999px;padding:2px 9px;min-height:28px;color:var(--ink)}.tep.on{border-color:var(--gold);background:#2a2412}.tep.puan{min-width:44px;font-size:15px}.tep.puan:disabled:not(.on){opacity:.35}
 .tepsec{display:flex;gap:6px;margin-top:6px}.tepsec button{font-size:20px;min-width:40px;min-height:40px;border-radius:12px;background:var(--pan)}
 .msg.mine .body{border-color:var(--ton,#3A3F74)}
 .yaziyor{font-size:12px;color:var(--vio2);margin:0 6px 4px;font-style:italic}

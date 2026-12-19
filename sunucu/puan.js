@@ -2,13 +2,15 @@
 // Kurallar istemcideki js/cekirdek/puan.js ile aynı: günlük sınır, aynı kişi sınırı, karşılıklı puanlaşmada ağırlık yarıya.
 // Sunucu karar verdiği için istemci XP'yi kendisi artıramaz. Puanlanan mesaj sunucudaki "mesaj" tablosunda olmalı
 // (canlı meydan 2. aşamada mesajları buraya yazacak).
-import {CRIT, DAILY, PAIR, MUTUAL, PER, GP_PER_LEVEL, weight, levelOf, gun} from './kurallar.js';
+import {CRIT, DAILY, PAIR, MUTUAL, PER, PUAN_EMOJI, GP_PER_LEVEL, weight, levelOf, gun} from './kurallar.js';
 
 const ircMi = id => String(id).startsWith('irc:');
 
 export async function puanVer(db, veren, g) {
-  const olcut = [...new Set(Array.isArray(g && g.olcutler) ? g.olcutler : [])].filter(k => CRIT.includes(k));
-  if (!olcut.length) return {durum: 400, hata: 'En az bir ölçüt seç.'};
+  // Emojiyle puan (Ali isteği 2026-12-19): {mesaj, emoji: 'onay' | 'kalp'}. Eski ölçüt yolu da çalışır.
+  const emoji = g && Object.hasOwn(PUAN_EMOJI, g.emoji) ? g.emoji : null;
+  const olcut = emoji ? [emoji] : [...new Set(Array.isArray(g && g.olcutler) ? g.olcutler : [])].filter(k => CRIT.includes(k));
+  if (!olcut.length) return {durum: 400, hata: 'Bir emoji seç.'};
   const m = await db.prepare('SELECT id, hesap_id, yer FROM mesaj WHERE id = ?').bind(String(g.mesaj || '')).first();
   if (!m) return {durum: 404, hata: 'Mesaj bulunamadı.'};
   const alan = m.hesap_id;
@@ -28,7 +30,7 @@ export async function puanVer(db, veren, g) {
   const notlar = [];
   if (karsi.results[0].n >= MUTUAL) { w /= 2; notlar.push('karşılıklı puanlaşma: ağırlık yarıya indi'); }
   // Aynı klan kuralı (CLAN_SAME_W) klanlar sunucuya taşınınca eklenecek (3. aşama)
-  const xp = Math.round(olcut.length * PER * w);
+  const xp = Math.round((emoji ? PUAN_EMOJI[emoji] : olcut.length * PER) * w);
   try {
     const [, guncel] = await db.batch([
       db.prepare('INSERT INTO puan (veren, alan, mesaj, olcut, agirlik, xp, gun, zaman) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
