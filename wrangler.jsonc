@@ -18,6 +18,9 @@
     { "binding": "DB", "database_name": "mithland", "database_id": "46d148ba-12f2-4e33-8f4e-ecbe80c193bc" }
   ],
 
+  // Panelden eklenen değişkenler (örneğin IRC köprüsünün anahtarı IRC_ANAHTAR) her yayında silinmesin (Ali isteği 2026-12-19).
+  "keep_vars": true,
+
   // Google ile giriş: Google Cloud'dan alınan Web istemci kimliği (Client ID). Gizli değildir.
   "vars": {
     "GOOGLE_CLIENT_ID": "883721014701-gqdrqmb2728q3s1u3su1ke1iv7ibe6en.apps.googleusercontent.com",
