@@ -34,6 +34,7 @@ export class Meydan extends DurableObject {
     const u = new URL(istek.url);
     const is = istek.headers.get('x-is');
     if (is === 'bildir') return this.bildir(await istek.json());
+    if (is === 'irc') return this.irc(await istek.json());
     if (istek.headers.get('upgrade') !== 'websocket') return Response.json({ok: true, mesaj: this.sql.exec('SELECT COUNT(*) AS n FROM mesaj').one().n, bagli: this.ctx.getWebSockets().length});
     const kim = JSON.parse(decodeURIComponent(istek.headers.get('x-kim') || '%7B%7D'));
     const gx = u.searchParams.get('gx') || 'ana';
@@ -167,6 +168,25 @@ export class Meydan extends DurableObject {
     }
     this.kisilerYay();
     return new Response('ok');
+  }
+
+  // IRC köprüsünden gelen mesajlar (Zurna #sohbet): Genel akışa yazılır, herkese yayılır.
+  // Nick'in sonuna ·zurna eklenir ki meydandakiler bunun IRC'den geldiğini görsün. Denetimden geçmeyen mesaj atılır (Kural 5).
+  irc(v) {
+    let eklenen = 0;
+    for (const x of (v.mesajlar || [])) {
+      const ad = String(x.nick || '').replace(/[^\w\-\[\]\\^{}|`]/g, '').slice(0, 14);
+      const metin = String(x.text || '').replace(/[\x00-\x1f]/g, '').trim().slice(0, 500);
+      if (!ad || !metin || denetle(metin)) continue;
+      let h = 0; for (const c of ad) h = (h * 31 + c.charCodeAt(0)) | 0;
+      const m = {id: 'i' + id(), hesap: null, nick: ad + '·zurna', irk: 'insan', av: Math.abs(h) % 5, xp: 0, metin, t: Date.now(), k: null, balon: 'genel', yanit: null};
+      this.sql.exec(`INSERT INTO mesaj (id, hesap, nick, irk, av, xp, metin, t, k, balon, yanit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        m.id, m.hesap, m.nick, m.irk, m.av, m.xp, m.metin, m.t, m.k, m.balon, m.yanit);
+      this.yay({tip: 'mesaj', m: disari(m)});
+      eklenen++;
+    }
+    if (eklenen) this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);
+    return Response.json({ok: true, eklenen});
   }
 
   async webSocketClose(ws) {

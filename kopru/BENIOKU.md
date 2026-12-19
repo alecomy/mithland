@@ -1,0 +1,22 @@
+# Mithland IRC köprüsü (Zurna #sohbet → Mithland)
+
+`server.js` bilgisayarda (ya da sunucuda) çalışır. Zurna'daki `#sohbet` kanalına `midlandayna` adıyla girer ve kanalda yazılanları:
+
+1. kendi sayfasında gösterir: http://localhost:8080
+2. `anahtar.txt` varsa mithland.com'un ana galaksisindeki **Genel** akışa yollar. Orada nick'in sonunda `·zurna` görünür.
+
+Yalnızca okur: Mithland'dan IRC'ye mesaj gitmez. Link, küfür gibi Mithland denetimine takılan IRC mesajları meydana yazılmaz.
+
+## Bir kez yapılacaklar
+1. Node 18 ya da üstü kurulu olsun (`node -v`). Ek paket gerekmez.
+2. Bir anahtar uydur (uzun, rastgele bir yazı). Cloudflare'de Worker'a gizli değişken olarak ekle:
+   `npx wrangler secret put IRC_ANAHTAR` (ya da panelde Worker `ali` → Settings → Variables and Secrets → Add → Secret, adı `IRC_ANAHTAR`).
+3. Aynı yazıyı bu klasörde `anahtar.txt` dosyasına koy. Bu dosya GitHub'a gönderilmez (.gitignore).
+
+## Çalıştırma
+```
+sh baslat-zurna.sh
+```
+Ekranda "#sohbet kanalındasın" yazınca mesajlar akmaya başlar. Durdurmak için Ctrl+C.
+
+Başka kanal: `IRC_CHANNEL="#kanal" sh baslat-zurna.sh`. Başka galaksi: `MITHLAND_GX=gece sh baslat-zurna.sh`.

@@ -227,3 +227,7 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 - Kademe açıkken kişi meydandan son sekmesini kapatınca karakteri o kademenin süresi kadar (`uzakta`, dakika) listede "Uzakta" görünür. Ona "@nick", "nick," ya da Yanıtla ile yazılan mesajlar (en fazla `bekleyen` tane) odada saklanır; o galaksiye dönünce "Sen yokken sana yazılanlar" olarak gelir (Gelişim sayfasının üstünde).
 - 3. kademeden itibaren uzakta notu yazılabilir (`not`). Not denetimden geçer.
 - Sınır: uzakta kaydı ve bekleyen mesajlar galaksi odası başınadır; başka galaksiye dönen kişi o odadakileri oraya döndüğünde alır.
+
+## IRC köprüsü (Ali isteği, 2026-12-19)
+- `kopru/server.js`: Zurna #sohbet kanalını okur, http://localhost:8080'de gösterir, `anahtar.txt` varsa `/api/irc`'ye yollar. Kullanımı `kopru/BENIOKU.md`.
+- Sunucu: `sunucu/index.js` `ircAl()` (anahtar: gizli değişken `IRC_ANAHTAR`, yoksa uç kapalı) → `sunucu/meydan.js` `irc()`: Genel akışa `nick·zurna` adıyla yazar, `denetle()` kapısından geçmeyen mesajı atar. Puanlanamaz, XP vermez.
