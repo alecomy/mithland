@@ -257,7 +257,9 @@ export class Meydan extends DurableObject {
 }
 
 // IRC nick'i: izin verilen harfler, en çok 14 karakter. Görünüm: nick'ten hesaplanan ırk ve avatar (insan, elf, kadim × 5)
-const ircAd = n => String(n || '').replace(/[^\w\-\[\]\\^{}|`]/g, '').slice(0, 14);
+const ircAd = n => { const a = String(n || '').replace(/[^\w\-\[\]\\^{}|`]/g, '').slice(0, 14); return IRC_SERVIS.test(a) ? '' : a; };
+// IRC servisleri ve bot adları sitede görünmez (Ali isteği 2026-12-19). Asıl ayıklama köprüde (kopru/server.js botMu); bu bir güvenlik ağı.
+const IRC_SERVIS = /^(nick|chan|memo|oper|bot|host|help|stat|info|seen|hash|q)serv$|^(global|services?|q|x|l)$|bot$|bot[_\-\d]*$|serv$/i;
 const IRKLAR = ['insan', 'elf', 'kadim'];
 const normalYaz = s => ' ' + String(s || '').toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşüâîû]+/g, ' ') + ' ';   // istemcideki konu-oku.js normal() ile aynı
 function ircKisi(ad, xp = 0) {

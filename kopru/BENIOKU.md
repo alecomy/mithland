@@ -26,3 +26,12 @@ sh baslat-zurna.sh
 Ekranda "#sohbet kanalındasın" yazınca mesajlar akmaya başlar. Durdurmak için Ctrl+C.
 
 Başka kanal: `IRC_CHANNEL="#kanal" sh baslat-zurna.sh`. Başka galaksi: `MITHLAND_GX=gece sh baslat-zurna.sh`.
+
+## Botlar
+Köprü kanaldaki botları ayıklar; sitede yalnızca gerçek kişiler ve onların mesajları görünür. Bot sayılanlar:
+- sunucunun bot işareti olanlar (WHO yanıtında B bayrağı),
+- servisler ve adı bot ya da serv ile bitenler (ChanServ, KelimeBot gibi),
+- gerçek adında "bot" geçenler,
+- `IRC_BOTLAR` ile elle yazılanlar: `IRC_BOTLAR="Radyo,DJ_Kaya" sh baslat-zurna.sh`
+
+Kanal duyuruları (NOTICE) da siteye gitmez. Yerel sayfada (http://localhost:8080) herkes görünmeye devam eder.

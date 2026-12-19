@@ -42,11 +42,20 @@ function push(evt) {
   mithland(evt);
 }
 
+// ---- Bot ayıklama (Ali isteği 2026-12-19): Mithland'a yalnızca gerçek kişiler gider ----
+// Bot sayılan: 1) sunucunun bot işareti (WHO yanıtında B bayrağı, +B kullanıcı modu),
+// 2) servisler ve adı bot/serv ile biten nick'ler (NickServ, ChanServ, RadyoBot...), 3) gerçek adında "bot" geçenler,
+// 4) IRC_BOTLAR ortam değişkeninde virgülle yazılanlar (ör. IRC_BOTLAR="Radyo,Bilmece,DJ_Kaya").
+const BOT_ELLE = new Set((process.env.IRC_BOTLAR || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+const BOT_AD = /^(nick|chan|memo|oper|bot|host|help|stat|info|seen|hash|q)serv$|^(global|services?|q|x|l)$|bot$|bot[_\-\d]*$|serv$/i;
+const botlar = new Set();   // WHO ile bot olduğu anlaşılan nick'ler (küçük harf)
+const botMu = n => { const k = String(n || '').toLowerCase(); return botlar.has(k) || BOT_ELLE.has(k) || BOT_AD.test(n || ''); };
+
 // ---- Mithland'a gönderim: 2 sn'de bir toplu ----
 let mKuyruk = [], mKisiDegisti = true;
 function mithland(evt) {
   if (!cfg.mithAnahtar) return;
-  if (evt.type === 'msg') mKuyruk.push({nick: evt.nick, text: evt.action ? `* ${evt.text}` : evt.text, t: evt.time});
+  if (evt.type === 'msg' && !evt.notice && !botMu(evt.nick)) mKuyruk.push({nick: evt.nick, text: evt.action ? `* ${evt.text}` : evt.text, t: evt.time});
   if (evt.type === 'users' || evt.type === 'status') mKisiDegisti = true;
 }
 async function mithlandGonder() {
@@ -54,7 +63,7 @@ async function mithlandGonder() {
   const mesajlar = mKuyruk.splice(0, 50), kisiDegisti = mKisiDegisti;
   mKisiDegisti = false;
   const govde = {gx: cfg.mithGx, mesajlar};
-  if (kisiDegisti) govde.kisiler = userList().map(u => u.nick).slice(0, 300);
+  if (kisiDegisti) govde.kisiler = userList().filter(u => !u.bot).map(u => u.nick).slice(0, 100);   // en çok 100 kişi
   try {
     const r = await fetch(`${cfg.mithAdres}/api/irc`, {method: 'POST', headers: {'content-type': 'application/json', authorization: `Bearer ${cfg.mithAnahtar}`}, body: JSON.stringify(govde)});
     if (r.status === 401) return console.log('[mithland] anahtar kabul edilmedi: IRC_ANAHTAR ile anahtar.txt aynı mı?');
@@ -66,13 +75,16 @@ async function mithlandGonder() {
 }
 if (cfg.mithAnahtar) { setInterval(mithlandGonder, 2000); setInterval(() => { mKisiDegisti = true; }, 5 * 60e3); }
 function userList() {
-  return [...users.values()].sort((a, b) => rank(a.prefix) - rank(b.prefix) || a.nick.localeCompare(b.nick, 'tr'));
+  return [...users.values()].map(u => ({...u, bot: botMu(u.nick)})).sort((a, b) => rank(a.prefix) - rank(b.prefix) || a.nick.localeCompare(b.nick, 'tr'));
 }
 function rank(p) { return { '~': 0, '&': 1, '@': 2, '%': 3, '+': 4 }[p] ?? 5; }
 function sendUsers() { push({ type: 'users', users: userList() }); }
 
 // ---- IRC ----
-let sock, buf = '', currentNick = cfg.nick, reconnectDelay = 5000;
+let sock, buf = '', currentNick = cfg.nick, reconnectDelay = 5000, whoBekliyor = false;
+
+const UTF8 = new TextDecoder('utf-8', {fatal: true}), TR1254 = new TextDecoder('windows-1254');
+function satirCoz(b) { try { return UTF8.decode(b); } catch (e) { return TR1254.decode(b); } }
 
 function raw(line) { if (sock && !sock.destroyed) sock.write(line + '\r\n'); }
 
@@ -80,19 +92,18 @@ function connect() {
   console.log(`[irc] ${cfg.ircHost}:${cfg.ircPort} (tls=${cfg.ircTls}) bağlanılıyor...`);
   const opts = { host: cfg.ircHost, port: cfg.ircPort };
   sock = cfg.ircTls ? tls.connect({ ...opts, servername: cfg.ircHost }) : net.connect(opts);
-  sock.setEncoding('utf8');
   sock.on(cfg.ircTls ? 'secureConnect' : 'connect', () => {
-    reconnectDelay = 5000;
     if (cfg.password) raw(`PASS ${cfg.password}`);
     raw(`NICK ${currentNick}`);
     raw(`USER ${currentNick} 0 * :IRC Web Ayna`);
   });
-  sock.on('data', d => {
-    buf += d;
+  buf = Buffer.alloc(0);
+  sock.on('data', d => {   // satırlar bayt olarak bölünür: UTF-8 değilse Windows-1254 (Türkçe) ile çözülür
+    buf = Buffer.concat([buf, d]);
     let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i).replace(/\r$/, '');
-      buf = buf.slice(i + 1);
+    while ((i = buf.indexOf(10)) >= 0) {
+      const line = satirCoz(buf.subarray(0, i)).replace(/\r$/, '');
+      buf = buf.subarray(i + 1);
       if (line) handle(line);
     }
   });
@@ -136,6 +147,9 @@ function handle(line) {
       push({ type: 'status', online: true, channel: cfg.channel, server: cfg.ircHost });
       console.log(`[irc] bağlandı, nick=${currentNick}, ${cfg.channel} kanalına giriliyor`);
       break;
+    case 'ERROR': console.log('[irc] ERROR:', p.join(' ')); break;
+    case '403': case '405': case '465': case '471': case '473': case '474': case '475': case '477':
+      console.log(`[irc] ${m.cmd}:`, p.slice(1).join(' ')); break;   // kanal yok / çok kanal / yasaklı / dolu / davetli / ban / şifreli / kayıtlı nick gerekli
     case '433': currentNick = currentNick + '_'; raw(`NICK ${currentNick}`); break; // nick kullanımda
     case '353': // NAMES
       if (isChan(p[2])) for (const n of p[3].split(' ').filter(Boolean)) {
@@ -144,11 +158,20 @@ function handle(line) {
         if (nick.toLowerCase() !== currentNick.toLowerCase()) users.set(nick.toLowerCase(), { nick, prefix: pre });
       }
       break;
-    case '366': if (isChan(p[0]) || isChan(p[1])) sendUsers(); break;
+    // 366: kanala girildi; yeniden bağlanma bekleme süresi ancak burada sıfırlanır
+    case '366': if (isChan(p[0]) || isChan(p[1])) { reconnectDelay = 5000; sendUsers(); if (!whoBekliyor) { whoBekliyor = true; raw(`WHO ${cfg.channel}`); } } break;
+    case '352': {   // WHO yanıtı: [ben, kanal, kullanıcı, adres, sunucu, nick, bayraklar, "uzaklık gerçek ad"]
+      const nick = p[5], bayrak = p[6] || '', gercek = String(p[7] || '').replace(/^\d+\s*/, '');
+      if (!nick) break;
+      if (/B/.test(bayrak) || /\bbot\b/i.test(gercek)) botlar.add(nick.toLowerCase()); else botlar.delete(nick.toLowerCase());
+      break;
+    }
+    case '315': whoBekliyor = false; sendUsers(); console.log(`[irc] kanalda ${users.size} kişi, ${userList().filter(u => u.bot).length} bot ayıklandı`); break;
     case 'JOIN':
       if (!isChan(p[0])) break;
       if (m.nick.toLowerCase() === currentNick.toLowerCase()) { users.clear(); break; }
       users.set(m.nick.toLowerCase(), { nick: m.nick, prefix: '' });
+      raw(`WHO ${m.nick}`);   // yeni geleni de bot mu diye sor
       push({ type: 'event', text: `${m.nick} odaya katıldı` }); sendUsers();
       break;
     case 'PART': case 'KICK': {
@@ -165,6 +188,7 @@ function handle(line) {
     case 'NICK': {
       const u = users.get(m.nick.toLowerCase());
       if (m.nick.toLowerCase() === currentNick.toLowerCase()) currentNick = p[0];
+      if (botlar.delete(m.nick.toLowerCase())) botlar.add(p[0].toLowerCase());
       if (u) { users.delete(m.nick.toLowerCase()); u.nick = p[0]; users.set(p[0].toLowerCase(), u); push({ type: 'event', text: `${m.nick} artık ${p[0]}` }); sendUsers(); }
       break;
     }
@@ -176,7 +200,7 @@ function handle(line) {
       let text = p[1] || '', action = false;
       if (text.startsWith('\x01ACTION ')) { action = true; text = text.slice(8).replace(/\x01$/, ''); }
       else if (text.startsWith('\x01')) break; // diğer CTCP'ler
-      push({ type: 'msg', nick: m.nick, text: stripColors(text), action });
+      push({ type: 'msg', nick: m.nick, text: stripColors(text), action, notice: m.cmd === 'NOTICE', bot: botMu(m.nick) });
       break;
     }
   }
