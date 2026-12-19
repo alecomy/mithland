@@ -13,6 +13,12 @@ const GX = [   // [id, ad, açıklama, gereken level, renk, tür]
   ['nobet','Nöbetteyim','Gece nöbeti tutanlar',0,'#14303A','durum']
 ];
 const gxOf = id => GX.find(g => g[0] === id) || GX[0];
+// Her galaksinin kendine ait parlak vurgu rengi ve simgesi: başlık şeridi, arka plan tonu, Genel sekmesi ve varış ekranı bununla boyanır.
+// Ali kararı (2026-12-19): her galaksinin rengi diğerlerinde olmayan, birbirinden farklı bir renk.
+const GX_RENK = {ana:'#8B7CF6', muzik:'#3FA9F5', yemek:'#FF8A3D', sinema:'#E05BD0', futbol:'#3DDC84', kadim:'#E8C547',
+  derbi:'#FF4D5E', yolda:'#2EC4B6', gece:'#C9D4EE', kahve:'#C8925A', nobet:'#B5E655'};
+const GX_SIMGE = {ana:'✦', muzik:'♪', yemek:'◉', sinema:'▶', futbol:'⚽', kadim:'❖', derbi:'⚑', yolda:'➜', gece:'☾', kahve:'☕', nobet:'✚'};
+const gxRenk = id => GX_RENK[id] || GX_RENK.ana;
 const GX_TOPICS = [
   {id:'m1', gx:'muzik', title:'Bu akşamın şarkısı', who:['Orun','Selin','Nova'], lines:['Bu akşam eski plaklara döndüm.','{x}, önerdiğin albümü baştan sona dinledim.','Yağmurda piyano dinlemek gibisi yok.','Herkes bir şarkı yazsın, liste yapalım.']},
   {id:'m2', gx:'muzik', title:'Konser anıları', who:['Kaan','Mira'], lines:['İlk konserini hatırlıyor musun?','{x}, açık hava konseri mi kapalı salon mu?','Ön sırada durmak bambaşka.','Bu yaz festivale gidecek olan?']},
@@ -71,8 +77,24 @@ function gxLocked(id) {
   return '';
 }
 function setSky(id) {
-  arkaplanAyarla(id);   // gorsel.js: ana galakside dikey/yatay görsel
-  const w = document.querySelector('.where b'); if (w) w.textContent = gxOf(id)[1];
+  const g = gxOf(id);
+  arkaplanAyarla(g[0]);   // gorsel.js: dikey ekranda -dikey görsel (varsa), yoksa yatay
+  // Galaksi teması: body'ye renk değişkenleri, başlığa simge rozeti
+  const b = document.body; b.dataset.gx = g[0];
+  b.style.setProperty('--gx', gxRenk(g[0])); b.style.setProperty('--gxkoyu', g[4]);
+  const w = document.querySelector('.where b'); if (!w) return;
+  w.textContent = g[1];
+  let r = document.querySelector('header .gxrozet');
+  if (!r) { r = document.createElement('span'); r.className = 'gxrozet'; r.setAttribute('aria-hidden', 'true'); w.parentNode.before(r); }
+  r.innerHTML = `<img src="gorseller/amblem-galaksi-${g[0]}.png" alt="" width="40" height="40" onerror="this.remove()"><i>${GX_SIMGE[g[0]] || '✦'}</i>`;
+}
+// Galaksiye geçince birkaç saniye görünen büyük varış ekranı: nerede olduğun bir bakışta belli olsun
+function varisGoster(id) {
+  const g = gxOf(id); document.querySelector('.varis')?.remove();
+  const d = document.createElement('div'); d.className = 'varis'; d.setAttribute('role', 'status');
+  d.style.setProperty('--gx', gxRenk(g[0]));
+  d.innerHTML = `<div class="vk"><span class="vs">${GX_SIMGE[g[0]] || '✦'}</span><small>Şu an buradasın</small><b>${esc(g[1])}</b><span class="vd">${esc(g[2])}</span></div>`;
+  d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 2200);
 }
 function travel(id) {
   const why = gxLocked(id); if (why) { toast(esc(why), 'red'); return; }
@@ -81,6 +103,6 @@ function travel(id) {
   S.gx = id; S.sel = S.gxSel[id] || null; S.view = null;
   genelB(id);                                     // galaksinin Genel akışı ve bot sohbetleri (konu-oku.js)
   if (!S.sel || !bal(S.sel) || bal(S.sel).closed) { S.sel = genelB(id).id; S.view = 'genel'; }
-  S.tab = 'meydan'; save(); setSky(id); renderAll();
+  S.tab = 'meydan'; save(); setSky(id); renderAll(); varisGoster(id);
   toast(`${esc(gxOf(id)[1])} evrenine ışınlandın${S.gxSel[id] && !bal(S.gxSel[id])?.genel ? ', kaldığın balondan devam' : ''}.`);
 }
