@@ -4,9 +4,9 @@
 # anahtar.txt yoksa köprü yalnızca kendi sayfasında (http://localhost:8080) gösterir.
 cd "$(dirname "$0")"
 [ -f anahtar.txt ] && MITHLAND_ANAHTAR="$(tr -d ' \r\n' < anahtar.txt)"
-IRC_HOST=irc.zurna.net \
-IRC_PORT=6667 \
-IRC_TLS=false \
+IRC_HOST="${IRC_HOST:-irc.zurna.net}" \
+IRC_PORT="${IRC_PORT:-6667}" \
+IRC_TLS="${IRC_TLS:-false}" \
 IRC_CHANNEL="${IRC_CHANNEL:-#sohbet}" \
 IRC_NICK="${IRC_NICK:-midlandayna}" \
 WEB_PORT="${WEB_PORT:-8080}" \

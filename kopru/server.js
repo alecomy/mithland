@@ -63,7 +63,7 @@ async function mithlandGonder() {
   const mesajlar = mKuyruk.splice(0, 50), kisiDegisti = mKisiDegisti;
   mKisiDegisti = false;
   const govde = {gx: cfg.mithGx, mesajlar};
-  if (kisiDegisti) govde.kisiler = userList().filter(u => !u.bot).map(u => u.nick).slice(0, 300);
+  if (kisiDegisti) govde.kisiler = userList().filter(u => !u.bot).map(u => u.nick).slice(0, 100);   // en çok 100 kişi
   try {
     const r = await fetch(`${cfg.mithAdres}/api/irc`, {method: 'POST', headers: {'content-type': 'application/json', authorization: `Bearer ${cfg.mithAnahtar}`}, body: JSON.stringify(govde)});
     if (r.status === 401) return console.log('[mithland] anahtar kabul edilmedi: IRC_ANAHTAR ile anahtar.txt aynı mı?');
@@ -83,25 +83,27 @@ function sendUsers() { push({ type: 'users', users: userList() }); }
 // ---- IRC ----
 let sock, buf = '', currentNick = cfg.nick, reconnectDelay = 5000, whoBekliyor = false;
 
+const UTF8 = new TextDecoder('utf-8', {fatal: true}), TR1254 = new TextDecoder('windows-1254');
+function satirCoz(b) { try { return UTF8.decode(b); } catch (e) { return TR1254.decode(b); } }
+
 function raw(line) { if (sock && !sock.destroyed) sock.write(line + '\r\n'); }
 
 function connect() {
   console.log(`[irc] ${cfg.ircHost}:${cfg.ircPort} (tls=${cfg.ircTls}) bağlanılıyor...`);
   const opts = { host: cfg.ircHost, port: cfg.ircPort };
   sock = cfg.ircTls ? tls.connect({ ...opts, servername: cfg.ircHost }) : net.connect(opts);
-  sock.setEncoding('utf8');
   sock.on(cfg.ircTls ? 'secureConnect' : 'connect', () => {
-    reconnectDelay = 5000;
     if (cfg.password) raw(`PASS ${cfg.password}`);
     raw(`NICK ${currentNick}`);
     raw(`USER ${currentNick} 0 * :IRC Web Ayna`);
   });
-  sock.on('data', d => {
-    buf += d;
+  buf = Buffer.alloc(0);
+  sock.on('data', d => {   // satırlar bayt olarak bölünür: UTF-8 değilse Windows-1254 (Türkçe) ile çözülür
+    buf = Buffer.concat([buf, d]);
     let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i).replace(/\r$/, '');
-      buf = buf.slice(i + 1);
+    while ((i = buf.indexOf(10)) >= 0) {
+      const line = satirCoz(buf.subarray(0, i)).replace(/\r$/, '');
+      buf = buf.subarray(i + 1);
       if (line) handle(line);
     }
   });
@@ -145,6 +147,9 @@ function handle(line) {
       push({ type: 'status', online: true, channel: cfg.channel, server: cfg.ircHost });
       console.log(`[irc] bağlandı, nick=${currentNick}, ${cfg.channel} kanalına giriliyor`);
       break;
+    case 'ERROR': console.log('[irc] ERROR:', p.join(' ')); break;
+    case '403': case '405': case '465': case '471': case '473': case '474': case '475': case '477':
+      console.log(`[irc] ${m.cmd}:`, p.slice(1).join(' ')); break;   // kanal yok / çok kanal / yasaklı / dolu / davetli / ban / şifreli / kayıtlı nick gerekli
     case '433': currentNick = currentNick + '_'; raw(`NICK ${currentNick}`); break; // nick kullanımda
     case '353': // NAMES
       if (isChan(p[2])) for (const n of p[3].split(' ').filter(Boolean)) {
@@ -153,7 +158,8 @@ function handle(line) {
         if (nick.toLowerCase() !== currentNick.toLowerCase()) users.set(nick.toLowerCase(), { nick, prefix: pre });
       }
       break;
-    case '366': if (isChan(p[0]) || isChan(p[1])) { sendUsers(); if (!whoBekliyor) { whoBekliyor = true; raw(`WHO ${cfg.channel}`); } } break;
+    // 366: kanala girildi; yeniden bağlanma bekleme süresi ancak burada sıfırlanır
+    case '366': if (isChan(p[0]) || isChan(p[1])) { reconnectDelay = 5000; sendUsers(); if (!whoBekliyor) { whoBekliyor = true; raw(`WHO ${cfg.channel}`); } } break;
     case '352': {   // WHO yanıtı: [ben, kanal, kullanıcı, adres, sunucu, nick, bayraklar, "uzaklık gerçek ad"]
       const nick = p[5], bayrak = p[6] || '', gercek = String(p[7] || '').replace(/^\d+\s*/, '');
       if (!nick) break;
