@@ -6,6 +6,7 @@ import {DurableObject} from 'cloudflare:workers';
 import {denetle} from './denetim.js';
 import {xpFor, GP_PER_LEVEL} from './kurallar.js';
 import {yazmaEngeli} from './ceza.js';
+import {KONULAR} from './uretilen/konular.js';
 import {sayacArt, gunSay} from './ilerleme.js';
 // Kalıcı varlık (ilerleme modülü, Ali isteği 2026-12-18): yeteneği olan kişi çıkınca kademesine göre bir süre "uzakta" görünür.
 // Ona seslenen ya da yanıt veren mesajlar "bekleyen" tablosunda saklanır, döndüğünde tek seferde iletilir.
@@ -28,13 +29,14 @@ export class Meydan extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS uzakta (hesap TEXT PRIMARY KEY, nick TEXT, irk TEXT, av INTEGER, xp INTEGER, unvan TEXT, notu TEXT, bitis INTEGER, sinir INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS bekleyen (id TEXT PRIMARY KEY, hesap TEXT, veri TEXT, t INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS irc_kisi (nick TEXT PRIMARY KEY, t INTEGER)`);   // IRC köprüsü: kanalda olanlar
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS irc_xp (nick_k TEXT PRIMARY KEY, xp INTEGER)`);   // IRC kişilerinin XP'si (asıl kaydı D1 irc_xp)
   }
 
   // Yeni bağlantı (Worker oturumu doğruladı, kim olduğunu x-kim başlığında yolladı)
   async fetch(istek) {
     const u = new URL(istek.url);
     const is = istek.headers.get('x-is');
-    if (is === 'bildir') return this.bildir(await istek.json());
+    if (is === 'bildir') return this.bildir(await istek.json());   // IRC kişisi puan aldıysa da buraya gelir (hesap 'irc:...')
     if (is === 'irc') return this.irc(await istek.json());
     if (istek.headers.get('upgrade') !== 'websocket') return Response.json({ok: true, mesaj: this.sql.exec('SELECT COUNT(*) AS n FROM mesaj').one().n, bagli: this.ctx.getWebSockets().length});
     const kim = JSON.parse(decodeURIComponent(istek.headers.get('x-kim') || '%7B%7D'));
@@ -78,7 +80,7 @@ export class Meydan extends DurableObject {
   kisiler(haric) {
     const gor = new Map();
     for (const ws of this.ctx.getWebSockets()) { if (ws === haric) continue; const a = ws.deserializeAttachment(); if (a && !a.misafir) gor.set(a.hesap, {nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, unvan: a.unvan || ''}); }
-    for (const p of this.ircKisileri()) gor.set('irc:' + p.nick, {nick: p.nick, irk: p.irk, av: p.av, xp: p.xp, unvan: 'Zurna'});
+    for (const p of this.ircKisileri()) gor.set('irc:' + p.nick, {nick: p.nick, irk: p.irk, av: p.av, xp: p.xp, unvan: ''});
     for (const u of this.uzaktakiler()) if (!gor.has(u.hesap)) gor.set(u.hesap, {nick: u.nick, irk: u.irk, av: u.av, xp: u.xp, unvan: u.unvan || '', uzakta: true, bitis: u.bitis, notu: u.notu || ''});
     return [...gor.values()];
   }
@@ -164,6 +166,7 @@ export class Meydan extends DurableObject {
   }
   // Worker'dan: biri puan aldı → kişiye yeni XP'sini bildir, listede level güncellensin
   bildir(v) {
+    if (String(v.hesap).startsWith('irc:')) this.sql.exec(`INSERT OR REPLACE INTO irc_xp (nick_k, xp) VALUES (?, ?)`, v.hesap.slice(4), v.toplam);
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
       if (a && a.hesap === v.hesap) { a.xp = v.toplam; ws.serializeAttachment(a); try { ws.send(JSON.stringify({tip: 'puan', xp: v.toplam, kazanc: v.xp})); } catch (e) {} }
@@ -174,29 +177,67 @@ export class Meydan extends DurableObject {
 
   // IRC köprüsünden gelenler (Zurna #sohbet, kopru/server.js): mesajlar Genel akışa yazılır, kanaldaki kişiler listede görünür.
   // Nick olduğu gibi görünür (Ali kararı 2026-12-19: ·zurna eki kaldırıldı). Her nick, Mithland'ın kendi ırk ve avatarlarından birini seçmiş gibi görünür
-  // (rastgele ama hep aynı: nick'ten hesaplanır). Denetimden geçmeyen mesaj atılır (Kural 5). Puanlanamaz, XP almaz.
+  // (rastgele ama hep aynı: nick'ten hesaplanır). Denetimden geçmeyen mesaj atılır (Kural 5).
+  // Level (Ali isteği 2026-12-19): kayıtlı kullanıcılarla aynı kural. İlk mesajda Level 1 (Kural 7), sonra yalnızca Mithland'daki
+  // kişilerin verdiği puanla (Kural 1). Bunun için mesajlar D1'e de yazılır; XP D1 irc_xp'de, burada kopyası durur.
   irc(v) {
-    if (Array.isArray(v.kisiler)) {   // köprü 5 dakikada bir tazeler; 15 dakika haber gelmezse liste boş sayılır
-      this.sql.exec(`DELETE FROM irc_kisi`);
-      for (const n of v.kisiler.slice(0, 300)) { const ad = ircAd(n); if (ad) this.sql.exec(`INSERT OR IGNORE INTO irc_kisi (nick, t) VALUES (?, ?)`, ad, Date.now()); }
-      this.kisilerYay();
-    }
     let eklenen = 0;
     for (const x of (v.mesajlar || [])) {
       const ad = ircAd(x.nick);
       const metin = String(x.text || '').replace(/[\x00-\x1f]/g, '').trim().slice(0, 500);
       if (!ad || !metin || denetle(metin)) continue;
-      const m = {id: 'i' + id(), hesap: null, ...ircKisi(ad), metin, t: Date.now(), k: null, balon: 'genel', yanit: null};
+      const xp = this.ircIlkMesaj(ad), simdi = Date.now();
+      // Konu (gruplama) ve balon: gerçek kullanıcılarda istemcinin yaptığını burada sunucu yapar (konu-oku.js konuOku ile aynı kural)
+      const k = this.ircKonu(ad, metin, v.gx || 'ana');
+      const acik = k ? this.acikBalonlar().find(b => b.k === k) : null;
+      const m = {id: 'i' + id(), hesap: 'irc:' + ad.toLowerCase(), ...ircKisi(ad, xp), metin, t: simdi, k, balon: acik ? acik.id : 'genel', yanit: null};
       this.sql.exec(`INSERT INTO mesaj (id, hesap, nick, irk, av, xp, metin, t, k, balon, yanit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         m.id, m.hesap, m.nick, m.irk, m.av, m.xp, m.metin, m.t, m.k, m.balon, m.yanit);
       this.yay({tip: 'mesaj', m: disari(m)});
+      if (m.balon === 'genel' && k) this.balonKontrol(k, (KONULAR.find(x => x.id === k) || {}).title || '', simdi);
+      this.ctx.waitUntil(this.env.DB.prepare('INSERT INTO mesaj (id, hesap_id, yer, metin, zaman) VALUES (?, ?, ?, ?, ?)').bind(m.id, m.hesap, v.gx || 'ana', metin, m.t).run().catch(e => console.log('D1 irc mesaj', e.message)));
       eklenen++;
     }
     if (eklenen) this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);
+    if (Array.isArray(v.kisiler)) {   // köprü 5 dakikada bir tazeler; 15 dakika haber gelmezse liste boş sayılır
+      this.sql.exec(`DELETE FROM irc_kisi`);
+      for (const n of v.kisiler.slice(0, 300)) { const ad = ircAd(n); if (ad) this.sql.exec(`INSERT OR IGNORE INTO irc_kisi (nick, t) VALUES (?, ?)`, ad, Date.now()); }
+      this.kisilerYay();
+    }
+    else if (eklenen) this.kisilerYay();   // yeni level'lar listede görünsün
     return Response.json({ok: true, eklenen});
   }
+  // Mesajın konusu: en çok anahtar kelimesi geçen konu. Yoksa ya da berabereyse seslenilen kişinin, sonra yazanın son 15 dakikadaki konusu
+  ircKonu(ad, metin, gx) {
+    const low = normalYaz(metin);
+    let top = 0, best = [];
+    for (const t of KONULAR) {
+      if (t.gx !== gx) continue;
+      const n = t.kw.filter(w => low.includes(' ' + w)).length;
+      if (n > top) { top = n; best = [t.id]; } else if (n && n === top) best.push(t.id);
+    }
+    if (best.length === 1) return best[0];
+    const sonKonu = n => (this.sql.exec(`SELECT k FROM mesaj WHERE nick = ? AND k IS NOT NULL AND t > ? ORDER BY t DESC LIMIT 1`, n, Date.now() - 15 * 60e3).toArray()[0] || {}).k || null;
+    const adlar = this.kisiler().map(p => p.nick).filter(n => n !== ad && low.includes(normalYaz(n)));
+    for (const n of [...adlar, ad]) { const k = sonKonu(n); if (k && (!best.length || best.includes(k))) return k; }
+    return best[0] || null;
+  }
+  ircXp(ad) { const r = this.sql.exec(`SELECT xp FROM irc_xp WHERE nick_k = ?`, ad.toLowerCase()).toArray()[0]; return r ? r.xp : null; }
+  // İlk mesaj: Level 1 (Kural 7). D1'de daha önceden XP'si varsa o geçerli (oda sıfırlansa da level kaybolmaz)
+  ircIlkMesaj(ad) {
+    const nk = ad.toLowerCase(), var_ = this.ircXp(ad);
+    if (var_ !== null) return var_;
+    this.sql.exec(`INSERT OR REPLACE INTO irc_xp (nick_k, xp) VALUES (?, ?)`, nk, xpFor(1));
+    this.ctx.waitUntil((async () => {
+      const db = this.env.DB;
+      await db.prepare('INSERT INTO irc_xp (nick_k, xp) VALUES (?, ?) ON CONFLICT(nick_k) DO NOTHING').bind(nk, xpFor(1)).run();
+      const d1 = await db.prepare('SELECT xp FROM irc_xp WHERE nick_k = ?').bind(nk).first('xp');
+      if (d1 != null && d1 !== xpFor(1)) { this.sql.exec(`UPDATE irc_xp SET xp = ? WHERE nick_k = ?`, d1, nk); this.kisilerYay(); }
+    })().catch(e => console.log('D1 irc xp', e.message)));
+    return xpFor(1);
+  }
   ircKisileri() {
-    return this.sql.exec(`SELECT nick FROM irc_kisi WHERE t > ?`, Date.now() - 15 * 60e3).toArray().map(r => ircKisi(r.nick));
+    return this.sql.exec(`SELECT nick FROM irc_kisi WHERE t > ?`, Date.now() - 15 * 60e3).toArray().map(r => ircKisi(r.nick, this.ircXp(r.nick) || 0));
   }
 
   async webSocketClose(ws) {
@@ -218,10 +259,11 @@ export class Meydan extends DurableObject {
 // IRC nick'i: izin verilen harfler, en çok 14 karakter. Görünüm: nick'ten hesaplanan ırk ve avatar (insan, elf, kadim × 5)
 const ircAd = n => String(n || '').replace(/[^\w\-\[\]\\^{}|`]/g, '').slice(0, 14);
 const IRKLAR = ['insan', 'elf', 'kadim'];
-function ircKisi(ad) {
+const normalYaz = s => ' ' + String(s || '').toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşüâîû]+/g, ' ') + ' ';   // istemcideki konu-oku.js normal() ile aynı
+function ircKisi(ad, xp = 0) {
   let h = 2166136261; for (const c of ad.toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   h >>>= 0;
-  return {nick: ad, irk: IRKLAR[h % 3], av: Math.floor(h / 3) % 5, xp: 0};
+  return {nick: ad, irk: IRKLAR[h % 3], av: Math.floor(h / 3) % 5, xp};
 }
 
 // İstemciye giden mesaj: hesap kimliği gitmez

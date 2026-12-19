@@ -230,5 +230,7 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 
 ## IRC köprüsü (Ali isteği, 2026-12-19)
 - `kopru/server.js` (Ali'nin IRC→web aynası + Mithland eki): Zurna #sohbet kanalını okur, http://localhost:8080'de gösterir, `anahtar.txt` varsa mesajları ve kanaldaki kişileri `/api/irc`'ye yollar. Kullanımı `kopru/BENIOKU.md`.
-- Sunucu: `sunucu/index.js` `ircAl()` (anahtar: gizli değişken `IRC_ANAHTAR`, yoksa uç kapalı) → `sunucu/meydan.js` `irc()`: Genel akışa IRC nick'iyle (ek yok) yazar, `denetle()` kapısından geçmeyen mesajı atar, kanaldakileri kişi listesine koyar (`irc_kisi`, 15 dk haber gelmezse düşer). Puanlanamaz, XP vermez.
+- Sunucu: `sunucu/index.js` `ircAl()` (anahtar: gizli değişken `IRC_ANAHTAR`, yoksa uç kapalı) → `sunucu/meydan.js` `irc()`: Genel akışa IRC nick'iyle (ek yok) yazar, `denetle()` kapısından geçmeyen mesajı atar, kanaldakileri kişi listesine koyar (`irc_kisi`, 15 dk haber gelmezse düşer).
+- IRC kişilerinin level'i (Ali isteği 2026-12-19): kayıtlılarla aynı kural. İlk mesajda Level 1, sonra Mithland'dakilerin puanıyla (Kural 1). Mesajları D1 `mesaj`'a `irc:<nick>` kimliğiyle yazılır, XP D1 `irc_xp`'de (şema 11), `puan.js` `ircMi()` dalı; odada kopyası `irc_xp`, `bildir()` günceller. Gelişim puanı almazlar.
+- IRC mesajlarında konu (gruplama) ve balon: istemcinin `konuOku()` kuralını sunucu `ircKonu()` ile uygular; konu listesi her yayında `arac/denetim-uret.mjs` ile `sunucu/uretilen/konular.js`'e kopyalanır. Konusu açık balonsa mesaj oraya gider, değilse Genel'de `balonKontrol()` çalışır. Kişi listesinde IRC kişilerinin ünvanı boş (Ali kararı).
 - Avatar (Ali isteği): `ircKisi()` nick'ten ırk ve avatar seçer (insan/elf/kadim × 5), hep aynı sonuç.

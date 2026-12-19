@@ -4,6 +4,8 @@
 // (canlı meydan 2. aşamada mesajları buraya yazacak).
 import {CRIT, DAILY, PAIR, MUTUAL, PER, GP_PER_LEVEL, weight, levelOf, gun} from './kurallar.js';
 
+const ircMi = id => String(id).startsWith('irc:');
+
 export async function puanVer(db, veren, g) {
   const olcut = [...new Set(Array.isArray(g && g.olcutler) ? g.olcutler : [])].filter(k => CRIT.includes(k));
   if (!olcut.length) return {durum: 400, hata: 'En az bir ölçüt seç.'};
@@ -31,11 +33,13 @@ export async function puanVer(db, veren, g) {
     const [, guncel] = await db.batch([
       db.prepare('INSERT INTO puan (veren, alan, mesaj, olcut, agirlik, xp, gun, zaman) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(veren.id, alan, m.id, olcut.join(','), w, xp, bugun, Date.now()),
-      db.prepare('UPDATE karakter SET xp = xp + ? WHERE hesap_id = ? RETURNING xp').bind(xp, alan),
+      ircMi(alan)   // IRC'den yansıyan kişi: XP'si irc_xp tablosunda (hesabı yok, gelişim puanı almaz)
+        ? db.prepare('INSERT INTO irc_xp (nick_k, xp) VALUES (?, ?) ON CONFLICT(nick_k) DO UPDATE SET xp = xp + excluded.xp RETURNING xp').bind(alan.slice(4), xp)
+        : db.prepare('UPDATE karakter SET xp = xp + ? WHERE hesap_id = ? RETURNING xp').bind(xp, alan),
     ]);
     const yeniXp = guncel.results[0] ? guncel.results[0].xp : 0;
     const atlanan = levelOf(yeniXp) - levelOf(yeniXp - xp);   // level atlayınca gelişim puanı (GP_PER_LEVEL = 1)
-    if (atlanan > 0) await db.prepare('UPDATE karakter SET gp = gp + ? WHERE hesap_id = ?').bind(atlanan * GP_PER_LEVEL, alan).run();
+    if (atlanan > 0 && !ircMi(alan)) await db.prepare('UPDATE karakter SET gp = gp + ? WHERE hesap_id = ?').bind(atlanan * GP_PER_LEVEL, alan).run();
     return {durum: 200, xp, agirlik: w, notlar, alanLevel: levelOf(yeniXp), yer: m.yer, alan, alanXp: yeniXp};
   } catch (e) {
     if (/UNIQUE/i.test(String(e && e.message))) return {durum: 409, hata: 'Bu mesajı zaten puanladın.'};
