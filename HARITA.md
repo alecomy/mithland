@@ -239,3 +239,7 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 - "Puanla" penceresi yerine her mesajın altında ✅ (Onayla, 10 XP) ve ❤️ (Kalp, 25 XP); ikisi de verenin level ağırlığıyla çarpılır (TAHMİN). Bir mesaja bir kez, ikisinden biri. Önce mesaj yazmak gerekmez; misafir veremez, kendi mesajına verilmez.
 - İstemci: `PUAN_EMOJI` (ayarlar.js), `emojiPuan()` (puanla.js), düğmeler `mesajHTML()` (meydan-etkilesim.js). Sunucu: `PUAN_EMOJI` (kurallar.js), `puanVer()` `{mesaj, emoji}` alır. IRC mesajlarında da çalışır.
 - ❤️ serbest tepki listesinden çıktı (yerine 🔥). sw.js SURUM mithland-v25.
+
+## IRC botlarını ayıklama (Ali isteği, 2026-12-19)
+- Köprü (`kopru/server.js` `botMu`): WHO B bayrağı, servis/bot adları, gerçek adda "bot", `IRC_BOTLAR`. Botların mesajları ve NOTICE siteye gitmez, kişi listesine girmez.
+- Sunucu (`sunucu/meydan.js` `IRC_SERVIS`): servis ve bot adlarını bir daha süzer (güvenlik ağı).
