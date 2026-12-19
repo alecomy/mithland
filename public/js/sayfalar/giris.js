@@ -20,6 +20,7 @@ function renderOb() {
       ob.err = !/^[\p{L}0-9_]{3,16}$/u.test(n) ? 'Nick 3–16 karakter olmalı; harf, rakam ve _ kullanılabilir.'
         : yasakBul(low.replace(/_/g, ' ')) ? 'Bu nick sohbet ahlakı filtresine takıldı.'
         : [...S.bots.map(b => b.nick), ...SAKLI_NICK].some(x => x.toLocaleLowerCase('tr') === low) ? 'Bu nick alınmış, başka bir tane dene.'
+        : low.startsWith('gamer') ? 'Gamer ile başlayan nickler oyun botlarına ayrıldı, başka bir tane dene.'
         : !ob.ok ? 'Devam etmek için onay kutusunu işaretle.' : '';
       if (ob.err) { $('nkErr').textContent = ob.err; return; }
       ob.race = ob.race || 'insan'; ob.step = 2; renderOb();   // ırk ve avatar aynı adımda

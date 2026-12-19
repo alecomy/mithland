@@ -30,7 +30,4 @@
 body:has(.veil:not([hidden])) .toasts,body:has(.cardv:not([hidden])) .toasts{top:12px;bottom:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (orientation:landscape) and (max-height:520px){.cols{grid-auto-columns:minmax(260px,1fr);padding:8px}.col{max-height:calc(var(--app-h,100dvh) - 175px)}.col .msgs{padding:6px}}
-/* keşfet kartları galaksinin kendi rengiyle */
-.gx{border:1px solid color-mix(in srgb,var(--ga,var(--line)) 60%,transparent);border-inline-start:4px solid var(--ga,var(--line));background:linear-gradient(170deg,color-mix(in srgb,var(--ga,#0B0F1E) 30%,transparent),#0B0F1Ecc 75%),var(--gi) center/cover,var(--gc)}
-.gx b{color:color-mix(in srgb,var(--ga,#fff) 50%,#fff)}
-.gxs-s{color:var(--ga)}
+.sk .oyun-gorsel{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#0E1330}   /* Oyunlar kartı görseli: gorseller/oyunlar/oyun-<id>.jpg */

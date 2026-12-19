@@ -5,7 +5,7 @@ const HAZIR = ['Merhaba!', 'İyi şanslar!', 'Güzel hamle!', 'Az kaldı!', 'İy
 const DUEL_LINES = ['Hazır mısın {me}? Bu sefer ben kazanacağım :)','İyi şanslar {me}!','Az kalsın kaçırıyordum!','Bir el daha atalım mı {me}?','Çok hızlısın {me}.','Haha, bu nereden geldi?','Güzel hamle {me}!'];
 function openGame(k, opp) {
   if (G) G.stop();
-  const gm = GAMES.find(x => x[0] === k), v = $('cardv'), two = !!opp, o = opp && bot(opp);
+  const gm = GAMES.find(x => x[0] === k), v = $('cardv'), two = !!opp, o = opp && rakipBul(opp);   // rakip: hazır bekleyen oyun botu (rakip-botlar.js)
   const serbest = levelOf(S.me.xp) >= DM_OPEN;   // Kural 10: Lv 11 altında düello sohbeti yalnızca hazır cümlelerle
   duelMsgs = two ? [{from: opp, text: rnd(DUEL_LINES).replace('{me}', S.me.nick), t: now()}] : [];
   v.innerHTML = `<div class="big gm" style="max-width:640px;gap:10px">
@@ -34,7 +34,7 @@ function openGame(k, opp) {
   G = {k, opp, stop() {}};
   GAME_RUN[k](G);
 }
-function drawDuel() { const box = $('dMsgs'); if (!box) return; box.innerHTML = duelMsgs.map(m => { const p = person(m.from); return `<div class="msg ${m.from === S.me.nick ? 'mine' : ''}">${av(p.race, p.av, 28)}<div class="body" style="padding:6px 10px"><div class="top"><b>${esc(m.from)}</b><time>${hhmm(m.t)}</time></div><p>${esc(m.text)}</p></div></div>`; }).join(''); box.scrollTop = box.scrollHeight; }
+function drawDuel() { const box = $('dMsgs'); if (!box) return; box.innerHTML = duelMsgs.map(m => { const p = m.from === S.me.nick ? S.me : rakipBul(m.from) || {race: 'insan', av: 0}; return `<div class="msg ${m.from === S.me.nick ? 'mine' : ''}">${av(p.race, p.av, 28)}<div class="body" style="padding:6px 10px"><div class="top"><b>${esc(m.from)}</b><time>${hhmm(m.t)}</time></div><p>${esc(m.text)}</p></div></div>`; }).join(''); box.scrollTop = box.scrollHeight; }
 function duelSay(n, t) { if (!botTemiz(n, t)) return; duelMsgs.push({from: n, text: t, t: now()}); drawDuel(); }
 const setInfo = (a, b) => { if ($('gInfo')) $('gInfo').textContent = a; if ($('gScore')) $('gScore').textContent = b; };
 function finishGame(k, score, win, extra = '') {
