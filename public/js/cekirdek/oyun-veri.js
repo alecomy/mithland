@@ -4,6 +4,8 @@ const GAMES = [   // [id, ad, açıklama, örnek ortalama, en yüksek, kazanma e
   ['kelime','Kelime yağmuru','30 saniyede ekrandaki galaktik kelimeleri doğru yaz.', 9, 30, 8, false],
   ['bilmece','Galaksi bilmecesi','6 soru: evrenin kuralları ve uzay. Her soruya 12 saniye.', 4, 6, 4, false],
   ['kosu','Asteroit koşusu','Karakterin koşar; dokun ya da boşluğa bas, asteroitlerin üstünden zıpla.', 600, 5000, 500, false],
+  ['kirici','Nebula kırıcı','Kalkanınla kuyruklu yıldızı sektir, nebuladaki kristalleri kır. 3 canın var, her kristal 1 puan.', 20, 48, 30, false],
+  ['cark','Yörünge çarkı','Dönen çarkı doğru anda durdur, okun gösterdiği dilimin puanını al. 5 tur, her turda çark hızlanır.', 18, 50, 25, false],
   ['pong','Meteor düellosu','İki kişilik: kalkanınla meteoru rakibin tarafına sektir, 5 sayı alan kazanır. Skor: kazandığın düello sayısı.', 6, 99, 1, true],
   ['cizim','Çiz ve bil','İki kişilik: sen çizersin rakip şıklardan bilir, sonra o çizer sen bilirsin. 4 tur.', 2, 4, 3, true]
 ];

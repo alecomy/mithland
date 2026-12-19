@@ -33,7 +33,7 @@ Uygulama her bölümü ayrı bir HTML sayfasında açar. Kod kısa JavaScript do
 | mesajlar.html | Özel sohbet, hediye, resim | sayfalar/mesajlar.js |
 | profil.html | Level, istatistik, açılan özellikler, çıkış | sayfalar/profil.js |
 | magaza.html | Yıldız tozu ve gelişim puanı mağazası | sayfalar/magaza.js |
-| oyunlar.html | Oyun listesi, skor tablosu, 6 oyun | sayfalar/oyunlar.js ve js/oyunlar/ klasörü |
+| oyunlar.html | Oyun listesi, skor tablosu, 8 oyun | sayfalar/oyunlar.js ve js/oyunlar/ klasörü |
 | kayit.html | Puan kaydı | sayfalar/kayit.js |
 
 Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `const SAYFA = '...html'`, sonra çekirdek dosyalar, sonra sayfanın kendi dosyaları, **en son** `cekirdek/kabuk.js`. Her sayfa dosyası tek bir `sayfaCiz(main)` fonksiyonu tanımlar; kabuk onu çağırır.
@@ -73,6 +73,8 @@ Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `cons
 | Dosya | Ne yapar |
 |---|---|
 | rakip-botlar.js | Hazır bekleyen oyun botları (`OYUN_BOTLARI`, adları Gamer_…). Yalnızca iki kişilik oyunlarda rakip olurlar; S.bots'a girmez, meydana yazmazlar |
+| kirici.js | Nebula kırıcı: tek kişilik tuğla kırma türü oyun (8×6 kristal, 3 can, skor = kırılan kristal, kazanma 30) |
+| cark.js | Yörünge çarkı: tek kişilik zamanlama oyunu (çarkı doğru anda durdur, 5 tur, kazanma 25). Şans/bahis değil, bir şey yatırılmaz |
 | cerceve.js | Oyun penceresi, düello sohbeti, bitiş ekranı, toz ödülü, `GAME_RUN` nesnesi |
 | veri.js | Kelimeler, bilmece soruları, çizim şekilleri |
 | toz.js, kelime.js, bilmece.js, kosu.js, pong.js, cizim.js | Her oyun kendi dosyasında: `GAME_RUN.<ad> = function (g) { ... }` |
@@ -244,4 +246,4 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 ## IRC botlarını ayıklama (Ali isteği, 2026-12-19)
 - Köprü (`kopru/server.js` `botMu`): WHO B bayrağı, servis/bot adları, gerçek adda "bot", `IRC_BOTLAR`. Botların mesajları ve NOTICE siteye gitmez, kişi listesine girmez.
 - Sunucu (`sunucu/meydan.js` `IRC_SERVIS`): servis ve bot adlarını bir daha süzer (güvenlik ağı).
-- **Oyun botları** (2026-12-19, Ali isteği): Meteor düellosu ve Çiz ve bil'de "Rastgele rakiple oyna" canlıda da çalışır; rakip `js/oyunlar/rakip-botlar.js` içindeki hazır bekleyen botlardan biridir (adında Gamer, Lv 3–28, kolay/orta/zor). Oyuncu listeden belli bir botu da seçebilir. Botlar meydanda, Meydandakiler'de ve özel sohbette yoktur. sw.js SURUM mithland-v28, sunucu 3.6.3. "Gamer" ile başlayan nick alınamaz (kurallar.js `botNickMi`, istemcide giris.js ve giris-sunucu.js).
+- **Oyun botları** (2026-12-19, Ali isteği): Meteor düellosu ve Çiz ve bil'de "Rastgele rakiple oyna" canlıda da çalışır; rakip `js/oyunlar/rakip-botlar.js` içindeki hazır bekleyen botlardan biridir (adında Gamer, Lv 3–28, kolay/orta/zor). Oyuncu listeden belli bir botu da seçebilir. Botlar meydanda, Meydandakiler'de ve özel sohbette yoktur. sw.js SURUM mithland-v29, sunucu 3.6.3. Aynı gün yeni oyun: Nebula kırıcı (js/oyunlar/kirici.js, tuğla kırma türü) ve Yörünge çarkı (js/oyunlar/cark.js, çark durdurma), ikisi de Ali isteği, özgün ad. "Gamer" ile başlayan nick alınamaz (kurallar.js `botNickMi`, istemcide giris.js ve giris-sunucu.js).
