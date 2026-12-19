@@ -2,7 +2,7 @@
 // Bir IRC kanalına bot olarak bağlanır, kanaldaki nick listesini ve mesajları
 // tarayıcıya canlı (Server-Sent Events) aktarır. Ek paket gerektirmez: node server.js
 // Mithland eki (2026-12-19): MITHLAND_ANAHTAR verilince mesajlar ve kanaldaki kişiler mithland.com'a da gider
-// (sunucu/index.js /api/irc). Orada Genel akışta "nick·zurna" adıyla, Mithland'ın kendi avatarlarından biriyle görünür.
+// (sunucu/index.js /api/irc). Orada Genel akışta IRC nick'iyle, Mithland'ın kendi avatarlarından biriyle görünür.
 'use strict';
 const net = require('net');
 const tls = require('tls');

@@ -230,5 +230,5 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 
 ## IRC köprüsü (Ali isteği, 2026-12-19)
 - `kopru/server.js` (Ali'nin IRC→web aynası + Mithland eki): Zurna #sohbet kanalını okur, http://localhost:8080'de gösterir, `anahtar.txt` varsa mesajları ve kanaldaki kişileri `/api/irc`'ye yollar. Kullanımı `kopru/BENIOKU.md`.
-- Sunucu: `sunucu/index.js` `ircAl()` (anahtar: gizli değişken `IRC_ANAHTAR`, yoksa uç kapalı) → `sunucu/meydan.js` `irc()`: Genel akışa `nick·zurna` adıyla yazar, `denetle()` kapısından geçmeyen mesajı atar, kanaldakileri kişi listesine koyar (`irc_kisi`, 15 dk haber gelmezse düşer). Puanlanamaz, XP vermez.
+- Sunucu: `sunucu/index.js` `ircAl()` (anahtar: gizli değişken `IRC_ANAHTAR`, yoksa uç kapalı) → `sunucu/meydan.js` `irc()`: Genel akışa IRC nick'iyle (ek yok) yazar, `denetle()` kapısından geçmeyen mesajı atar, kanaldakileri kişi listesine koyar (`irc_kisi`, 15 dk haber gelmezse düşer). Puanlanamaz, XP vermez.
 - Avatar (Ali isteği): `ircKisi()` nick'ten ırk ve avatar seçer (insan/elf/kadim × 5), hep aynı sonuç.
