@@ -1,5 +1,5 @@
 {
   "name": "mithland-kopru",
   "private": true,
-  "type": "module"
+  "type": "commonjs"
 }

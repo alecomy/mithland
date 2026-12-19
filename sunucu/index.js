@@ -174,8 +174,9 @@ async function ircAl(istek, env, url) {
   const g = (await govdeAl(istek)) || {};
   const gx = /^[a-z0-9-]{1,24}$/.test(g.gx || '') ? g.gx : 'ana';
   const mesajlar = (Array.isArray(g.mesajlar) ? g.mesajlar : []).slice(0, 50);
-  if (!mesajlar.length) return json({ok: true, eklenen: 0});
-  const r = await env.MEYDAN.get(odaKimligi(env, gx)).fetch('https://meydan/irc', {method: 'POST', headers: {'x-is': 'irc'}, body: JSON.stringify({mesajlar})});
+  const kisiler = Array.isArray(g.kisiler) ? g.kisiler.slice(0, 300).map(String) : undefined;   // kanalda olanlar (kişi listesi)
+  if (!mesajlar.length && !kisiler) return json({ok: true, eklenen: 0});
+  const r = await env.MEYDAN.get(odaKimligi(env, gx)).fetch('https://meydan/irc', {method: 'POST', headers: {'x-is': 'irc'}, body: JSON.stringify({mesajlar, kisiler})});
   return new Response(await r.text(), {status: r.status, headers: {'content-type': 'application/json'}});
 }
 const anahtarEsit = async (a, b) => (await ozet(String(a))) === (await ozet(String(b)));

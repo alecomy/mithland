@@ -2,8 +2,12 @@
 
 `server.js` bilgisayarda (ya da sunucuda) çalışır. Zurna'daki `#sohbet` kanalına `midlandayna` adıyla girer ve kanalda yazılanları:
 
-1. kendi sayfasında gösterir: http://localhost:8080
-2. `anahtar.txt` varsa mithland.com'un ana galaksisindeki **Genel** akışa yollar. Orada nick'in sonunda `·zurna` görünür.
+1. kendi sayfasında gösterir: http://localhost:8080 (yanındaki `public/index.html` ile; canlı akış `/events`)
+2. `anahtar.txt` varsa mithland.com'un ana galaksisindeki **Genel** akışa yollar. Orada nick'in sonunda `·zurna` görünür; kanaldaki herkes sağdaki kişi listesinde de çıkar.
+
+Her IRC kullanıcısı Mithland'ın kendi ırk ve avatarlarından birini (insan, elf, kadim × 5) seçmiş gibi görünür. Seçim rastgeledir ama nick'e bağlıdır: aynı kişi her gelişinde aynı avatarla görünür.
+
+claude.ai'deki Mithland önizlemesi dışarıya hiç bağlanamaz (tarayıcı izin vermez), bu yüzden IRC orada görünmez; canlı akış mithland.com'da çalışır.
 
 Yalnızca okur: Mithland'dan IRC'ye mesaj gitmez. Link, küfür gibi Mithland denetimine takılan IRC mesajları meydana yazılmaz.
 
