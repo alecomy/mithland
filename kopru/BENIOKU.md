@@ -3,7 +3,7 @@
 `server.js` bilgisayarda (ya da sunucuda) çalışır. Zurna'daki `#sohbet` kanalına `midlandayna` adıyla girer ve kanalda yazılanları:
 
 1. kendi sayfasında gösterir: http://localhost:8080 (yanındaki `public/index.html` ile; canlı akış `/events`)
-2. `anahtar.txt` varsa mithland.com'un ana galaksisindeki **Genel** akışa yollar. Orada nick'in sonunda `·zurna` görünür; kanaldaki herkes sağdaki kişi listesinde de çıkar.
+2. `anahtar.txt` varsa mithland.com'un ana galaksisindeki **Genel** akışa yollar. Orada IRC nick'i olduğu gibi görünür; kanaldaki herkes sağdaki kişi listesinde de çıkar.
 
 Her IRC kullanıcısı Mithland'ın kendi ırk ve avatarlarından birini (insan, elf, kadim × 5) seçmiş gibi görünür. Seçim rastgeledir ama nick'e bağlıdır: aynı kişi her gelişinde aynı avatarla görünür.
 

@@ -173,7 +173,7 @@ export class Meydan extends DurableObject {
   }
 
   // IRC köprüsünden gelenler (Zurna #sohbet, kopru/server.js): mesajlar Genel akışa yazılır, kanaldaki kişiler listede görünür.
-  // Nick'in sonuna ·zurna eklenir. Her nick, Mithland'ın kendi ırk ve avatarlarından birini seçmiş gibi görünür
+  // Nick olduğu gibi görünür (Ali kararı 2026-12-19: ·zurna eki kaldırıldı). Her nick, Mithland'ın kendi ırk ve avatarlarından birini seçmiş gibi görünür
   // (rastgele ama hep aynı: nick'ten hesaplanır). Denetimden geçmeyen mesaj atılır (Kural 5). Puanlanamaz, XP almaz.
   irc(v) {
     if (Array.isArray(v.kisiler)) {   // köprü 5 dakikada bir tazeler; 15 dakika haber gelmezse liste boş sayılır
@@ -221,7 +221,7 @@ const IRKLAR = ['insan', 'elf', 'kadim'];
 function ircKisi(ad) {
   let h = 2166136261; for (const c of ad.toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   h >>>= 0;
-  return {nick: ad + '·zurna', irk: IRKLAR[h % 3], av: Math.floor(h / 3) % 5, xp: 0};
+  return {nick: ad, irk: IRKLAR[h % 3], av: Math.floor(h / 3) % 5, xp: 0};
 }
 
 // İstemciye giden mesaj: hesap kimliği gitmez
