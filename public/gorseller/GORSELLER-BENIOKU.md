@@ -44,3 +44,11 @@ Kodda kalanlar: menü ve düğme simgeleri, kart efektleri (parıltı, kar, kuyr
 ## İkonlar (ilerleme modülü, `ikonlar/` klasörü)
 Görev, rozet, unvan, yetenek ve galaksi ikonları. Şu an yer tutucu (renkli çerçeve + baş harfler). 128×128 PNG, köşeleri yuvarlak gösterilir.
 Değiştirmek için aynı adla yeni PNG koy. Adlar `sunucu/ilerleme-tanim.js` içindeki `ikon` değerleridir: `gorev-*`, `rozet-*`, `unvan-*`, `yetenek-kalici-varlik`, `galaksi-<id>`.
+
+## Galaksi arka planları ve amblemleri (her galaksi kendi görünümüyle)
+Her galaksinin kendi rengi kodda (`galaksiler.js` → `GX_RENK`), görsel yoksa da renk ve simge görünür. Şu an ana galaksi dışındaki 10 arka plan koyu yer tutucu.
+Konacak dosyalar (adlar aynen böyle, `gorseller/` klasörüne):
+- Yatay arka plan, 1920×1080 (16:9): `arkaplan-muzik.jpg`, `arkaplan-yemek.jpg`, `arkaplan-sinema.jpg`, `arkaplan-futbol.jpg`, `arkaplan-kadim.jpg`, `arkaplan-derbi.jpg`, `arkaplan-yolda.jpg`, `arkaplan-gece.jpg`, `arkaplan-kahve.jpg`, `arkaplan-nobet.jpg`
+- Dikey arka plan (telefon), 1080×1920 (9:16): aynı adlar `-dikey` ekiyle, ör. `arkaplan-muzik-dikey.jpg`. Yoksa telefonda yatay görsel ortadan kırpılır.
+- Galaksi amblemi (başlıkta adın solundaki yuvarlak), 256×256 saydam PNG: `amblem-galaksi-ana.png`, `amblem-galaksi-muzik.png`, … `amblem-galaksi-nobet.png` (11 adet). Yoksa simge (♪, ⚽, ☾ …) görünür.
+Renkler: ana mor, müzik mavi, yemek turuncu, sinema pembe-mor, futbol yeşil, kadim altın, derbi kırmızı, yolda turkuaz, gece gümüş, kahve kahverengi, nöbet fıstık yeşili. Görselleri bu renge yakın tutmak geçişi daha belli eder.

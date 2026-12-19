@@ -1,6 +1,13 @@
 // ---------- Meydan sayfası: Genel akış, sohbetten doğan balon sekmeleri, yatay mod (Kural 8, 21) ----------
 // Yatay mod nerede açılır: tablet ve bilgisayar (kısa kenar 600 px+) ya da yan çevrilmiş telefon
 const yatayOlur = () => Math.min(innerWidth, innerHeight) >= 600 && innerWidth >= 700 || innerWidth > innerHeight;
+// Her balonun kendi rengi: başlığından hesaplanır, böylece herkeste ve her açılışta aynı renk görünür
+const BALON_RENK = ['#4FC3D9','#FF8A3D','#E05BD0','#3DDC84','#E8C547','#FF4D5E','#7FA7FF','#B5E655','#FF9EC4','#C8925A'];
+function balonRenk(b) {
+  if (!b) return 'var(--gx)';
+  let h = 0; for (const c of (b.title || b.id || '')) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  return BALON_RENK[h % BALON_RENK.length];
+}
 function sayfaCiz(main) {
   const sel = selB();
   const atBottom = ALTTA || altaYakin(main);   // meydan-etkilesim.js
@@ -10,7 +17,7 @@ function sayfaCiz(main) {
   const vb = bal(S.view);
   const view = S.view !== 'genel' && vb && !vb.closed && !vb.genel && (vb.gx || 'ana') === (S.gx || 'ana') ? vb.id : (sel.genel || S.view === 'genel' || (vb && vb.genel) ? 'genel' : sel.id);
   S.view = view;
-  const chip = (b) => { const L = life(b), n = new Set(b.msgs.filter(m => !m.sys).map(m => m.from)).size; return `<button class="chip2" data-v="${b.id}" aria-pressed="${view === b.id}" style="--p:${L.p.toFixed(3)}" data-bl="${b.id}"><span class="ci"><b>${esc(b.title)}</b><span>${n} kişi · <span class="age" data-o="${b.opened}">${ago(b.opened)}</span></span></span></button>`; };
+  const chip = (b) => { const L = life(b), n = new Set(b.msgs.filter(m => !m.sys).map(m => m.from)).size; return `<button class="chip2" data-v="${b.id}" aria-pressed="${view === b.id}" style="--p:${L.p.toFixed(3)};--bc:${balonRenk(b)}" data-bl="${b.id}"><span class="ci"><b>${esc(b.title)}</b><span>${n} kişi · <span class="age" data-o="${b.opened}">${ago(b.opened)}</span></span></span></button>`; };
   let body, gorunen = [];
   const gen = genelB();
   if (view === 'genel') {
@@ -26,7 +33,7 @@ function sayfaCiz(main) {
   if (yatay) body = `<div class="cols"><section class="col ${sel.genel ? 'cur' : ''}"><h3><span>Genel</span>${sel.genel ? '<span class="note">buraya yazıyorsun</span>' : `<button class="rate" data-colw="${gen.id}">Buraya yaz</button>`}</h3><div class="msgs">${gen.msgs.slice(-12).map(m => msgHTML(m)).join('')}</div></section>${list.map(b => `<section class="col ${b.id === sel.id ? 'cur' : ''}"><h3><span>${esc(b.title)}</span>${b.id === sel.id ? '<span class="note">buraya yazıyorsun</span>' : `<button class="rate" data-colw="${b.id}">Buraya yaz</button>`}</h3><div class="msgs">${b.msgs.slice(-12).map(m => msgHTML(m)).join('')}</div></section>`).join('')}</div>`;
   main.innerHTML = `<div class="chips" role="group" aria-label="Sohbet görünümü"><button class="chip2 gen" data-v="genel" aria-pressed="${view === 'genel'}"><span class="ci"><b>Genel</b><span>Herkes burada konuşuyor</span></span></button>${list.map(chip).join('')}<button class="chip lock" id="newB"><b>+ Yeni balon</b><span>Level 21'de açılır</span></button>${yatay ? `<button class="chip lock" id="modeB"><b>${yatay ? 'Dikey mod' : 'Yatay mod'}</b><span>${yatay ? 'Tek balon, sohbete odak' : 'Balonlar yan yana (Kural 21)'}</span></button>` : ''}</div>
     ${oneri ? `<div class="sys oneri">“${esc(oneri.a.title)}” balonu sessiz. “${esc(oneri.b.title)}” balonuyla birleştirilsin mi? <button class="rate" id="birEvet">Birleştir</button> <button class="rep" id="birHayir">Kalsın</button></div>` : ''}
-    ${yatay ? body : `<div class="msgs">${body}</div>`}${cubuk}`;
+    ${yatay ? body : `<div class="msgs renkli" style="--bc:${view === 'genel' ? 'var(--gx)' : balonRenk(bal(view))}">${body}</div>`}${cubuk}`;
   if (oneri) { $('birEvet').onclick = () => birlestir(oneri.a, oneri.b); $('birHayir').onclick = () => { S.birRed[oneri.a.id] = 1; save(); renderMain(); }; }
   $('hint').textContent = S.me.misafir ? 'Misafir olarak izliyorsun. Yazmak, puanlamak ve tepki vermek için kayıt olman gerekir (Kural 6).' : !S.me.first && !(CANLI && S.me.xp) ? `İlk mesajını yaz, level 1'e çık. Aynı konuyu ${KONU_ESIK} kişi konuşunca o konu için balon açılır.` : sel.genel ? 'Genel akışa yazıyorsun. Konusu açık bir balona uyan mesaj o balona gider; birine ismiyle seslenirsen onun olduğu yere gider.' : `“${sel.title}” balonuna yazıyorsun. Genel akışa dönmek için Genel sekmesine dokun.`;
   main.querySelectorAll('.chip2').forEach(c => c.onclick = () => { S.view = c.dataset.v; S.sel = S.view === 'genel' ? gen.id : S.view; ALTTA = true; save(); renderMain(); });

@@ -71,3 +71,11 @@
 .bahisl{display:flex;gap:6px;flex-wrap:wrap;margin:0 6px 6px}.bahisl button{font-size:13px;border:1px solid #3A3F74;border-radius:999px;padding:3px 10px}
 .yenibar{position:sticky;bottom:8px;display:block;margin:0 auto;z-index:3;background:var(--vio);color:#0B0F1E;font-weight:700;border-radius:999px;padding:6px 16px;box-shadow:0 6px 20px #0008}
 .oneri{margin:8px 14px 0}
+/* her balonun kendi rengi (meydan.js balonRenk) */
+.chip2:not(.gen) .ci{border-inline-start:4px solid var(--bc);background:color-mix(in srgb,var(--bc) 12%,var(--pan2))}
+.chip2:not(.gen) b{color:color-mix(in srgb,var(--bc) 45%,#fff)}
+.chip2:not(.gen)[aria-pressed=true] .ci{background:color-mix(in srgb,var(--bc) 28%,#1C2244)}
+.chip2.gen{background:color-mix(in srgb,var(--gx) 45%,#3A3F74)}
+.chip2.gen[aria-pressed=true]{background:var(--gx)}
+.chip2.gen .ci{background:color-mix(in srgb,var(--gx) 14%,var(--pan2))}
+.msgs.renkli{border-inline-start:3px solid var(--bc);background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 8%,transparent),transparent 40%)}
