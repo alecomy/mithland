@@ -1,7 +1,7 @@
 // ---------- D1 veritabanı şeması ----------
 // Tablolar ilk istekte kendiliğinden kurulur; konsolda komut çalıştırmak gerekmez.
 // Şemayı değiştirirsen SEMA_SURUM'u bir artır ve değişikliği ADIMLAR listesinin sonuna ekle (eski adımları silme).
-const SEMA_SURUM = 9;
+const SEMA_SURUM = 10;
 const ADIMLAR = [
   // 1: hesaplar, karakterler, oturumlar, e-posta bağlantıları, mesajlar, puanlar
   `CREATE TABLE IF NOT EXISTS hesap (
@@ -81,6 +81,9 @@ const TEK_SEFER = {
         WHEN 'elf0' THEN 'k' WHEN 'elf1' THEN 'k' WHEN 'elf2' THEN 'k' WHEN 'elf3' THEN 'e' WHEN 'elf4' THEN 'e'
         WHEN 'kadim0' THEN 'k' WHEN 'kadim1' THEN 'k' WHEN 'kadim2' THEN 'e' WHEN 'kadim3' THEN 'e' WHEN 'kadim4' THEN 'k' ELSE cinsiyet END`],   // Ali isteği (2026-12-17): moderatör hesabı Al_El level 21 (xpFor(21) = 13048)
   9: [`ALTER TABLE karakter ADD COLUMN unvan TEXT`],   // ilerleme modülü: seçilen unvan (ilerleme-tanim.js UNVANLAR)
+  // Ali isteği (2026-12-19): Al_El şifresi sıfırlanır; Ali Google gizli yoluyla girip Profil > Şifre belirle'den yenisini koyar. Kayıtlı nick ve moderatörlük kalır.
+  10: [`UPDATE hesap SET sifre = NULL WHERE id IN (SELECT hesap_id FROM karakter WHERE nick_k = 'al_el' AND kayitli = 1)`,
+       `DELETE FROM giris_deneme WHERE nick_k = 'al_el'`],
 };
 let hazir = false;   // aynı sunucu kopyasında şema bir kez kontrol edilir
 
