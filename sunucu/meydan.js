@@ -28,7 +28,9 @@ export class Meydan extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS balon (id TEXT PRIMARY KEY, k TEXT, baslik TEXT, acilis INTEGER, kapali INTEGER DEFAULT 0)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS uzakta (hesap TEXT PRIMARY KEY, nick TEXT, irk TEXT, av INTEGER, xp INTEGER, unvan TEXT, notu TEXT, bitis INTEGER, sinir INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS bekleyen (id TEXT PRIMARY KEY, hesap TEXT, veri TEXT, t INTEGER)`);
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS irc_kisi (nick TEXT PRIMARY KEY, t INTEGER)`);   // IRC köprüsü: kanalda olanlar
+    // IRC köprüsü: kanalda olanlar tek satırda (JSON). Ücretsiz planda günlük yazma sınırı var: liste her değiştiğinde
+    // satır satır silip yazmak sınırı doldurdu (2026-12-19), bu yüzden tek satır ve yalnızca değişince ya da 5 dakikada bir yazılır.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS irc_liste (id INTEGER PRIMARY KEY, nickler TEXT, t INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS irc_xp (nick_k TEXT PRIMARY KEY, xp INTEGER)`);   // IRC kişilerinin XP'si (asıl kaydı D1 irc_xp)
   }
 
@@ -200,9 +202,13 @@ export class Meydan extends DurableObject {
     }
     if (eklenen) this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);
     if (Array.isArray(v.kisiler)) {   // köprü 5 dakikada bir tazeler; 15 dakika haber gelmezse liste boş sayılır
-      this.sql.exec(`DELETE FROM irc_kisi`);
-      for (const n of v.kisiler.slice(0, 300)) { const ad = ircAd(n); if (ad) this.sql.exec(`INSERT OR IGNORE INTO irc_kisi (nick, t) VALUES (?, ?)`, ad, Date.now()); }
-      this.kisilerYay();
+      const liste = [...new Set(v.kisiler.slice(0, 300).map(ircAd).filter(Boolean))];
+      const json = JSON.stringify(liste), eski = this.ircListeOku(true), simdi = Date.now();
+      if (json !== eski.json || simdi - eski.t > 5 * 60e3) {
+        this.sql.exec(`INSERT OR REPLACE INTO irc_liste (id, nickler, t) VALUES (1, ?, ?)`, json, simdi);
+        this._ircListe = {json, t: simdi, liste};
+      }
+      if (json !== eski.json) this.kisilerYay();
     }
     else if (eklenen) this.kisilerYay();   // yeni level'lar listede görünsün
     return Response.json({ok: true, eklenen});
@@ -237,7 +243,17 @@ export class Meydan extends DurableObject {
     return xpFor(1);
   }
   ircKisileri() {
-    return this.sql.exec(`SELECT nick FROM irc_kisi WHERE t > ?`, Date.now() - 15 * 60e3).toArray().map(r => ircKisi(r.nick, this.ircXp(r.nick) || 0));
+    const l = this.ircListeOku();
+    return l.liste.map(n => ircKisi(n, this.ircXp(n) || 0));
+  }
+  // Listeyi bellekten, yoksa tek satırdan oku. hepsi: süresi geçmiş olsa da döndür (karşılaştırma için)
+  ircListeOku(hepsi) {
+    if (!this._ircListe) {
+      const r = this.sql.exec(`SELECT nickler, t FROM irc_liste WHERE id = 1`).toArray()[0];
+      this._ircListe = r ? {json: r.nickler, t: r.t, liste: JSON.parse(r.nickler)} : {json: '[]', t: 0, liste: []};
+    }
+    const l = this._ircListe;
+    return hepsi || Date.now() - l.t < 15 * 60e3 ? l : {json: l.json, t: l.t, liste: []};
   }
 
   async webSocketClose(ws) {
