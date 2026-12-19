@@ -50,7 +50,7 @@ Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `cons
 | konular.js | Botlar, ana galaksinin konuları ve anahtar kelimeleri, balon eşiği (5 kişi), balon ömrü | 8 |
 | js/sohbetler/*.js | Ana galaksinin 6 konusunun 50 adımlık bot sohbetleri (`SENARYO.<id>`), konular.js'den hemen sonra yüklenir | 8 |
 | durum.js | `S` nesnesi: oluşturma, yükleme, kaydetme; balon yaşam döngüsü, günlük sıfırlama | 8 |
-| gorsel.js | `IMG()`: gorseller/ klasöründen resim adresi, `toast()` bildirimi | - |
+| gorsel.js | `IMG()`: gorseller/ klasöründen resim adresi, `arkaplanAyarla()` (dikeyde -dikey.jpg varsa o), `toast()` bildirimi | - |
 | xp.js | `addXP()`: XP ekleme, level atlama, gelişim puanı | 4, 17 |
 | puan.js | `applyRating()`: ağırlıklı puan, günlük, kişi, karşılıklı ve klan sınırları | 1, 15 |
 | botlar.js | Zamanlayıcı: her tıkta bir bot sohbeti bir adım ilerler, botlar birbirini puanlar | - |
@@ -60,7 +60,7 @@ Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `cons
 | kart-gorunum.js | Kart resmi, sahne, eşya fiyatları, başarımlar | 11, 16, 17 |
 | kart.js | Tam ekran karakter kartını açma/kapama | - |
 | oyun-veri.js | Oyun listesi, toz ödülleri, skor tablosu verisi | 16 |
-| galaksiler.js | Galaksiler, kapılar, ışınlanma, galaksi konuları ve anahtar kelimeleri (`GX_KW`) | 3, 18, 19 |
+| galaksiler.js | Galaksiler, kapılar, ışınlanma, galaksi konuları ve anahtar kelimeleri (`GX_KW`); her galaksinin rengi/simgesi (`GX_RENK`, `GX_SIMGE`), tema (`setSky`) ve varış ekranı (`varisGoster`) | 3, 18, 19 |
 | kisiler.js | Arkadaşlık ve klan verisi | 15, 22 |
 | moderasyon.js | `moderate()`: her mesajın kapısı, `kucukIhlal()`: uyarı ve 3. ihlalde ceza, galaktik mahkeme, kademeli yaptırım | 5, 6, 13 |
 | sikayet.js | `report()`: şikâyet, ilk inceleme; şikâyet sınırları, yaygın şikâyetçi, asılsız şikâyet cezası (sayılar en üstte, TAHMİN) | 13.1 |
