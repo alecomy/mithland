@@ -42,18 +42,13 @@ function kayitAlanHTML() {
   const o = ob.ok2 = ob.ok2 || {};
   return `<h2 style="font-size:18px;margin:14px 0 6px">Karakterin</h2>
       ${karakterAlanHTML()}
-      <div class="field" style="margin-top:12px"><label for="bd">Doğum tarihi</label><input type="date" id="bd" value="${esc(ob.birth || '')}" max="${new Date().toISOString().slice(0, 10)}"></div>
-      <p class="note" style="margin-top:0">Mithland 18 yaş ve üstü içindir. Tarihin kimseye gösterilmez ve sonradan değiştirilemez.</p>
+      <div class="field" style="margin-top:12px"><label for="bd">Doğum yılı</label>${yilSecHTML()}</div>
+      <p class="note" style="margin-top:0">Mithland 18 yaş ve üstü içindir. Doğum yılın kimseye gösterilmez ve sonradan değiştirilemez.</p>
       <details class="card" style="margin:0 0 8px;padding:12px"><summary>Hizmet şartları (özet, sürüm ${TERMS_V})</summary><p class="note">18 yaş ve üstü. Sohbet ahlakı (Kural 5) her yerde geçerli. İhlaller moderasyon ve galaktik mahkemeyle değerlendirilir. Yıldız tozu ve gelişim puanı paraya çevrilmez.</p></details>
       <label class="check"><input type="checkbox" id="c1" ${o.terms ? 'checked' : ''}><span>Hizmet şartlarını okudum, kabul ediyorum</span></label>
-      <details class="card" style="margin:8px 0;padding:12px"><summary>Gizlilik bildirimi ve KVKK aydınlatma metni (özet)</summary><p class="note">Başlamak için e-posta, telefon ya da sosyal hesap istenmez. Şifre koyarsan e-postan yalnızca ileride hesap kurtarma için saklanır, kimseye gösterilmez; şifren karıştırılmış (geri çevrilemez) hâlde tutulur. Doğum tarihin yalnızca 18 yaş kontrolü için tutulur. Şikâyet edilen kayıtlar inceleme için işlenir; bu hizmetin parçasıdır, ayrıca rıza istenmez.</p></details>
+      <details class="card" style="margin:8px 0;padding:12px"><summary>Gizlilik bildirimi ve KVKK aydınlatma metni (özet)</summary><p class="note">Başlamak için e-posta, telefon ya da sosyal hesap istenmez. Şifre koyarsan e-postan yalnızca ileride hesap kurtarma için saklanır, kimseye gösterilmez; şifren karıştırılmış (geri çevrilemez) hâlde tutulur. Doğum yılın yalnızca 18 yaş kontrolü için tutulur. Şikâyet edilen kayıtlar inceleme için işlenir; bu hizmetin parçasıdır, ayrıca rıza istenmez.</p></details>
       <label class="check"><input type="checkbox" id="c2" ${o.priv ? 'checked' : ''}><span>Gizlilik bildirimini ve KVKK aydınlatma metnini okudum, kabul ediyorum</span></label>
       <label class="check"><input type="checkbox" id="ok" ${ob.ok ? 'checked' : ''}><span>Sohbet ahlakı kurallarını (Kural 5) okudum, uyacağım. Gerçek adımı, telefonumu ya da başkasını taklit eden bir nick kullanmayacağım.</span></label>`;
-}
-function dogumHata(v) {
-  if (!v) return 'Doğum tarihini gir.';
-  const d = new Date(v), t = new Date(); let yas = t.getFullYear() - d.getFullYear(); if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) yas--;
-  return yas < 18 ? 'Mithland 18 yaş ve üstü içindir; kayıt tamamlanamaz.' : yas > 120 ? 'Geçerli bir doğum tarihi gir.' : '';
 }
 let nickZaman = 0;
 function sunucuGirisBagla(c) {

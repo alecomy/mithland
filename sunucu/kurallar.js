@@ -27,6 +27,7 @@ export const SAKLI_NICK = ['Vega', 'Altair', 'Rigel', 'Yolcu_17', 'Sirius', 'Atl
 export const gun = (t = Date.now()) => new Date(t + 3 * 3600e3).toISOString().slice(0, 10);
 
 export const yas = dogum => {
+  if (/^\d{4}$/.test(dogum || '')) return new Date(Date.now() + 3 * 3600e3).getUTCFullYear() - +dogum;   // Ali isteği (2026-12-19): yalnızca doğum yılı
   const d = new Date(dogum + 'T00:00:00Z'), t = new Date(Date.now() + 3 * 3600e3);
   if (isNaN(d)) return -1;
   let a = t.getUTCFullYear() - d.getUTCFullYear();

@@ -54,6 +54,16 @@ function karakterBagla(c) {
   c.querySelectorAll('.avs button').forEach(b => b.onclick = () => { ob.av = +b.dataset.v; renderOb(); });
   c.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ob.race = b.dataset.r; renderOb(); });
 }
+// Doğum yılı seçimi (Ali isteği 2026-12-19: yalnızca yıl). Liste 18 yaşını dolduranların yılıyla başlar.
+function yilSecHTML() {
+  const y = new Date().getFullYear(), v = String(ob.birth || '').slice(0, 4);
+  return `<select id="bd"><option value="">Yıl seç</option>${Array.from({length: 83}, (_, i) => y - 18 - i).map(n => `<option ${String(n) === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+}
+function dogumHata(v) {
+  if (!/^\d{4}$/.test(v || '')) return 'Doğum yılını seç.';
+  const yas = new Date().getFullYear() - +v;
+  return yas < 18 ? 'Mithland 18 yaş ve üstü içindir; kayıt tamamlanamaz.' : yas > 120 ? 'Geçerli bir yıl seç.' : '';
+}
 // Kaydı bitir: sunucu varsa hesap ve karakter sunucuda açılır, sonra meydana geçilir
 async function kayitBitir(dugme) {
   if (SUNUCU) { dugme.disabled = true; if (!(await sunucuKarakterKur())) { if (dugme.isConnected) dugme.disabled = false; return; } }   // giris-sunucu.js

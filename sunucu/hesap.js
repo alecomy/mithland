@@ -49,7 +49,7 @@ export async function karakterKur(db, hesap, g) {
   if (!IRKLAR.includes(g.irk)) return {durum: 400, hata: 'Irk seç.'};
   const avatar = Number(g.avatar);
   if (!Number.isInteger(avatar) || avatar < 0 || avatar > 4) return {durum: 400, hata: 'Avatar seç.'};
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(g.dogum || '')) return {durum: 400, alan: 'dogum', hata: 'Doğum tarihi girmeden kayıt tamamlanmaz.'};
+  if (!/^\d{4}(-\d{2}-\d{2})?$/.test(g.dogum || '')) return {durum: 400, alan: 'dogum', hata: 'Doğum yılını seçmeden kayıt tamamlanmaz.'};
   const a = yas(g.dogum);
   if (a < 18) return {durum: 403, alan: 'dogum', hata: 'Uygulama 18 yaş ve üstü içindir; kayıt tamamlanamaz.'};
   if (a > 120) return {durum: 400, alan: 'dogum', hata: 'Geçerli bir tarih gir.'};
