@@ -26,22 +26,56 @@ function sunucuGirisHTML(T, kayit) {
   const form = `<div class="field"><label for="gNick">Nick</label><input type="text" id="gNick" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16" value="${esc(nick)}"></div>
     <div class="field"><label for="gSifre">Şifre <span class="note">(isteğe bağlı)</span></label><input type="password" id="gSifre" autocomplete="current-password" maxlength="72" value="${esc(ob.gSifre || '')}"></div>
     <div class="field" id="gEpAlan" ${ob.gSifre && !ob.kayitliNick ? '' : 'hidden'}><label for="gEp">E-posta <span class="note">(şifre koyduysan gerekli, hesap kurtarma için)</span></label><input type="email" id="gEp" autocomplete="email" value="${esc(ob.gEposta || '')}"></div>
-    ${ob.karAc ? `<h2 style="font-size:18px;margin:14px 0 6px">Karakterin</h2>
-      <div class="preview" style="margin:0 0 10px">${av(ob.race || 'insan', ob.av, 56)}<div><b>${esc(ob.girisNick || '')}</b><div class="note" style="margin:2px 0 0">${ob.gSifre ? 'Kayıtlı nick olacak' : 'Geçici nick'}</div></div></div>
-      ${karakterAlanHTML()}
-      <label class="check"><input type="checkbox" id="ok" ${ob.ok ? 'checked' : ''}><span>Sohbet ahlakı kurallarını (Kural 5) okudum, uyacağım. Gerçek adımı, telefonumu ya da başkasını taklit eden bir nick kullanmayacağım.</span></label>` : ''}
+    ${kayit || ob.karAc ? `<div id="gKayit" ${ob.kayitliNick ? 'hidden' : ''}>${kayitAlanHTML()}</div>` : ''}
+    <p class="note" id="gNot" role="status">${ob.kayitliNick ? 'Bu nick kayıtlı. Senin nick\'in ise şifreni yazıp gir.' : ''}</p>
     ${bilgi}${hata}
-    <div class="btns"><button class="btn" id="gGir">${T.devam}</button></div>
+    <div class="btns"><button class="btn" id="gGir">${kayit || ob.karAc ? 'Ana galaksiye in' : T.devam}</button></div>
     ${SUNUCU.eposta && SUNUCU.kurtarma ? '<div class="btns" style="margin-top:0"><button class="btn ghost" id="gUnuttum" style="min-height:36px;font-size:14px">Şifremi unuttum</button></div>' : ''}
     <p class="note">${T.veri}</p>`;
   if (!kayit) return `<p class="note" style="margin-top:0">Nick'ini şifreyle kaydettiysen şifrenle gir. Şifresiz (geçici) nick'ler yalnızca açıldıkları cihazda kalır.</p>${form}${google}`;
   return `${form}${google}`;
 }
 
+// Ali isteği (2026-12-19): tüm kayıt seçimleri tek sayfada (karakter, doğum tarihi, şartlar, gizlilik, sohbet kuralları).
+// Nick kayıtlıysa bu bölüm gizlenir; yalnızca nick + şifreyle girilir.
+function kayitAlanHTML() {
+  const o = ob.ok2 = ob.ok2 || {};
+  return `<h2 style="font-size:18px;margin:14px 0 6px">Karakterin</h2>
+      ${karakterAlanHTML()}
+      <div class="field" style="margin-top:12px"><label for="bd">Doğum tarihi</label><input type="date" id="bd" value="${esc(ob.birth || '')}" max="${new Date().toISOString().slice(0, 10)}"></div>
+      <p class="note" style="margin-top:0">Mithland 18 yaş ve üstü içindir. Tarihin kimseye gösterilmez ve sonradan değiştirilemez.</p>
+      <details class="card" style="margin:0 0 8px;padding:12px"><summary>Hizmet şartları (özet, sürüm ${TERMS_V})</summary><p class="note">18 yaş ve üstü. Sohbet ahlakı (Kural 5) her yerde geçerli. İhlaller moderasyon ve galaktik mahkemeyle değerlendirilir. Yıldız tozu ve gelişim puanı paraya çevrilmez.</p></details>
+      <label class="check"><input type="checkbox" id="c1" ${o.terms ? 'checked' : ''}><span>Hizmet şartlarını okudum, kabul ediyorum</span></label>
+      <details class="card" style="margin:8px 0;padding:12px"><summary>Gizlilik bildirimi ve KVKK aydınlatma metni (özet)</summary><p class="note">Başlamak için e-posta, telefon ya da sosyal hesap istenmez. Şifre koyarsan e-postan yalnızca ileride hesap kurtarma için saklanır, kimseye gösterilmez; şifren karıştırılmış (geri çevrilemez) hâlde tutulur. Doğum tarihin yalnızca 18 yaş kontrolü için tutulur. Şikâyet edilen kayıtlar inceleme için işlenir; bu hizmetin parçasıdır, ayrıca rıza istenmez.</p></details>
+      <label class="check"><input type="checkbox" id="c2" ${o.priv ? 'checked' : ''}><span>Gizlilik bildirimini ve KVKK aydınlatma metnini okudum, kabul ediyorum</span></label>
+      <label class="check"><input type="checkbox" id="ok" ${ob.ok ? 'checked' : ''}><span>Sohbet ahlakı kurallarını (Kural 5) okudum, uyacağım. Gerçek adımı, telefonumu ya da başkasını taklit eden bir nick kullanmayacağım.</span></label>`;
+}
+function dogumHata(v) {
+  if (!v) return 'Doğum tarihini gir.';
+  const d = new Date(v), t = new Date(); let yas = t.getFullYear() - d.getFullYear(); if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) yas--;
+  return yas < 18 ? 'Mithland 18 yaş ve üstü içindir; kayıt tamamlanamaz.' : yas > 120 ? 'Geçerli bir doğum tarihi gir.' : '';
+}
+let nickZaman = 0;
 function sunucuGirisBagla(c) {
   if (ESKI_GOOGLE && SUNUCU.google && $('gBtn')) googleCiz($('gBtn'));
-  if ($('gNick')) $('gNick').oninput = e => { ob.girisNick = e.target.value; ob.kayitliNick = false; };
-  if (ob.karAc) { karakterBagla(c); $('ok').onchange = e => { ob.ok = e.target.checked; }; }   // giris.js
+  if ($('gNick')) $('gNick').oninput = e => {   // yazmayı bırakınca nick kayıtlı mı diye bakılır; kayıtlıysa kayıt bölümü gizlenir
+    ob.girisNick = e.target.value; clearTimeout(nickZaman);
+    const n = ob.girisNick.trim();
+    nickZaman = setTimeout(async () => {
+      let k = false; if (/^[\p{L}0-9_]{3,16}$/u.test(n)) { try { k = !!(await api('nick-durum?nick=' + encodeURIComponent(n))).kayitli; } catch (er) {} }
+      if (($('gNick') || {}).value?.trim() !== n) return;
+      ob.kayitliNick = k;
+      if ($('gKayit')) $('gKayit').hidden = k;
+      if ($('gEpAlan')) $('gEpAlan').hidden = !ob.gSifre || k;
+      if ($('gNot')) $('gNot').textContent = k ? 'Bu nick kayıtlı. Senin nick\'in ise şifreni yazıp gir.' : '';
+    }, 350);
+  };
+  if ($('gKayit')) {
+    karakterBagla(c);   // giris.js
+    $('ok').onchange = e => { ob.ok = e.target.checked; };
+    $('bd').onchange = e => { ob.birth = e.target.value; };
+    [['c1', 'terms'], ['c2', 'priv']].forEach(([id, k]) => $(id).onchange = e => { ob.ok2[k] = e.target.checked; });
+  }
   if ($('gSifre')) $('gSifre').oninput = e => { ob.gSifre = e.target.value; if ($('gEpAlan')) $('gEpAlan').hidden = !ob.gSifre || ob.kayitliNick; };
   if ($('gEp')) $('gEp').oninput = e => { ob.gEposta = e.target.value; };
   const devam = async () => {
@@ -61,14 +95,15 @@ function sunucuGirisBagla(c) {
       ob.sifre = sifre; ob.eposta = ep;
     } else { ob.sifre = ''; ob.eposta = ''; }
     ob.nick = nick; ob.method = 'r'; ob.hatirla = true;
-    // Ali isteği (2026-12-18): nick, kurallar ve karakter aynı ekranda; ardından tek son adım (doğum tarihi + şartlar)
-    if (!ob.karAc) { ob.karAc = true; ob.race = ob.race || 'insan'; renderOb(); return; }
-    const low = nick.toLocaleLowerCase('tr');
+    if ($('gKayit') && $('gKayit').hidden) { renderOb(); return; }   // kayıtlı sanılan nick boşa çıktıysa kayıt bölümünü göster
+    if (!$('gKayit')) { ob.karAc = true; ob.race = ob.race || 'insan'; renderOb(); return; }   // eski karakter ekranından gelen kayıtsız nick
+    const low = nick.toLocaleLowerCase('tr'), o = ob.ok2 || {};
+    ob.birth = $('bd').value;
     ob.hataS = yasakBul(low.replace(/_/g, ' ')) ? 'Bu nick sohbet ahlakı filtresine takıldı.'
       : SAKLI_NICK.some(x => x.toLocaleLowerCase('tr') === low) ? 'Bu nick alınmış, başka bir tane dene.'
-      : !ob.ok ? 'Sohbet ahlakı kurallarını onayla.' : '';
+      : dogumHata(ob.birth) || (!o.terms || !o.priv ? 'Hizmet şartlarını ve gizlilik bildirimini onayla.' : !ob.ok ? 'Sohbet ahlakı kurallarını onayla.' : '');
     if (ob.hataS) { renderOb(); return; }
-    ob.step = 'son'; renderOb();
+    kayitBitir($('gGir'));   // giris.js
   };
   if ($('gGir')) { $('gGir').onclick = devam; ['gNick', 'gSifre', 'gEp'].forEach(id => { if ($(id)) $(id).onkeydown = e => { if (e.key === 'Enter') devam(); }; }); }
   if ($('gUnuttum')) $('gUnuttum').onclick = () => { ob.unuttum = true; ob.kodGitti = false; ob.hataS = ''; ob.bilgiS = ''; renderOb(); };
@@ -150,7 +185,7 @@ async function sunucuKarakterKur() {
   } catch (e) {
     if (e.durum === 401) { ob.step = 'g'; ob.hataS = 'Oturumun kapanmış, yeniden giriş yap.'; renderOb(); return false; }
     if (e.alan === 'sifre' || e.alan === 'eposta' || (e.alan === 'nick' && !ob.sunucuHesap)) { ob.step = 'g'; ob.hataS = e.message; renderOb(); return false; }
-    if (e.alan === 'dogum' && !ob.sunucuHesap) { ob.step = 'son'; renderOb(); setTimeout(() => { if ($('bdErr')) $('bdErr').textContent = e.message; }); return false; }
+    if (e.alan === 'dogum' && !ob.sunucuHesap) { ob.step = 'g'; ob.hataS = e.message; renderOb(); return false; }
     if (e.alan === 'nick') { ob.step = 0; ob.err = e.message; renderOb(); return false; }
     if (e.alan === 'dogum') { ob.step = 'd'; renderOb(); setTimeout(() => { if ($('bdErr')) $('bdErr').textContent = e.message; }); return false; }
     if ($('gErr')) $('gErr').textContent = e.message;

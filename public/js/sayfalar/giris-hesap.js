@@ -41,7 +41,7 @@ function renderObPre(c) {
     const T = OB_TXT[ob.lang || 'tr'];
     c.innerHTML = `
       <div class="marka" lang="en">Mithland</div>
-      <div class="step">${SUNUCU ? (ob.karAc ? 'Adım 1 / 2 · Nick ve karakter' : 'Giriş') : 'Adım 1 / 5 · Giriş'}</div>
+      <div class="step">${SUNUCU ? 'Giriş ve kayıt' : 'Adım 1 / 5 · Giriş'}</div>
       <h1>${T.h}</h1><p>${T.p}</p>
       <div class="seg" role="group" aria-label="${T.lang}" style="margin-bottom:14px"><button data-l="tr" aria-pressed="${(ob.lang || 'tr') === 'tr'}">Türkçe</button><button data-l="en" aria-pressed="${ob.lang === 'en'}">English</button></div>
       ${SUNUCU ? sunucuGirisHTML(T, true) : `<div class="btns" style="flex-direction:column;align-items:stretch">${['g','f','a'].map(k => `<button class="btn ghost" data-m="${k}" aria-disabled="true" style="opacity:.55">${T[k]} · ${T.yakinda}</button>`).join('')}<button class="btn" data-m="e">${T.e}</button></div>
@@ -54,33 +54,6 @@ function renderObPre(c) {
     c.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (b.dataset.m !== 'e') { ob.sosyal = true; renderOb(); return; } ob.sosyal = false; ob.method = 'e'; renderOb(); });   // Google/Facebook/Apple: gerçek OAuth bağlanana kadar kapalı
     if ($('emSend')) $('emSend').onclick = () => { const v = $('em').value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { $('emErr').textContent = 'Geçerli bir e-posta yaz.'; return; } ob.email = v; ob.sent = true; renderOb(); };
     if ($('emOk')) $('emOk').onclick = () => { ob.step = 'd'; renderOb(); };
-    return true;
-  }
-  if (ob.step === 'son') {   // sunucu sürümü: tek son adım (doğum tarihi + şartlar), Ali isteği 2026-12-18
-    const o = ob.ok2 = ob.ok2 || {};
-    c.innerHTML = `
-      <div class="step">Adım 2 / 2 · Son adım</div>
-      <h1>Doğum tarihin ve şartlar</h1>
-      <div class="field"><label for="bd">Doğum tarihi</label><input type="date" id="bd" value="${esc(ob.birth || '')}" max="${new Date().toISOString().slice(0, 10)}"><div class="err" id="bdErr"></div></div>
-      <p class="note" style="margin-top:0">Mithland 18 yaş ve üstü içindir. Tarihin kimseye gösterilmez ve sonradan değiştirilemez.</p>
-      <details class="card" style="margin:0 0 8px;padding:12px"><summary>Hizmet şartları (özet, sürüm ${TERMS_V})</summary><p class="note">18 yaş ve üstü. Sohbet ahlakı (Kural 5) her yerde geçerli. İhlaller moderasyon ve galaktik mahkemeyle değerlendirilir. Yıldız tozu ve gelişim puanı paraya çevrilmez.</p></details>
-      <label class="check"><input type="checkbox" id="c1" ${o.terms ? 'checked' : ''}><span>Hizmet şartlarını okudum, kabul ediyorum (zorunlu)</span></label>
-      <details class="card" style="margin:8px 0;padding:12px"><summary>Gizlilik bildirimi ve KVKK aydınlatma metni (özet)</summary><p class="note">Başlamak için e-posta, telefon ya da sosyal hesap istenmez. Nick'ini şifreyle kaydedersen e-postan yalnızca ileride hesap kurtarma için saklanır, kimseye gösterilmez; şifren karıştırılmış (geri çevrilemez) hâlde tutulur. Doğum tarihin yalnızca 18 yaş kontrolü için tutulur. Şikâyet edilen kayıtlar inceleme için işlenir; bu hizmetin parçasıdır, ayrıca rıza istenmez.</p></details>
-      <label class="check"><input type="checkbox" id="c2" ${o.priv ? 'checked' : ''}><span>Gizlilik bildirimini ve KVKK aydınlatma metnini okudum, kabul ediyorum (zorunlu)</span></label>
-      <div class="err" id="sErr"></div>
-      <div class="btns"><button class="btn ghost" id="bk">Geri</button><button class="btn" id="nx">Ana galaksiye in</button></div>`;
-    $('bd').onchange = e => { ob.birth = e.target.value; };
-    [['c1','terms'],['c2','priv']].forEach(([id, k]) => $(id).onchange = e => { o[k] = e.target.checked; });
-    $('bk').onclick = () => { ob.step = 'g'; renderOb(); };
-    $('nx').onclick = () => {
-      const v = $('bd').value; $('bdErr').textContent = ''; $('sErr').textContent = '';
-      if (!v) { $('bdErr').textContent = 'Doğum tarihi girmeden kayıt tamamlanmaz.'; return; }
-      const d = new Date(v), t = new Date(); let age = t.getFullYear() - d.getFullYear(); if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) age--;
-      if (age < 18) { $('bdErr').textContent = 'Uygulama 18 yaş ve üstü içindir; kayıt tamamlanamaz.'; return; }
-      if (age > 120) { $('bdErr').textContent = 'Geçerli bir tarih gir.'; return; }
-      if (!o.terms || !o.priv) { $('sErr').textContent = 'Zorunlu kutuları işaretlemeden kayıt tamamlanmaz.'; return; }
-      ob.birth = v; kayitBitir($('nx'));   // giris.js
-    };
     return true;
   }
   if (ob.step === 'd') {
