@@ -58,18 +58,25 @@ function mithland(evt) {
   if (evt.type === 'msg' && !evt.notice && !botMu(evt.nick)) mKuyruk.push({nick: evt.nick, text: evt.action ? `* ${evt.text}` : evt.text, t: evt.time});
   if (evt.type === 'users' || evt.type === 'status') mKisiDegisti = true;
 }
+// Site yazma sınırı olan bir yerde çalışıyor: kişi listesi en sık dakikada bir gider, hata olursa bekleme süresi uzar (en çok 5 dk)
+let mSonKisi = 0, mHata = 0, mSonraki = 0;
 async function mithlandGonder() {
-  if (!mKuyruk.length && !mKisiDegisti) return;
-  const mesajlar = mKuyruk.splice(0, 50), kisiDegisti = mKisiDegisti;
-  mKisiDegisti = false;
+  const simdi = Date.now();
+  if (simdi < mSonraki) return;
+  const kisiZamani = mKisiDegisti && simdi - mSonKisi >= 60e3;
+  if (!mKuyruk.length && !kisiZamani) return;
+  const mesajlar = mKuyruk.splice(0, 50), kisiDegisti = kisiZamani;
+  if (kisiDegisti) { mKisiDegisti = false; mSonKisi = simdi; }
   const govde = {gx: cfg.mithGx, mesajlar};
   if (kisiDegisti) govde.kisiler = userList().filter(u => !u.bot).map(u => u.nick).slice(0, 100);   // en çok 100 kişi
   try {
     const r = await fetch(`${cfg.mithAdres}/api/irc`, {method: 'POST', headers: {'content-type': 'application/json', authorization: `Bearer ${cfg.mithAnahtar}`}, body: JSON.stringify(govde)});
     if (r.status === 401) return console.log('[mithland] anahtar kabul edilmedi: IRC_ANAHTAR ile anahtar.txt aynı mı?');
     if (!r.ok) throw new Error('HTTP ' + r.status);
+    mHata = 0;
   } catch (e) {
-    console.log('[mithland] gönderilemedi:', e.message);
+    mHata++; mSonraki = Date.now() + Math.min(300e3, 5e3 * 2 ** Math.min(mHata, 6));
+    console.log(`[mithland] gönderilemedi: ${e.message}. ${Math.round((mSonraki - Date.now()) / 1000)} sn sonra yeniden denenecek.`);
     mKuyruk = mesajlar.concat(mKuyruk).slice(-300); if (kisiDegisti) mKisiDegisti = true;
   }
 }
