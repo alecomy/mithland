@@ -16,7 +16,7 @@ GAME_RUN.cizim = function (g) {
       cv.onpointerup = cv.onpointercancel = () => { last = null; };
       const done = () => {
         stopT(); cv.onpointerdown = cv.onpointermove = null; $('cDone').disabled = true;
-        const ok = Math.random() < (ink > 250 ? .78 : ink > 60 ? .4 : .1);
+        const oL = levelOf((rakipBul(g.opp) || {xp: 0}).xp), ok = Math.random() < (ink > 250 ? .72 : ink > 60 ? .36 : .08) + oL / 300;   // deneyimli bot biraz daha iyi bilir
         const guess = ok ? w : rnd(DRAW_WORDS.filter(x => x !== w));
         setTimeout(() => { duelSay(g.opp, ok ? `Bence bu bir ${guess.toLocaleLowerCase('tr')}!` : `Hmm… ${guess.toLocaleLowerCase('tr')} mi?`); if (ok) score++; toast(ok ? `${esc(g.opp)} çizimini bildi: +1` : `${esc(g.opp)} bilemedi (${esc(guess)} dedi).`); round++; setTimeout(next, 900); }, 1500);
       };

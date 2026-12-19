@@ -72,6 +72,7 @@ Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `cons
 ## Oyunlar (js/oyunlar/, yalnızca oyunlar.html)
 | Dosya | Ne yapar |
 |---|---|
+| rakip-botlar.js | Hazır bekleyen oyun botları (`OYUN_BOTLARI`, adları Gamer_…). Yalnızca iki kişilik oyunlarda rakip olurlar; S.bots'a girmez, meydana yazmazlar |
 | cerceve.js | Oyun penceresi, düello sohbeti, bitiş ekranı, toz ödülü, `GAME_RUN` nesnesi |
 | veri.js | Kelimeler, bilmece soruları, çizim şekilleri |
 | toz.js, kelime.js, bilmece.js, kosu.js, pong.js, cizim.js | Her oyun kendi dosyasında: `GAME_RUN.<ad> = function (g) { ... }` |
@@ -243,3 +244,4 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 ## IRC botlarını ayıklama (Ali isteği, 2026-12-19)
 - Köprü (`kopru/server.js` `botMu`): WHO B bayrağı, servis/bot adları, gerçek adda "bot", `IRC_BOTLAR`. Botların mesajları ve NOTICE siteye gitmez, kişi listesine girmez.
 - Sunucu (`sunucu/meydan.js` `IRC_SERVIS`): servis ve bot adlarını bir daha süzer (güvenlik ağı).
+- **Oyun botları** (2026-12-19, Ali isteği): Meteor düellosu ve Çiz ve bil'de "Rastgele rakiple oyna" canlıda da çalışır; rakip `js/oyunlar/rakip-botlar.js` içindeki hazır bekleyen botlardan biridir (adında Gamer, Lv 3–28, kolay/orta/zor). Oyuncu listeden belli bir botu da seçebilir. Botlar meydanda, Meydandakiler'de ve özel sohbette yoktur. sw.js SURUM mithland-v28, sunucu 3.6.3. "Gamer" ile başlayan nick alınamaz (kurallar.js `botNickMi`, istemcide giris.js ve giris-sunucu.js).

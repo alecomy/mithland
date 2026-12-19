@@ -10,9 +10,9 @@ function sayfaCiz(main) {
   const dustLeft = GAME_DUST_DAILY - (S.gd && S.gd.day === S.day ? S.gd.amt : 0);
   main.innerHTML = `<div class="pad">
     ${subNav()}
-    <div class="sys">Oyunlar yıldız tozu kazandırır: oynamak ✦ ${GAME_DUST_PLAY}, kazanmak ✦ ${GAME_DUST_WIN}. Bugün oyunlardan kazanabileceğin: ✦ ${Math.max(0, dustLeft)}. XP ve level yalnızca sohbetle gelir. İki kişilik oyunlarda rakip bottur.</div>
+    <div class="sys">Oyunlar yıldız tozu kazandırır: oynamak ✦ ${GAME_DUST_PLAY}, kazanmak ✦ ${GAME_DUST_WIN}. Bugün oyunlardan kazanabileceğin: ✦ ${Math.max(0, dustLeft)}. XP ve level yalnızca sohbetle gelir. İki kişilik oyunlarda rakip, adında Gamer geçen hazır bekleyen bottur.</div>
     <div class="shop">${GAMES.map(([k, n, d, , , , two]) => { const s2 = (S.me.g || {})[k]; return `<div class="sk"><b>${n}</b><small>${d}</small><small style="color:var(--gold)">Oynama ✦ ${GAME_DUST_PLAY} · Kazanma ✦ ${GAME_DUST_WIN}</small><small>${s2 && s2.plays ? `En iyi: ${k === 'pong' ? s2.wins + ' galibiyet' : s2.best} · ${s2.plays} oyun` : 'Henüz oynamadın'}</small>${two
-      ? `<button class="btn" data-play="${k}" data-opp="rnd">Rastgele rakiple oyna</button><button class="btn ghost" data-inv="${k}" aria-expanded="false">Arkadaşını davet et</button><div class="seg" data-invl="${k}" hidden></div><small class="note" data-msg="${k}"></small>`
+      ? `<button class="btn" data-play="${k}" data-opp="rnd">Rastgele rakiple oyna</button><small class="note">Hazır bekleyen botlar:</small><div class="seg" role="group" aria-label="Hazır bekleyen botlar">${OYUN_BOTLARI.map(o => `<button data-play="${k}" data-bot="${esc(o.nick)}" title="${o.zor}">${esc(o.nick)} · Lv ${o.L}</button>`).join('')}</div><button class="btn ghost" data-inv="${k}" aria-expanded="false">Arkadaşını davet et</button><div class="seg" data-invl="${k}" hidden></div><small class="note" data-msg="${k}"></small>`
       : `<button class="btn" data-play="${k}">Oyna</button>`}</div>`; }).join('')}</div>
     <div class="card"><h2>Skor tablosu</h2>
       <div class="seg" style="margin-bottom:12px">${GAMES.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === g}">${n}</button>`).join('')}</div>
@@ -29,8 +29,8 @@ function sayfaCiz(main) {
   main.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { S.game = b.dataset.g; save(); renderMain(); });
   main.querySelectorAll('[data-play]').forEach(b => b.onclick = () => {
     const k = b.dataset.play;
-    if (b.dataset.opp && CANLI) { toast('Rakiple canlı oyun bir sonraki aşamada açılacak. Şimdilik tek başına oyna.'); return; }
-    if (b.dataset.opp) { const o = rnd(S.bots.filter(x => S.dm[x.nick]?.st !== 'blocked')); toast(`Eşleşme: ${esc(o.nick)} (Lv ${levelOf(o.xp)})`); openGame(k, o.nick); }
+    // Gerçek kişiyle eşleşme henüz yok: rakip, hazır bekleyen oyun botlarından biri (rakip-botlar.js)
+    if (b.dataset.opp || b.dataset.bot) { const o = oyunBotu(b.dataset.bot) || rnd(OYUN_BOTLARI); toast(`Rakibin: ${esc(o.nick)} (Lv ${o.L} · ${o.zor})`); openGame(k, o.nick); }
     else openGame(k);
   });
   main.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {

@@ -1,7 +1,7 @@
 // ---------- Oyun: Meteor düellosu (iki kişilik) ----------
 GAME_RUN.pong = function (g) {
   $('gStage').innerHTML = '<canvas id="cv" width="640" height="360" class="gcv" aria-label="Meteor düellosu: kalkanını parmağınla ya da yukarı aşağı oklarla oynat"></canvas><p class="note" style="margin:4px 0 0;text-align:center">Kalkanını parmağınla ya da ↑ ↓ tuşlarıyla oynat. 5 sayı alan kazanır.</p>';
-  const cv = $('cv'), x = cv.getContext('2d'), oL = levelOf(bot(g.opp).xp);
+  const cv = $('cv'), x = cv.getContext('2d'), oL = levelOf(rakipBul(g.opp).xp);
   let me = 150, op = 150, bx = 320, by = 180, vx = 5, vy = 2.5, a = 0, b = 0, run = true, raf, keys = {};
   const aiSp = 3 + oL / 10;   // rakibin hızı leveline göre
   const toY = e => { const r = cv.getBoundingClientRect(); me = Math.max(0, Math.min(300, (e.clientY - r.top) / r.height * 360 - 30)); };

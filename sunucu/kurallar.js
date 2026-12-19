@@ -23,6 +23,9 @@ export const OZEL_SOHBET_LV = 11;            // Kural 10: özel sohbete yalnızc
 export const SAKLI_NICK = ['Vega', 'Altair', 'Rigel', 'Yolcu_17', 'Sirius', 'Atlas', 'Lumen', 'Kuzgun', 'Defne', 'Ece_42',
   'Orion', 'Lara', 'Deniz', 'Pusula', 'Kayra', 'Nehir', 'Zehra', 'Tuna', 'Tarkan', 'Tarvos', 'Mithland', 'Admin', 'Moderator', 'Moderatör'];
 
+// "Gamer" ile başlayan nickler oyun botlarına ayrıldı (public/js/oyunlar/rakip-botlar.js); Ali botları adından tanır
+export const botNickMi = nick => /^gamer/i.test(String(nick || ''));
+
 // Günlük sınırlar Türkiye gününe göre sıfırlanır (UTC+3, yaz saati yok)
 export const gun = (t = Date.now()) => new Date(t + 3 * 3600e3).toISOString().slice(0, 10);
 
