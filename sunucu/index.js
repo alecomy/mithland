@@ -21,6 +21,7 @@
 //   POST /api/puan                   {mesaj, olcutler}  bir mesajı puanla (Kural 1)
 //   POST /api/cikis                  oturumu kapat
 //   GET  /api/canli?gx=ana           canlı meydan (WebSocket). Misafir yalnızca izler
+//   POST /api/irc {gx?, mesajlar}    IRC köprüsü (kopru/server.js) Zurna sohbetini Genel akışa yansıtır. Anahtar: IRC_ANAHTAR (gizli)
 //   GET  /api/kutu                   kişisel bildirim kutusu (WebSocket): özel mesaj, davet, arkadaşlık
 //   GET  /api/sosyal                 arkadaşlar, istekler, engellenenler, özel sohbetler
 //   POST /api/arkadas {nick, is}     is: istek | kabul | red | sil
@@ -32,7 +33,7 @@
 //   POST /api/ilerleme/topla         biten görev ve rozetlerin yıldız tozunu al
 //   POST /api/ilerleme/unvan {id} · POST /api/yetenek/gelistir {id} · POST /api/yetenek/not {metin}
 //   GET  /api/mod/sikayetler · POST /api/mod/karar {id, hakli, not}   yalnızca MODERATORLER (wrangler.jsonc)
-import {json, hata, govdeAl, kokenUygun} from './yardim.js';
+import {json, hata, govdeAl, kokenUygun, ozet} from './yardim.js';
 import {semaHazirla} from './veritabani.js';
 import {oturumAc, oturumHesap, oturumKapat} from './oturum.js';
 import {googleDogrula} from './google.js';
@@ -108,6 +109,7 @@ async function api(istek, env, url) {
     catch (e) { return hata('Oda hatası: ' + e.message, 500); }
   }
   if (yol === '/api/canli') return canli(istek, env, url, db);
+  if (yol === '/api/irc' && yaz) return ircAl(istek, env, url);
 
   // Buradan sonrası oturum ister
   const hesap = await oturumHesap(db, istek);
@@ -162,6 +164,22 @@ async function api(istek, env, url) {
   }
   return hata('Bulunamadı', 404);
 }
+
+// IRC köprüsü (Ali isteği 2026-12-19): bilgisayardaki kopru/server.js, Zurna #sohbet mesajlarını buraya yollar.
+// Yalnızca doğru anahtarla gelir (Cloudflare'de gizli değişken IRC_ANAHTAR). Anahtar yoksa uç kapalıdır.
+async function ircAl(istek, env, url) {
+  const beklenen = env.IRC_ANAHTAR || '';
+  const gelen = (istek.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!beklenen || !(await anahtarEsit(gelen, beklenen))) return hata('İzin yok', 401);
+  const g = (await govdeAl(istek)) || {};
+  const gx = /^[a-z0-9-]{1,24}$/.test(g.gx || '') ? g.gx : 'ana';
+  const mesajlar = (Array.isArray(g.mesajlar) ? g.mesajlar : []).slice(0, 50);
+  const kisiler = Array.isArray(g.kisiler) ? g.kisiler.slice(0, 300).map(String) : undefined;   // kanalda olanlar (kişi listesi)
+  if (!mesajlar.length && !kisiler) return json({ok: true, eklenen: 0});
+  const r = await env.MEYDAN.get(odaKimligi(env, gx)).fetch('https://meydan/irc', {method: 'POST', headers: {'x-is': 'irc'}, body: JSON.stringify({mesajlar, kisiler})});
+  return new Response(await r.text(), {status: r.status, headers: {'content-type': 'application/json'}});
+}
+const anahtarEsit = async (a, b) => (await ozet(String(a))) === (await ozet(String(b)));
 
 // Canlı meydana bağlan: oturum varsa karakterle, yoksa misafir olarak (yalnızca izler)
 async function canli(istek, env, url, db) {

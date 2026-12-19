@@ -27,6 +27,7 @@ export class Meydan extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS balon (id TEXT PRIMARY KEY, k TEXT, baslik TEXT, acilis INTEGER, kapali INTEGER DEFAULT 0)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS uzakta (hesap TEXT PRIMARY KEY, nick TEXT, irk TEXT, av INTEGER, xp INTEGER, unvan TEXT, notu TEXT, bitis INTEGER, sinir INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS bekleyen (id TEXT PRIMARY KEY, hesap TEXT, veri TEXT, t INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS irc_kisi (nick TEXT PRIMARY KEY, t INTEGER)`);   // IRC köprüsü: kanalda olanlar
   }
 
   // Yeni bağlantı (Worker oturumu doğruladı, kim olduğunu x-kim başlığında yolladı)
@@ -34,6 +35,7 @@ export class Meydan extends DurableObject {
     const u = new URL(istek.url);
     const is = istek.headers.get('x-is');
     if (is === 'bildir') return this.bildir(await istek.json());
+    if (is === 'irc') return this.irc(await istek.json());
     if (istek.headers.get('upgrade') !== 'websocket') return Response.json({ok: true, mesaj: this.sql.exec('SELECT COUNT(*) AS n FROM mesaj').one().n, bagli: this.ctx.getWebSockets().length});
     const kim = JSON.parse(decodeURIComponent(istek.headers.get('x-kim') || '%7B%7D'));
     const gx = u.searchParams.get('gx') || 'ana';
@@ -76,6 +78,7 @@ export class Meydan extends DurableObject {
   kisiler(haric) {
     const gor = new Map();
     for (const ws of this.ctx.getWebSockets()) { if (ws === haric) continue; const a = ws.deserializeAttachment(); if (a && !a.misafir) gor.set(a.hesap, {nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, unvan: a.unvan || ''}); }
+    for (const p of this.ircKisileri()) gor.set('irc:' + p.nick, {nick: p.nick, irk: p.irk, av: p.av, xp: p.xp, unvan: 'Zurna'});
     for (const u of this.uzaktakiler()) if (!gor.has(u.hesap)) gor.set(u.hesap, {nick: u.nick, irk: u.irk, av: u.av, xp: u.xp, unvan: u.unvan || '', uzakta: true, bitis: u.bitis, notu: u.notu || ''});
     return [...gor.values()];
   }
@@ -169,6 +172,33 @@ export class Meydan extends DurableObject {
     return new Response('ok');
   }
 
+  // IRC köprüsünden gelenler (Zurna #sohbet, kopru/server.js): mesajlar Genel akışa yazılır, kanaldaki kişiler listede görünür.
+  // Nick'in sonuna ·zurna eklenir. Her nick, Mithland'ın kendi ırk ve avatarlarından birini seçmiş gibi görünür
+  // (rastgele ama hep aynı: nick'ten hesaplanır). Denetimden geçmeyen mesaj atılır (Kural 5). Puanlanamaz, XP almaz.
+  irc(v) {
+    if (Array.isArray(v.kisiler)) {   // köprü 5 dakikada bir tazeler; 15 dakika haber gelmezse liste boş sayılır
+      this.sql.exec(`DELETE FROM irc_kisi`);
+      for (const n of v.kisiler.slice(0, 300)) { const ad = ircAd(n); if (ad) this.sql.exec(`INSERT OR IGNORE INTO irc_kisi (nick, t) VALUES (?, ?)`, ad, Date.now()); }
+      this.kisilerYay();
+    }
+    let eklenen = 0;
+    for (const x of (v.mesajlar || [])) {
+      const ad = ircAd(x.nick);
+      const metin = String(x.text || '').replace(/[\x00-\x1f]/g, '').trim().slice(0, 500);
+      if (!ad || !metin || denetle(metin)) continue;
+      const m = {id: 'i' + id(), hesap: null, ...ircKisi(ad), metin, t: Date.now(), k: null, balon: 'genel', yanit: null};
+      this.sql.exec(`INSERT INTO mesaj (id, hesap, nick, irk, av, xp, metin, t, k, balon, yanit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        m.id, m.hesap, m.nick, m.irk, m.av, m.xp, m.metin, m.t, m.k, m.balon, m.yanit);
+      this.yay({tip: 'mesaj', m: disari(m)});
+      eklenen++;
+    }
+    if (eklenen) this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);
+    return Response.json({ok: true, eklenen});
+  }
+  ircKisileri() {
+    return this.sql.exec(`SELECT nick FROM irc_kisi WHERE t > ?`, Date.now() - 15 * 60e3).toArray().map(r => ircKisi(r.nick));
+  }
+
   async webSocketClose(ws) {
     try { ws.close(); } catch (e) {}
     const a = ws.deserializeAttachment();
@@ -183,6 +213,15 @@ export class Meydan extends DurableObject {
     this.kisilerYay(ws);
   }
   async webSocketError(ws) { this.kisilerYay(ws); }
+}
+
+// IRC nick'i: izin verilen harfler, en çok 14 karakter. Görünüm: nick'ten hesaplanan ırk ve avatar (insan, elf, kadim × 5)
+const ircAd = n => String(n || '').replace(/[^\w\-\[\]\\^{}|`]/g, '').slice(0, 14);
+const IRKLAR = ['insan', 'elf', 'kadim'];
+function ircKisi(ad) {
+  let h = 2166136261; for (const c of ad.toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h >>>= 0;
+  return {nick: ad + '·zurna', irk: IRKLAR[h % 3], av: Math.floor(h / 3) % 5, xp: 0};
 }
 
 // İstemciye giden mesaj: hesap kimliği gitmez
