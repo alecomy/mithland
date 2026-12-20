@@ -1,0 +1,6 @@
+# Güvenlik başlıkları (Ali onayı 2026-12-20). Cloudflare statik dosya sunucusu bu dosyayı okur, siteye yayınlanmaz.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

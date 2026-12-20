@@ -55,9 +55,21 @@ const SURUM = '3.6.3';
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
 
+// Giriş ve kayıt deneme sınırı (Ali onayı 2026-12-20): aynı IP'den dakikada en çok GIRIS_SINIR (10) giriş/şifre isteği,
+// KAYIT_SINIR (5) yeni hesap. Sayaçlar Cloudflare'in Rate Limiting bağlantısında tutulur (wrangler.jsonc "ratelimits"), veritabanına yazmaz.
+// Bağlantı yoksa (yerel deneme) sınır uygulanmaz.
+const GIRIS_YOLLARI = new Set(['/api/giris/rumuz', '/api/giris/google', '/api/giris/eposta', '/api/sifirla/kod', '/api/sifirla/onay', '/api/sifre', '/api/nick-kaydet', '/api/nick-kaydet/kod', '/api/nick-kaydet/onay']);
+async function sinirAsildi(env, istek, yol) {
+  const sinir = yol === '/api/kayit' ? env.KAYIT_SINIR : GIRIS_YOLLARI.has(yol) ? env.GIRIS_SINIR : null;
+  if (!sinir) return false;
+  const ip = istek.headers.get('cf-connecting-ip') || 'bilinmiyor';
+  try { return !(await sinir.limit({key: ip})).success; } catch (e) { console.log('sınır', e.message); return false; }
+}
+
 async function api(istek, env, url) {
   const db = env.DB, yol = url.pathname.replace(/\/+$/, ''), yaz = istek.method === 'POST';
   if (yaz && !kokenUygun(istek)) return hata('İzin verilmeyen kaynak', 403);
+  if (yaz && (await sinirAsildi(env, istek, yol))) return hata('Çok fazla deneme yapıldı. Bir dakika bekleyip yeniden dene.', 429);
   if (yol === '/api/durum') return json({surum: SURUM, rumuz: true, google: env.GOOGLE_CLIENT_ID || null, eposta: !!env.EMAIL});   // Ali kararı: ekranda yalnızca rumuz + şifre; Google eski hesaplar için gizli yol (giris.html?google)
   await semaHazirla(db);
 
@@ -127,8 +139,9 @@ async function api(istek, env, url) {
   if (yol === '/api/karakter' && yaz) return sonuc(await karakterKur(db, hesap, await govdeAl(istek)));
   if (yol === '/api/onay' && yaz) return sonuc(await onayYenile(db, hesap, await govdeAl(istek)));
   if (yol === '/api/kutu') {
-    if (istek.headers.get('upgrade') !== 'websocket') return hata('WebSocket bekleniyor', 426);
-    const ileri = new Request(istek); ileri.headers.delete('cookie');
+    if (istek.method !== 'GET' || istek.headers.get('upgrade') !== 'websocket') return hata('WebSocket bekleniyor', 426);
+    if (!kokenUygun(istek)) return hata('İzin verilmeyen kaynak', 403);
+    const ileri = new Request(istek); ileri.headers.delete('cookie'); ileri.headers.delete('x-is');
     return env.KUTU.get(env.KUTU.idFromName('kutu:' + hesap.id)).fetch(ileri);
   }
   if (yol === '/api/sosyal' && !yaz) return json(await sosyalDurum(db, hesap));
@@ -183,7 +196,8 @@ const anahtarEsit = async (a, b) => (await ozet(String(a))) === (await ozet(Stri
 
 // Canlı meydana bağlan: oturum varsa karakterle, yoksa misafir olarak (yalnızca izler)
 async function canli(istek, env, url, db) {
-  if (istek.headers.get('upgrade') !== 'websocket') return hata('WebSocket bekleniyor', 426);
+  if (istek.method !== 'GET' || istek.headers.get('upgrade') !== 'websocket') return hata('WebSocket bekleniyor', 426);
+  if (!kokenUygun(istek)) return hata('İzin verilmeyen kaynak', 403);   // başka sitelerden açılan bağlantılar (CSWSH)
   const gx = url.searchParams.get('gx') || 'ana';
   if (!/^[a-z0-9-]{1,24}$/.test(gx)) return hata('Geçersiz galaksi', 400);
   const hesap = await oturumHesap(db, istek);
@@ -198,6 +212,7 @@ async function canli(istek, env, url, db) {
   const ileri = new Request(istek);
   ileri.headers.set('x-kim', encodeURIComponent(JSON.stringify(kim)));
   ileri.headers.delete('cookie');
+  ileri.headers.delete('x-is');   // x-is yalnızca sunucunun kendi iç istekleri içindir (irc, bildir). Tarayıcıdan gelirse odaya geçmez
   return stub.fetch(ileri);
 }
 
