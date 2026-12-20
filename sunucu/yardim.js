@@ -1,6 +1,6 @@
 // ---------- Küçük yardımcılar: JSON yanıtı, rastgele anahtar, özet ----------
 export const json = (veri, durum = 200, basliklar = {}) =>
-  new Response(JSON.stringify(veri), {status: durum, headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...basliklar}});
+  new Response(JSON.stringify(veri), {status: durum, headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...basliklar}});
 export const hata = (mesaj, durum = 400, ek = {}) => json({hata: mesaj, ...ek}, durum);
 
 export const b64url = bayt => btoa(String.fromCharCode(...bayt)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
