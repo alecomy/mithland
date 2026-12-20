@@ -51,14 +51,6 @@
 .composer input{flex:1;font-size:16px;padding:11px 14px;border-radius:999px;border:1px solid var(--line);background:var(--pan2)}
 .composer .send{min-width:76px;min-height:44px;border-radius:999px;background:var(--vio);color:#0B0F1E;font-weight:700}
 .composer .hint{font-size:12px;color:var(--mut);margin:0 6px 6px}
-/* Genel akıştaki konu sayacı: 5 kişiye ulaşan konu balona dönüşür */
-.konupano{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#12162Ccc;font-size:13px}
-.konupano>b{width:100%;font-size:13px;color:var(--gold)}
-.konupano>small{color:var(--mut)}
-.konupano .note{width:100%}
-.kp{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#1C2244}
-.kp i{--p:0;width:42px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--gold) calc(var(--p) * 100%),#3A3F74 calc(var(--p) * 100%))}
-.kp small{color:var(--mut)}
 .alinti{font-size:13px;color:var(--mut);border-inline-start:3px solid var(--vio);padding:2px 8px;margin:4px 0;background:#0B0F1E80;border-radius:4px;overflow-wrap:anywhere}
 .alinti b{color:var(--vio2);margin-inline-end:4px}
 .bahis{color:var(--vio2);font-weight:600}.bahis.ben{color:var(--gold)}
