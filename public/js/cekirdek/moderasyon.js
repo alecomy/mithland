@@ -4,11 +4,12 @@ const XP_CUT = 150;               // TAHMİN: XP kesintisi
 const BAN_MS = 60 * 60000;        // TAHMİN: süreli uzaklaştırma 1 saat (denemede kısa)
 const KADEME = ['Uyarı','Kısa süreli susturma (10 dk)','XP kesintisi (150 XP)','Süreli uzaklaştırma (1 saat)'];
 const blockedUntil = () => Math.max(S.me.mute || 0, S.me.ban || 0);
-function blockReason() {
+function blockReason(where) {
+  const yeralti = where === 'meydan' && (S.gx || 'ana') === 'yeralti';   // yeraltında ceza sürerken de yazılır (Ali isteği 2026-12-20)
   if (S.me.misafir) return 'Misafirler yalnızca izleyebilir. Yazmak için kayıt ol (Kural 6).';
   if (S.me.kapali) return `Hesabın kapatıldı (Kural 6, çocukların korunması). Bu kopyada Giriş > "Bu karakter benim değil" ile yeni kayıt açabilirsin.`;
-  if ((S.me.ban || 0) > now()) return `Uzaklaştırıldın: ${Math.ceil((S.me.ban - now()) / 60000)} dk daha yazamazsın (Kural 6, kademe 4).`;
-  if ((S.me.mute || 0) > now()) return `Susturuldun: ${Math.ceil((S.me.mute - now()) / 60000)} dk daha yazamazsın (Kural 6, kademe 2).`;
+  if (!yeralti && (S.me.ban || 0) > now()) return `Uzaklaştırıldın: ${Math.ceil((S.me.ban - now()) / 60000)} dk daha yazamazsın (Kural 6, kademe 4).`;
+  if (!yeralti && (S.me.mute || 0) > now()) return `Susturuldun: ${Math.ceil((S.me.mute - now()) / 60000)} dk daha yazamazsın (Kural 6, kademe 2).`;
   if ((S.me.lock || 0) > now()) return `Hesabında inceleme kilidi var: ${Math.ceil((S.me.lock - now()) / 60000)} dk (Kural 13.1).`;
   return '';
 }
@@ -21,7 +22,7 @@ function applyPenalty(lv, who = S.me) {
 }
 // Mesaj kontrolü. true: gönderilebilir. where: 'meydan' | 'dm' | 'duel'. Kurallar denetim.js'de.
 function moderate(t, where = 'meydan') {
-  const br = blockReason(); if (br) { toast(esc(br), 'red'); return false; }
+  const br = blockReason(where); if (br) { toast(esc(br), 'red'); return false; }
   const ic = icerikBul(t);   // denetim-ek.js: çocuk koruma, yaş, tehdit, küfür, kişisel bilgi, link
   const kucuk = akisKontrol(S.me, t) || (ic ? '' : anlamKontrol(t));   // flood, tekrar, tek harf, anlamsız
   if (kucuk) { kucukIhlal(kucuk); return false; }

@@ -68,7 +68,8 @@ function lifecycle() {
   openAll().forEach(b => { if (life(b).p <= 0) { b.closed = true; changed = true; S.log.unshift({t: now(), k:'out', txt:`“${b.title}” balonu kapandı`, calc:'Sohbet durduğu için ömrü doldu'}); if (S.me) toast(`“${esc(b.title)}” balonu sessiz kaldığı için kapandı.`); } });
   if (S.me) {   // durum ya da etkinlik bittiyse ana galaksiye dön
     const g = gxOf(S.gx || 'ana');
-    if ((g[5] === 'durum' && !(S.me.status && S.me.status.until > now())) || (g[5] === 'etkinlik' && !derbiOpen())) { S.gx = 'ana'; S.view = null; setSky('ana'); toast(g[5] === 'durum' ? 'Durumun kendiliğinden kalktı, ana galaksiye döndün.' : 'Etkinlik bitti, evren kapandı. Ana galaksiye döndün.'); changed = true; }
+    if (g[5] === 'ceza' && !yeraltinda()) { yeraltiGec('ana', null, 'Cezan bitti, yeraltından çıktın.'); changed = true; }
+    else if ((g[5] === 'durum' && !(S.me.status && S.me.status.until > now())) || (g[5] === 'etkinlik' && !derbiOpen())) { S.gx = 'ana'; S.view = null; setSky('ana'); toast(g[5] === 'durum' ? 'Durumun kendiliğinden kalktı, ana galaksiye döndün.' : 'Etkinlik bitti, evren kapandı. Ana galaksiye döndün.'); changed = true; }
   }
   genelB(S.gx || 'ana');
   S.balloons = S.balloons.filter(b => b.genel || !b.closed || now() - lastT(b) < 24 * 3600e3);

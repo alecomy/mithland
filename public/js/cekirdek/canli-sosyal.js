@@ -64,6 +64,9 @@ async function benYenile() {
   try { const b = await api('ben'); if (!b.hesap || !b.karakter) return;
     S.me.xp = b.karakter.xp; S.me.moderator = !!b.moderator; S.me.sifreli = !!b.hesap.sifreli; S.me.kayitli = !!b.karakter.kayitli;
     if (b.ceza) { S.me.mute = b.ceza.susturma || 0; S.me.ban = b.ceza.uzak || 0; S.me.pen = b.ceza.kademe || 0; }
+    // Şikâyetle ceza geldiyse (kutu 'ceza' bildirimi) beklemeden yeraltına in (Ali isteği 2026-12-20)
+    const bitis = Math.max(S.me.mute || 0, S.me.ban || 0);
+    if (bitis > now() && (S.gx || 'ana') !== 'yeralti') yeraltiGec('yeralti', {bitis, ad: S.me.ban > now() ? KADEME[3] : KADEME[1]}, 'Ceza aldın. Bitene kadar yeraltı evrenindesin.');
     save(); renderHead();
   } catch (e) {}
 }

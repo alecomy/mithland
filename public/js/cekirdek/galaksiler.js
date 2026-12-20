@@ -10,14 +10,17 @@ const GX = [   // [id, ad, açıklama, gereken level, renk, tür]
   ['yolda','Yoldakiler','Otobüste, trende, uçakta olanlar',0,'#1E2A44','durum'],
   ['gece','Gece kuşları','Uyuyamayanlar',0,'#0E0F2E','durum'],
   ['kahve','Kahve molası','Kısa bir ara verenler',0,'#3A2618','durum'],
-  ['nobet','Nöbetteyim','Gece nöbeti tutanlar',0,'#14303A','durum']
+  ['nobet','Nöbetteyim','Gece nöbeti tutanlar',0,'#14303A','durum'],
+  // Yeraltı evreni (Ali isteği 2026-12-20): küfür vb. yüzünden susturulan ya da uzaklaştırılan kişi atılmaz, buraya ışınlanır.
+  // Ceza bitene kadar burada kalır, buradakilerle konuşabilir, puan verilmez. Kendi isteğiyle girilmez, çıkılmaz.
+  ['yeralti','Yeraltı evreni','Cezası bitene kadar bekleyenler',0,'#0B0508','ceza']
 ];
 const gxOf = id => GX.find(g => g[0] === id) || GX[0];
 // Her galaksinin kendine ait parlak vurgu rengi ve simgesi: başlık şeridi, arka plan tonu, Genel sekmesi ve varış ekranı bununla boyanır.
 // Ali kararı (2026-12-19): her galaksinin rengi diğerlerinde olmayan, birbirinden farklı bir renk.
 const GX_RENK = {ana:'#8B7CF6', muzik:'#3FA9F5', yemek:'#FF8A3D', sinema:'#E05BD0', futbol:'#3DDC84', kadim:'#E8C547',
-  derbi:'#FF4D5E', yolda:'#2EC4B6', gece:'#C9D4EE', kahve:'#C8925A', nobet:'#B5E655'};
-const GX_SIMGE = {ana:'✦', muzik:'♪', yemek:'◉', sinema:'▶', futbol:'⚽', kadim:'❖', derbi:'⚑', yolda:'➜', gece:'☾', kahve:'☕', nobet:'✚'};
+  derbi:'#FF4D5E', yolda:'#2EC4B6', gece:'#C9D4EE', kahve:'#C8925A', nobet:'#B5E655', yeralti:'#B3263A'};
+const GX_SIMGE = {ana:'✦', muzik:'♪', yemek:'◉', sinema:'▶', futbol:'⚽', kadim:'❖', derbi:'⚑', yolda:'➜', gece:'☾', kahve:'☕', nobet:'✚', yeralti:'▼'};
 const gxRenk = id => GX_RENK[id] || GX_RENK.ana;
 const GX_TOPICS = [
   {id:'m1', gx:'muzik', title:'Bu akşamın şarkısı', who:['Orun','Selin','Nova'], lines:['Bu akşam eski plaklara döndüm.','{x}, önerdiğin albümü baştan sona dinledim.','Yağmurda piyano dinlemek gibisi yok.','Herkes bir şarkı yazsın, liste yapalım.']},
@@ -69,8 +72,12 @@ function derbiBaslangic() {   // bu haftanın (ya da sonraki) derbi başlangıc�
   return d.getTime();
 }
 const derbiOpen = () => { const b = derbiBaslangic(); S.derbi = {start: b}; return now() >= b && now() < b + DERBI_LEN; };
+// Yeraltında mı? (ceza süresi sunucudan gelir: canli.js)
+const yeraltinda = () => !!(S.yeralti && S.yeralti.bitis > now());
 function gxLocked(id) {
   const g = gxOf(id), L = levelOf(S.me.xp);
+  if (g[5] === 'ceza') return yeraltinda() ? '' : 'Buraya yalnızca cezası sürenler düşer';
+  if (yeraltinda()) return `Cezan bitene kadar yeraltındasın (${Math.ceil((S.yeralti.bitis - now()) / 60000)} dk)`;
   if (L < g[3]) return `Level ${g[3]}'de açılır`;
   if (g[5] === 'etkinlik' && !derbiOpen()) return 'Etkinlik bitti, evren kapandı';
   if (g[5] === 'durum' && !(S.me.status && S.me.status.id === id && S.me.status.until > now())) return 'Önce bu durumu seç';
@@ -78,7 +85,7 @@ function gxLocked(id) {
 }
 function setSky(id) {
   const g = gxOf(id);
-  arkaplanAyarla(g[0]);   // gorsel.js: dikey ekranda -dikey görsel (varsa), yoksa yatay
+  arkaplanAyarla(g[0] === 'yeralti' ? 'gece' : g[0]);   // gorsel.js: dikey ekranda -dikey görsel (varsa), yoksa yatay. Yeraltı: gece görseli, CSS ile karartılır
   // Galaksi teması: body'ye renk değişkenleri, başlığa simge rozeti
   const b = document.body; b.dataset.gx = g[0];
   b.style.setProperty('--gx', gxRenk(g[0])); b.style.setProperty('--gxkoyu', g[4]);
@@ -95,6 +102,17 @@ function varisGoster(id) {
   d.style.setProperty('--gx', gxRenk(g[0]));
   d.innerHTML = `<div class="vk"><span class="vs">${GX_SIMGE[g[0]] || '✦'}</span><small>Şu an buradasın</small><b>${esc(g[1])}</b><span class="vd">${esc(g[2])}</span></div>`;
   d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 2200);
+}
+// Yeraltına in ya da çık (yalnızca canlı meydanda; sunucu da aynı kuralı uygular, index.js canli())
+function yeraltiGec(gx, ceza, text) {
+  if (gx === 'yeralti') S.yeralti = {bitis: ceza.bitis, ad: ceza.ad, onceki: (S.gx || 'ana') === 'yeralti' ? ((S.yeralti || {}).onceki || 'ana') : (S.gx || 'ana')};
+  else { gx = gx === 'ana' && S.yeralti && S.yeralti.onceki ? S.yeralti.onceki : gx; S.yeralti = null; }
+  const degisti = (S.gx || 'ana') !== gx;
+  S.gx = gx; S.sel = 'g-' + gx; S.view = 'genel';
+  if (degisti) { setSky(gx); varisGoster(gx); }
+  if (text) toast(esc(text), gx === 'yeralti' ? 'red' : 'gold');
+  if (typeof canliBaglan === 'function') canliBaglan();
+  save(); renderAll();
 }
 function travel(id) {
   const why = gxLocked(id); if (why) { toast(esc(why), 'red'); return; }

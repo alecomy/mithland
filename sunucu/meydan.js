@@ -5,7 +5,7 @@
 import {DurableObject} from 'cloudflare:workers';
 import {denetle} from './denetim.js';
 import {xpFor, GP_PER_LEVEL} from './kurallar.js';
-import {yazmaEngeli} from './ceza.js';
+import {cezaSuresi, YERALTI} from './ceza.js';
 import {KONULAR} from './uretilen/konular.js';
 import {sayacArt, gunSay} from './ilerleme.js';
 // Kalıcı varlık (ilerleme modülü, Ali isteği 2026-12-18): yeteneği olan kişi çıkınca kademesine göre bir süre "uzakta" görünür.
@@ -74,7 +74,7 @@ export class Meydan extends DurableObject {
   acikBalonlar() { return this.sql.exec(`SELECT * FROM balon WHERE kapali = 0`).toArray().filter(b => this.acikMi(b)); }
 
   durum(kim, gx) {
-    return {tip: 'durum', gx, sen: kim.misafir ? null : {xp: kim.xp},
+    return {tip: 'durum', gx, sen: kim.misafir ? null : {xp: kim.xp}, ceza: kim.ceza || null,
       genel: this.mesajlar('genel', GENEL_SAKLA),
       balonlar: this.acikBalonlar().map(b => ({id: b.id, k: b.k, baslik: b.baslik, acilis: b.acilis, msgs: this.mesajlar(b.id, BALON_SAKLA)})),
       kisiler: this.kisiler()};
@@ -112,8 +112,11 @@ export class Meydan extends DurableObject {
     if (a.gonderim.filter(g => simdi - g.t < AKIS.pencere).length >= AKIS.sinir) return hata('30 saniyede en fazla 5 mesaj yazılabilir.');
     const iz = ozet(metin);
     if (a.gonderim.some(g => g.m === iz)) return hata('Aynı mesajı 2 dakika içinde tekrar yazamazsın.');
-    const ceza = await yazmaEngeli(this.env.DB, a.hesap);   // susturma ya da uzaklaştırma (Kural 6)
-    if (ceza) return hata(ceza);
+    // Susturma ya da uzaklaştırma (Kural 6). Ali isteği (2026-12-20): ceza süren kişi atılmaz, yeraltı evrenine ışınlanır;
+    // yeraltında oradakilerle konuşabilir. Ceza bitince yeraltından yazamaz, eski galaksisine döner. Mesaj gönderilmez, kutuda kalır.
+    const ceza = await cezaSuresi(this.env.DB, a.hesap), alt = a.gx === YERALTI;
+    if (!alt && ceza) return ws.send(JSON.stringify({tip: 'isinla', gx: YERALTI, ceza, gecici: v.gecici, text: `Ceza aldın (${ceza.ad}). Ceza bitene kadar yeraltı evrenindesin.`}));
+    if (alt && !ceza) return ws.send(JSON.stringify({tip: 'isinla', gx: 'ana', gecici: v.gecici, text: 'Cezan bitti, ana galaksiye döndün.'}));
     const engel = denetle(metin);
     if (engel) return hata(engel);
     a.gonderim.push({t: simdi, m: iz});   // ek alanı 2 KB ile sınırlı: metnin kendisi değil kısa izi saklanır
@@ -131,6 +134,7 @@ export class Meydan extends DurableObject {
     ws.send(JSON.stringify({tip: 'mesaj', m: disari(m), gecici: v.gecici}));
     // Puanlama mesajı bulabilsin diye D1'e de yaz (Kural 1)
     this.ctx.waitUntil(this.env.DB.prepare('INSERT INTO mesaj (id, hesap_id, yer, metin, zaman) VALUES (?, ?, ?, ?, ?)').bind(m.id, m.hesap, a.gx || 'ana', metin, simdi).run().catch(e => console.log('D1 mesaj', e.message)));
+    if (alt) return this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);   // yeraltında ödül, sayaç, balon yok
     if (!a.xp) this.ctx.waitUntil(this.ilkOdul(ws, a.hesap));   // Kural 7: ilk mesaj level 1
     if (m.balon === 'genel' && k) this.balonKontrol(k, kAd, simdi);
     // İlerleme sayaçları ve uzaktakilere bırakılan mesajlar
@@ -260,7 +264,7 @@ export class Meydan extends DurableObject {
     try { ws.close(); } catch (e) {}
     const a = ws.deserializeAttachment();
     // Kalıcı varlık: son sekmesi de kapandıysa kademesindeki süre kadar uzakta görünür
-    if (a && a.hesap && a.kv && a.kv.uzakta && !this.ctx.getWebSockets().some(w => w !== ws && (w.deserializeAttachment() || {}).hesap === a.hesap)) {
+    if (a && a.hesap && a.gx !== YERALTI && a.kv && a.kv.uzakta && !this.ctx.getWebSockets().some(w => w !== ws && (w.deserializeAttachment() || {}).hesap === a.hesap)) {
       const bitis = Date.now() + a.kv.uzakta * 60e3;
       this.sql.exec(`INSERT OR REPLACE INTO uzakta (hesap, nick, irk, av, xp, unvan, notu, bitis, sinir) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         a.hesap, a.nick, a.irk, a.av, a.xp, a.unvan || '', a.kv.notu || '', bitis, a.kv.bekleyen || 10);
@@ -273,7 +277,7 @@ export class Meydan extends DurableObject {
 }
 
 // IRC nick'i: izin verilen harfler, en çok 14 karakter. Görünüm: nick'ten hesaplanan ırk ve avatar (insan, elf, kadim × 5)
-const ircAd = n => { const a = String(n || '').replace(/[^\w\-\[\]\\^{}|`]/g, '').slice(0, 14); return IRC_SERVIS.test(a) ? '' : a; };
+export const ircAd = n => { const a = String(n || '').replace(/[^\w\-\[\]\\^{}|`]/g, '').slice(0, 14); return IRC_SERVIS.test(a) ? '' : a; };
 // IRC servisleri ve bot adları sitede görünmez (Ali isteği 2026-12-19). Asıl ayıklama köprüde (kopru/server.js botMu); bu bir güvenlik ağı.
 const IRC_SERVIS = /^(nick|chan|memo|oper|bot|host|help|stat|info|seen|hash|q)serv$|^(global|services?|q|x|l)$|bot$|bot[_\-\d]*$|serv$/i;
 const IRKLAR = ['insan', 'elf', 'kadim'];

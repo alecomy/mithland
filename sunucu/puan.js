@@ -13,6 +13,7 @@ export async function puanVer(db, veren, g) {
   if (!olcut.length) return {durum: 400, hata: 'Bir emoji seç.'};
   const m = await db.prepare('SELECT id, hesap_id, yer FROM mesaj WHERE id = ?').bind(String(g.mesaj || '')).first();
   if (!m) return {durum: 404, hata: 'Mesaj bulunamadı.'};
+  if (m.yer === 'yeralti') return {durum: 400, hata: 'Yeraltı evreninde puan verilmez.'};   // Ali isteği 2026-12-20
   const alan = m.hesap_id;
   if (alan === veren.id) return {durum: 400, hata: 'Kendi mesajını puanlayamazsın.'};
   const bugun = gun();

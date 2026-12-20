@@ -20,6 +20,23 @@ export async function yazmaEngeli(db, hesapId) {
   return '';
 }
 
+// Yeraltı evreni (Ali isteği 2026-12-20): susturma ya da uzaklaştırma sürerken kişi meydandan atılmaz, yeraltına ışınlanır.
+// Ceza bitene kadar orada kalır, oradakilerle konuşabilir; bitince eski galaksisine döner. {bitis, ad} ya da null döner.
+export const YERALTI = 'yeralti';
+export async function cezaSuresi(db, hesapId) {
+  const c = await cezaOku(db, hesapId), t = Date.now(), bitis = Math.max(c.uzak || 0, c.susturma || 0);
+  if (bitis <= t) return null;
+  return {bitis, ad: c.uzak > t ? KADEME[3] : KADEME[1]};
+}
+// IRC kişileri için toplu bakış: cezası süren hesap kimlikleri (Set). Tek sorgu, yalnızca okuma
+export async function cezaliIrc(db, kimlikler) {
+  const l = [...new Set(kimlikler)].slice(0, 90);
+  if (!l.length) return new Set();
+  const t = Date.now();
+  const r = await db.prepare(`SELECT hesap_id FROM ceza WHERE hesap_id IN (${l.map(() => '?').join(',')}) AND (susturma > ? OR uzak > ?)`).bind(...l, t, t).all();
+  return new Set(r.results.map(x => x.hesap_id));
+}
+
 // Bir kademe ceza ver. {kademe, ad, kesilen} döner
 export async function cezaVer(db, hesapId) {
   const c = await cezaOku(db, hesapId), lv = Math.min(4, c.kademe + 1), t = Date.now();

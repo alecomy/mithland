@@ -1,20 +1,36 @@
 // ---------- Emojiyle puan (Ali isteği 2026-12-19) ----------
 // Mesajın altındaki ✅ ya da ❤️: bir mesaja bir kez, ikisinden biri. Önce mesaj yazmak gerekmez. Kimin verdiği gizli kalır (Kural 1).
+// true dönerse puan gönderildi (yıldız tozu efekti yalnızca o zaman patlar)
 function emojiPuan(id, tur) {
-  if (S.me.misafir) return toast('Puan vermek için kayıt ol.', 'bad');
+  if (S.me.misafir) { toast('Puan vermek için kayıt ol.', 'bad'); return false; }
+  if ((S.gx || 'ana') === 'yeralti') { toast('Yeraltı evreninde puan verilmez.', 'red'); return false; }
   const m = mesajBul(id), me = S.me.nick;
-  if (!m || m.from === me || S.rated[id + '|' + me] || !PUAN_EMOJI[tur]) return;
+  if (!m || m.from === me || S.rated[id + '|' + me] || !PUAN_EMOJI[tur]) return false;
   const [e, ad, taban] = PUAN_EMOJI[tur];
   if (CANLI) {
     S.rated[id + '|' + me] = tur; renderMain();   // hemen işaretli görünsün; olmazsa geri alınır
     api('puan', {mesaj: id, emoji: tur}).then(r => { cinc(me); cinc(me, m.from); toast(`${e} ${esc(m.from)} kişisine iletildi. Kimin verdiğini görmez.`); gorevIsle('puan'); })
       .catch(er => { delete S.rated[id + '|' + me]; toast(esc(er.message), 'red'); }).finally(() => { save(); renderAll(); });
-    return;
+    return true;
   }
   const res = applyRating(me, m.from, [tur], id, taban);
   if (res.ok) { S.rated[id + '|' + me] = tur; toast(`${e} ${esc(m.from)} kişisine iletildi. Kimin verdiğini görmez.`); gorevIsle('puan'); }
   else toast(esc(res.why), 'red');
   save(); renderAll();
+  return !!res.ok;
+}
+// Yıldız tozu (Ali isteği 2026-12-20): puan verince düğmenin üstünde küçük sarı ASCII parçacıklar dağılır.
+// Yalnızca CSS animasyonu (transform + opacity): sunucuya ve veritabanına hiçbir şey gitmez, 0,8 sn sonra silinir.
+// Düğme puan verince yeniden çizildiği için efekt sayfanın üstüne, düğmenin konumuna konur. "Hareketi azalt" ayarında çıkmaz.
+const TOZ = ['*', '+', '·', '✦', '*', '.', '+', '✧'];
+function yildizTozu(el) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = el.getBoundingClientRect(), d = document.createElement('div');
+  d.className = 'toz'; d.setAttribute('aria-hidden', 'true');
+  d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = (r.top + r.height / 2) + 'px';
+  d.innerHTML = TOZ.map((c, i) => { const a = (i / TOZ.length) * 6.283 + Math.random() * .5, u = 18 + Math.random() * 16;
+    return `<i style="--dx:${(Math.cos(a) * u).toFixed(1)}px;--dy:${(Math.sin(a) * u).toFixed(1)}px">${c}</i>`; }).join('');
+  document.body.appendChild(d); setTimeout(() => d.remove(), 800);
 }
 // ---------- Puanla penceresi (eski: botlar ve deneme kopyası için duruyor, düğmesi kaldırıldı) ----------
 let sheet = null;

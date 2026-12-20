@@ -42,15 +42,16 @@ import {epostaHesap, googleHesap, ben, karakterKur, onayYenile} from './hesap.js
 import {puanVer} from './puan.js';
 import {karakterGorunum} from './hesap.js';
 export {Meydan} from './meydan.js';
+import {ircAd} from './meydan.js';
 export {Kutu} from './kutu.js';
 import {sikayetEt, sikayetlerim, modListe, modKarar, moderatorMu} from './sikayet.js';
-import {cezaOku} from './ceza.js';
+import {cezaOku, cezaSuresi, cezaliIrc, YERALTI} from './ceza.js';
 import {rumuzKayit, rumuzGiris, sifreDegistir, nickDurum} from './sifre.js';
 import {nickKaydet, nickKaydetKod, nickKaydetOnay, sifirlaKod, sifirlaOnay} from './kayitli.js';
 import {ilerlemeDurum, oduluTopla, unvanSec, yetenekGelistir, uzaktaNotu, sayacArt, kaliciVarlik, unvanAdi} from './ilerleme.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
 
-const SURUM = '3.6.3';
+const SURUM = '3.7.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
@@ -186,10 +187,20 @@ async function ircAl(istek, env, url) {
   if (!beklenen || !(await anahtarEsit(gelen, beklenen))) return hata('İzin yok', 401);
   const g = (await govdeAl(istek)) || {};
   const gx = /^[a-z0-9-]{1,24}$/.test(g.gx || '') ? g.gx : 'ana';
-  const mesajlar = (Array.isArray(g.mesajlar) ? g.mesajlar : []).slice(0, 50);
+  let mesajlar = (Array.isArray(g.mesajlar) ? g.mesajlar : []).slice(0, 50);
   const kisiler = Array.isArray(g.kisiler) ? g.kisiler.slice(0, 300).map(String) : undefined;   // kanalda olanlar (kişi listesi)
   if (!mesajlar.length && !kisiler) return json({ok: true, eklenen: 0});
-  const r = await env.MEYDAN.get(odaKimligi(env, gx)).fetch('https://meydan/irc', {method: 'POST', headers: {'x-is': 'irc'}, body: JSON.stringify({mesajlar, kisiler})});
+  // Yeraltı (Ali isteği 2026-12-20): şikâyetle cezası süren IRC nick'inin mesajları meydana değil yeraltı odasına düşer.
+  // IRC'nin kendisinde yazmaya devam eder (orayı Mithland yönetmez); burada yalnızca okuma yapılır.
+  let alti = [];
+  if (mesajlar.length) {
+    const kimlik = x => 'irc:' + ircAd(x && x.nick).toLowerCase();
+    const cezali = await cezaliIrc(env.DB, mesajlar.map(kimlik)).catch(() => new Set());
+    if (cezali.size) { alti = mesajlar.filter(x => cezali.has(kimlik(x))); mesajlar = mesajlar.filter(x => !cezali.has(kimlik(x))); }
+  }
+  if (alti.length) await env.MEYDAN.get(odaKimligi(env, YERALTI)).fetch('https://meydan/irc', {method: 'POST', headers: {'x-is': 'irc'}, body: JSON.stringify({mesajlar: alti, gx: YERALTI})}).catch(e => console.log('yeraltı irc', e.message));
+  if (!mesajlar.length && !kisiler) return json({ok: true, eklenen: 0, yeralti: alti.length});
+  const r = await env.MEYDAN.get(odaKimligi(env, gx)).fetch('https://meydan/irc', {method: 'POST', headers: {'x-is': 'irc'}, body: JSON.stringify({mesajlar, kisiler, gx})});
   return new Response(await r.text(), {status: r.status, headers: {'content-type': 'application/json'}});
 }
 const anahtarEsit = async (a, b) => (await ozet(String(a))) === (await ozet(String(b)));
@@ -198,7 +209,7 @@ const anahtarEsit = async (a, b) => (await ozet(String(a))) === (await ozet(Stri
 async function canli(istek, env, url, db) {
   if (istek.method !== 'GET' || istek.headers.get('upgrade') !== 'websocket') return hata('WebSocket bekleniyor', 426);
   if (!kokenUygun(istek)) return hata('İzin verilmeyen kaynak', 403);   // başka sitelerden açılan bağlantılar (CSWSH)
-  const gx = url.searchParams.get('gx') || 'ana';
+  let gx = url.searchParams.get('gx') || 'ana';
   if (!/^[a-z0-9-]{1,24}$/.test(gx)) return hata('Geçersiz galaksi', 400);
   const hesap = await oturumHesap(db, istek);
   let kim = {misafir: true};
@@ -207,9 +218,15 @@ async function canli(istek, env, url, db) {
     if (k) kim = {hesap: hesap.id, nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp, unvan: unvanAdi(satir.unvan),
       kv: await kaliciVarlik(db, hesap.id)};   // kalıcı varlık kademesi: çıkınca uzakta kalma süresi (sunucu/meydan.js)
   }
+  // Yeraltı evreni (Ali isteği 2026-12-20): cezası süren kişi hangi galaksiyi isterse istesin yeraltına bağlanır;
+  // cezası olmayan (ve misafir) yeraltına giremez, ana galaksiye bağlanır.
+  const ceza = kim.hesap ? await cezaSuresi(db, kim.hesap) : null;
+  if (ceza) { gx = YERALTI; kim.ceza = ceza; }
+  else if (gx === YERALTI) gx = 'ana';
   const stub = env.MEYDAN.get(odaKimligi(env, gx));
   // Tarayıcının asıl isteği (WebSocket başlıklarıyla) olduğu gibi odaya gider; kim olduğu ek başlıkta
-  const ileri = new Request(istek);
+  const hedef = new URL(istek.url); hedef.searchParams.set('gx', gx);   // oda galaksiyi adresten okur (yeraltına yönlendirme dahil)
+  const ileri = new Request(hedef, istek);
   ileri.headers.set('x-kim', encodeURIComponent(JSON.stringify(kim)));
   ileri.headers.delete('cookie');
   ileri.headers.delete('x-is');   // x-is yalnızca sunucunun kendi iç istekleri içindir (irc, bildir). Tarayıcıdan gelirse odaya geçmez
