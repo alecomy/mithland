@@ -36,7 +36,7 @@ $('pplBtn').onclick = openPeople;
 $('pplX').onclick = closePeople;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePeople(); });
 // Birine seslen: meydanda o kişinin balonunu seç ve yazma kutusuna adını koy (arkadaşlar listesinden).
-// Meydandakiler listesinde Seslen düğmesi yok; meydanda isim Tab ile tamamlanır (sayfalar/meydan-tamamla.js).
+// Meydandakiler listesinde Seslen düğmesi yok; meydanda isim @ ile önerilir (sayfalar/meydan-tamamla.js).
 function seslen(n) {
   const bb = lastBalloon(n);
   S.tab = 'meydan'; if (bb) { S.sel = bb.id; S.view = bb.genel ? 'genel' : bb.id; } S.prefill = n + ', '; save(); renderAll();

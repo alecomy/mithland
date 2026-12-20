@@ -140,7 +140,7 @@ export class Meydan extends DurableObject {
     // İlerleme sayaçları ve uzaktakilere bırakılan mesajlar
     const sayac = ['mesaj'];
     if (m.balon !== 'genel') sayac.push('balon_mesaj');
-    const kucuk = metin.toLocaleLowerCase('tr'), hedefMi = n => { const x = String(n).toLocaleLowerCase('tr'); return kucuk.includes('@' + x) || kucuk.startsWith(x + ',') || kucuk.startsWith(x + ' ,'); };
+    const kucuk = metin.toLocaleLowerCase('tr'), hedefMi = n => { const x = String(n).toLocaleLowerCase('tr'), ara = ' ' + kucuk; return kucuk.includes('@' + x) || ara.includes(' ' + x + ',') || ara.includes(' ' + x + ' ,'); };   // "zapata, " cümlenin ortasında da seslenmedir (@ önerisi böyle yazar)
     const yanitKim = v.yanit && v.yanit.from;
     if (yanitKim || this.kisiler().some(p => p.nick !== a.nick && hedefMi(p.nick))) sayac.push('seslen');
     this.ctx.waitUntil(sayacArt(this.env.DB, a.hesap, sayac));

@@ -76,14 +76,7 @@ function tasiAc(id) {
     closeSheet(); save(); renderMain(); toast(`Mesajın “${esc(h.genel ? 'Genel akış' : h.title)}” bölümüne taşındı.`);
   });
 }
-// @nick yazarken öneri: "@ka" → Kaan
-$('txt').addEventListener('input', () => {
-  const L = $('bahisL'), m = $('txt').value.match(/(^|\s)@(\p{L}*)$/u);
-  const adlar = m ? S.bots.map(b => b.nick).filter(n => n.toLocaleLowerCase('tr').startsWith(m[2].toLocaleLowerCase('tr'))) : [];
-  L.hidden = !adlar.length;
-  L.innerHTML = adlar.map(n => `<button type="button" data-bh="${esc(n)}">@${esc(n)}</button>`).join('');
-  L.querySelectorAll('[data-bh]').forEach(b => b.onclick = () => { $('txt').value = $('txt').value.replace(/@\p{L}*$/u, '@' + b.dataset.bh + ' '); L.hidden = true; $('txt').focus(); });
-});
+// @ ile isim önerisi: sayfalar/meydan-tamamla.js
 // Misafir yalnızca izler (Kural 6: doğrulanmamış kullanıcı ortak sohbete yazamaz)
 if (S.me && S.me.misafir) {
   $('form').hidden = true;
