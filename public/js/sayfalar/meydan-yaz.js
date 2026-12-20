@@ -1,5 +1,6 @@
 // ---------- Meydan: mesaj yazma kutusu (Kural 5, 7, 8, 9, 10) ----------
-$('imgBtn').onclick = () => pickImage(src => { const b = selB(); S.me.sent = (S.me.sent || []); post(b, {from: S.me.nick, text: '', img: src}); renderAll(); });
+$('imgBtn').hidden = !MEYDAN_RESIM;   // katki-hediye.js
+$('imgBtn').onclick = () => MEYDAN_RESIM && pickImage(src => { const b = selB(); S.me.sent = (S.me.sent || []); post(b, {from: S.me.nick, text: '', img: src}); renderAll(); });
 $('form').onsubmit = e => {
   e.preventDefault();
   const inp = $('txt'), text = inp.value.trim();

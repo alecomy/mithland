@@ -34,7 +34,7 @@ function benimSecim(m) {   // bu mesaja verdiğin emoji: puan (✅/❤️) ya da
 function mesajHTML(m, tb, sel) {
   if (m.sys) return `<div class="sys ${m.warn ? 'warn' : ''}">${esc(m.text)}</div>`;
   const p = person(m.from); if (!p) return '';
-  if (S.dm[m.from]?.st === 'blocked') return '';   // engellediğin kişinin mesajları gizlenir
+  if (S.dm[m.from]?.st === 'blocked' || S.ircEngel?.[m.from]) return '';   // engellediğin kişinin mesajları gizlenir (IRC kişisi: yalnızca bu tarayıcıda)
   const L = levelOf(p.xp), mine = m.from === S.me.nick;
   const got = mine ? Object.keys(S.rated).filter(k => k.startsWith(m.id + '|')).length : 0;
   const tep = Object.entries(m.tep || {}).filter(([, ns]) => ns.length);
