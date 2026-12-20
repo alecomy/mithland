@@ -1,11 +1,12 @@
 // ---------- Emojiyle puan (Ali isteği 2026-12-19) ----------
-// Mesajın altındaki ✅ ya da ❤️: bir mesaja bir kez, ikisinden biri. Önce mesaj yazmak gerekmez. Kimin verdiği gizli kalır (Kural 1).
+// Emoji seçicideki ✅ ya da ❤️ (Ali isteği 2026-12-20): bir mesaja bir kez, tepki emojisiyle birlikte tek emoji sayılır. Önce mesaj yazmak gerekmez. Kimin verdiği gizli kalır (Kural 1).
 // true dönerse puan gönderildi (yıldız tozu efekti yalnızca o zaman patlar)
 function emojiPuan(id, tur) {
   if (S.me.misafir) { toast('Puan vermek için kayıt ol.', 'bad'); return false; }
   if ((S.gx || 'ana') === 'yeralti') { toast('Yeraltı evreninde puan verilmez.', 'red'); return false; }
   const m = mesajBul(id), me = S.me.nick;
   if (!m || m.from === me || S.rated[id + '|' + me] || !PUAN_EMOJI[tur]) return false;
+  if (Object.values(m.tep || {}).some(ns => ns.includes(me))) { toast('Bu mesaja emoji verdin. Her mesaja bir emoji verilir ve değiştirilemez.', 'red'); return false; }   // tek emoji kuralı (Ali isteği 2026-12-20)
   const [e, ad, taban] = PUAN_EMOJI[tur];
   if (CANLI) {
     S.rated[id + '|' + me] = tur; renderMain();   // hemen işaretli görünsün; olmazsa geri alınır
