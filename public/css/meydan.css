@@ -79,3 +79,8 @@
 .chip2.gen[aria-pressed=true]{background:var(--gx)}
 .chip2.gen .ci{background:color-mix(in srgb,var(--gx) 14%,var(--pan2))}
 .msgs.renkli{border-inline-start:3px solid var(--bc);background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 8%,transparent),transparent 40%)}
+/* Puan düğmeleri emojilerden ayrı, satırın en sağında; yıldız tozu efekti (Ali isteği 2026-12-20) */
+.msg .acts .puanlar{margin-left:auto;display:flex;gap:6px;align-items:center}
+.toz{position:fixed;width:0;height:0;pointer-events:none;z-index:60}
+.toz i{position:absolute;left:-4px;top:-8px;font:700 13px/1 monospace;font-style:normal;color:var(--gold);text-shadow:0 0 4px rgba(255,210,80,.8);animation:toz .75s ease-out forwards}
+@keyframes toz{0%{transform:translate(0,0) scale(.6);opacity:1}70%{opacity:.9}100%{transform:translate(var(--dx),var(--dy)) scale(1.1);opacity:0}}

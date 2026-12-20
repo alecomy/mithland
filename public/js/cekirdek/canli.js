@@ -34,9 +34,9 @@ function canliBaglan() {
   if (WS) { WS.onclose = null; try { WS.close(); } catch (e) {} }
   clearTimeout(wsZaman);
   WS_GX = gx;
-  WS = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/canli?gx=' + encodeURIComponent(gx));
+  const ws = WS = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/canli?gx=' + encodeURIComponent(gx));
   WS.onopen = () => { wsDeneme = 0; canliDurumYaz(''); };
-  WS.onmessage = e => { try { canliAl(JSON.parse(e.data)); } catch (er) { console.warn('canlı', er); } };
+  WS.onmessage = e => { if (ws !== WS) return; try { canliAl(JSON.parse(e.data)); } catch (er) { console.warn('canlı', er); } };   // kapatılan eski bağlantıdan gelen geç mesaj yok sayılır
   WS.onclose = () => {   // bağlantı koparsa artan aralıklarla yeniden dene
     WS = null; canliDurumYaz('Bağlantı koptu, yeniden bağlanılıyor…');
     wsZaman = setTimeout(canliBaglan, Math.min(30000, 1000 * 2 ** wsDeneme++));
@@ -52,6 +52,9 @@ function canliAl(v) {
     if (S.sel && !bal(S.sel)) { S.sel = null; S.view = 'genel'; }
     if (v.sen && S.me && !S.me.misafir) S.me.xp = v.sen.xp;
     canliKisiler(v.kisiler);
+    // Sunucu galaksiyi değiştirdiyse (ceza sürüyor → yeraltı, ceza bitti → ana) ona uy
+    if (v.gx === 'yeralti' && v.ceza) { WS_GX = v.gx; if ((S.gx || 'ana') !== 'yeralti' || !S.yeralti || S.yeralti.bitis !== v.ceza.bitis) yeraltiGec('yeralti', v.ceza, (S.gx || 'ana') === 'yeralti' ? '' : `Cezan sürüyor (${v.ceza.ad}). Bitene kadar yeraltı evrenindesin.`); }
+    else if ((S.gx || 'ana') === 'yeralti' && v.gx !== 'yeralti') { WS_GX = v.gx; yeraltiGec('ana', null, 'Cezan bitti, yeraltından çıktın.'); }
   } else if (v.tip === 'mesaj') {
     const b = v.m.balon === 'genel' ? canliGenel(WS_GX) : bal(v.m.balon);
     if (!b) return;
@@ -78,6 +81,9 @@ function canliAl(v) {
     S.bekleyen = [...(S.bekleyen || []), ...v.mesajlar].slice(-100);
     toast(`Sen yokken <b>${v.mesajlar.length}</b> mesaj seni bekliyordu. <a href="ilerleme.html#bekleyen" style="color:inherit">Gör</a>`, 'gold');
     if (typeof bekleyenAc === 'function') bekleyenAc();
+  } else if (v.tip === 'isinla') {   // yazarken ceza çıktı (ya da bitti): mesaj gitmedi, yazı kutusunda kalır
+    if (v.gecici) { const b = S.balloons.find(x => x.msgs.some(m => m.id === v.gecici)); if (b) b.msgs = b.msgs.filter(m => m.id !== v.gecici); }
+    yeraltiGec(v.gx, v.ceza, v.text); return;
   } else if (v.tip === 'hata') {
     if (v.gecici) { const b = S.balloons.find(x => x.msgs.some(m => m.id === v.gecici)); if (b) b.msgs = b.msgs.filter(m => m.id !== v.gecici); }
     toast(esc(v.text), 'red');
