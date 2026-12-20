@@ -84,3 +84,14 @@
 .toz{position:fixed;width:0;height:0;pointer-events:none;z-index:60}
 .toz i{position:absolute;left:-4px;top:-8px;font:700 13px/1 monospace;font-style:normal;color:var(--gold);text-shadow:0 0 4px rgba(255,210,80,.8);animation:toz .75s ease-out forwards}
 @keyframes toz{0%{transform:translate(0,0) scale(.6);opacity:1}70%{opacity:.9}100%{transform:translate(var(--dx),var(--dy)) scale(1.1);opacity:0}}
+/* Tek satır mesaj (Ali isteği 2026-12-20): nick: metin solda, emoji+ · Yanıtla · ⋯ · saat sağda; uzun metinde sağ kısım alt satıra iner */
+.msg.tek{align-items:center}
+.msg.tek .body{border-radius:14px;padding:5px 10px}
+.msg .satir{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.msg .satir .mt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.4}
+.msg .satir .nk{font-size:14px}.msg .satir .ik{color:var(--mut);margin-inline-end:2px}.msg .satir .bot{margin-inline-start:4px}
+.msg .satir .sag{margin-inline-start:auto;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.msg .satir time{color:var(--mut);font-size:12px}
+.tep.emo{font-size:17px;padding:1px 8px;display:inline-flex;align-items:center;gap:1px}.tep.emo small{font-size:12px;color:var(--mut)}.tep.emo:disabled{opacity:1}
+.tepsay{font-size:13px;color:var(--mut)}
+.tepsec{flex-wrap:wrap}

@@ -44,7 +44,18 @@ const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 200); };
 addEventListener('pagehide', saveNow);   // sayfa değişirken ilerleme kaybolmasın
 const SK = 'gso-oturum';                  // oturum anahtarı: tarayıcı kapanınca biter
 const SK_HATIRLA = 'gso-hatirla';         // "Beni hatırla" işaretliyse oturum bu cihazda kalır (localStorage)
-const oturumVar = () => { try { return !!(sessionStorage.getItem(SK) || localStorage.getItem(SK_HATIRLA)); } catch (e) { return false; } };
+const SK_SON = 'gso-son';                 // son etkinlik zamanı (zaman aşımı için, localStorage)
+const SK_ASIM = 'gso-zamanasimi';         // oturum zaman aşımıyla düştü: girişte kendiliğinden devam edilmez (giris.js)
+// Son etkinliği kaydet: sayfa açılınca ve dokunuşta/tuşta (dakikada en fazla bir kez). Yalnızca tarayıcıya yazar, sunucuya gitmez.
+let SON_YAZ = 0;
+function etkinlik() { const t = Date.now(); if (t - SON_YAZ < 60000) return; SON_YAZ = t; try { localStorage.setItem(SK_SON, String(t)); } catch (e) {} }
+// Oturum açık mı? Son etkinlikten ZAMAN_ASIMI (ayarlar.js) geçtiyse oturum düşer (Ali isteği 2026-12-20)
+const oturumVar = () => { try {
+  if (!(sessionStorage.getItem(SK) || localStorage.getItem(SK_HATIRLA))) return false;
+  const son = +localStorage.getItem(SK_SON) || 0;
+  if (son && Date.now() - son > ZAMAN_ASIMI) { sessionStorage.removeItem(SK); localStorage.removeItem(SK_HATIRLA); localStorage.setItem(SK_ASIM, '1'); return false; }
+  return true;
+} catch (e) { return false; } };
 // Botların, jürinin ve skor tablosundaki örnek oyuncuların adları nick olarak alınamaz (Kural 20.3: taklit yok)
 const SAKLI_NICK = ['Vega','Altair','Rigel','Yolcu_17','Sirius','Atlas','Lumen','Kuzgun','Defne','Ece_42','Orion','Lara','Deniz','Pusula','Kayra','Nehir','Zehra','Tuna','Tarkan'];
 
