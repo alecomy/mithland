@@ -9,7 +9,7 @@ $('form').onsubmit = e => {
   // Kural 5: basit moderasyon botu
   if (!moderate(text)) return;   // takılan mesaj silinmez, kullanıcı düzeltebilir
   // Kural 8 / 10: isimle hitap → o kişinin balonu
-  const target = S.bots.find(x => new RegExp('(^|[\\s@,])' + x.nick.toLocaleLowerCase('tr') + '($|[\\s,.!?:])', 'u').test(low));
+  const target = S.bots.find(x => new RegExp('(^|[\\s@,])' + reKac(x.nick.toLocaleLowerCase('tr')) + '($|[\\s,.!?:])', 'u').test(low));
   const k = konuOku({from: S.me.nick, text}, S.gx || 'ana');
   if (target) {
     const last = [genelB(), ...openB()].map(bb => ({bb, t: Math.max(0, ...bb.msgs.filter(m => m.from === target.nick).map(m => m.t))})).sort((a, c) => c.t - a.t)[0];
