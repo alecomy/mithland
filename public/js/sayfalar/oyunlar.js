@@ -10,9 +10,9 @@ function sayfaCiz(main) {
   const dustLeft = GAME_DUST_DAILY - (S.gd && S.gd.day === S.day ? S.gd.amt : 0);
   main.innerHTML = `<div class="pad">
     ${subNav()}
-    <div class="sys">Oyunlar yıldız tozu kazandırır: oynamak ✦ ${GAME_DUST_PLAY}, kazanmak ✦ ${GAME_DUST_WIN}. Bugün oyunlardan kazanabileceğin: ✦ ${Math.max(0, dustLeft)}. XP ve level yalnızca sohbetle gelir. İki kişilik oyunlarda rakip, adında Gamer geçen hazır bekleyen bottur.</div>
+    <div class="sys">Oyunlar yıldız tozu kazandırır: oynamak ✦ ${GAME_DUST_PLAY}, kazanmak ✦ ${GAME_DUST_WIN}. Bugün oyunlardan kazanabileceğin: ✦ ${Math.max(0, dustLeft)}. XP ve level yalnızca sohbetle gelir. İki kişilik oyunlarda rakip, oyun başlayınca rastgele gelir: adında Gamer geçen hazır bekleyen bir bot.</div>
     <div class="shop">${GAMES.map(([k, n, d, , , , two]) => `<div class="sk"><img class="oyun-gorsel" src="gorseller/oyunlar/oyun-${k}.jpg" alt="${esc(d)}" title="${esc(d)}" loading="lazy" width="640" height="360"><b>${n}</b>${two
-      ? `<button class="btn" data-play="${k}" data-opp="rnd">Rastgele rakiple oyna</button><small class="note">Hazır bekleyen botlar:</small><div class="seg" role="group" aria-label="Hazır bekleyen botlar">${OYUN_BOTLARI.map(o => `<button data-play="${k}" data-bot="${esc(o.nick)}" title="${o.zor}">${esc(o.nick)} · Lv ${o.L}</button>`).join('')}</div><button class="btn ghost" data-inv="${k}" aria-expanded="false">Arkadaşını davet et</button><div class="seg" data-invl="${k}" hidden></div><small class="note" data-msg="${k}"></small>`
+      ? `<button class="btn" data-play="${k}" data-opp="rnd">Oyna</button><button class="btn ghost" data-inv="${k}" aria-expanded="false">Arkadaşını davet et</button><div class="seg" data-invl="${k}" hidden></div><small class="note" data-msg="${k}"></small>`
       : `<button class="btn" data-play="${k}">Oyna</button>`}</div>`).join('')}</div>
     <div class="card"><h2>Skor tablosu</h2>
       <div class="seg" style="margin-bottom:12px">${GAMES.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === g}">${n}</button>`).join('')}</div>
@@ -29,8 +29,9 @@ function sayfaCiz(main) {
   main.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { S.game = b.dataset.g; save(); renderMain(); });
   main.querySelectorAll('[data-play]').forEach(b => b.onclick = () => {
     const k = b.dataset.play;
-    // Gerçek kişiyle eşleşme henüz yok: rakip, hazır bekleyen oyun botlarından biri (rakip-botlar.js)
-    if (b.dataset.opp || b.dataset.bot) { const o = oyunBotu(b.dataset.bot) || rnd(OYUN_BOTLARI); toast(`Rakibin: ${esc(o.nick)} (Lv ${o.L} · ${o.zor})`); openGame(k, o.nick); }
+    // Gerçek kişiyle eşleşme henüz yok: oyun başlayınca hazır bekleyen oyun botlarından biri rastgele gelir (rakip-botlar.js).
+    // Ali kararı (2026-12-19): rakip seçme listesi kaldırıldı, ekran düzenini bozuyordu.
+    if (b.dataset.opp) { const o = rnd(OYUN_BOTLARI); toast(`Rakibin: ${esc(o.nick)} (Lv ${o.L} · ${o.zor})`); openGame(k, o.nick); }
     else openGame(k);
   });
   main.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
