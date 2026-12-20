@@ -22,10 +22,7 @@ function sayfaCiz(main) {
   const gen = genelB();
   if (view === 'genel') {
     const all = gen.msgs.map(m => ({m, b: null})).sort((x, y) => x.m.t - y.m.t).slice(-100);   // Ali kararı (2026-12-17): Genel'de yalnızca Genel'e yazılanlar; balon mesajları kendi sekmesinde
-    // Konu sayacı: aynı konuyu KONU_ESIK kişi konuşunca balon açılır
-    const say = konuSay(gen), ks = Object.keys(say).sort((x, y) => say[y].size - say[x].size);
-    const pano = `<div class="konupano"><b>Genel akışta konuşulanlar</b>${ks.length ? ks.map(k => `<span class="kp"><span>${esc(konuAd(k))}</span><i style="--p:${(say[k].size / KONU_ESIK).toFixed(2)}"></i><small>${say[k].size}/${KONU_ESIK} kişi</small></span>`).join('') : '<small>Henüz belirgin bir konu yok.</small>'}<small class="note">Aynı konuyu ${KONU_ESIK} farklı kişi konuşunca o konunun balonu açılır.</small></div>`;
-    body = all.map(({m, b}) => msgHTML(m, b)).join('') + pano;   // sayaç en altta, son mesajların yanında
+    body = all.map(({m, b}) => msgHTML(m, b)).join('');   // Ali kararı (2026-12-20): yazı kutusunun üstündeki konu sayacı/balon bilgisi kaldırıldı
     gorunen = all.map(x => x.m);
   } else { body = bal(view).msgs.map(m => msgHTML(m)).join(''); gorunen = bal(view).msgs; }
   const oneri = birlesmeOnerisi(list), cubuk = yeniCubuk(main, gorunen, atBottom);
@@ -35,7 +32,7 @@ function sayfaCiz(main) {
     ${oneri ? `<div class="sys oneri">“${esc(oneri.a.title)}” balonu sessiz. “${esc(oneri.b.title)}” balonuyla birleştirilsin mi? <button class="rate" id="birEvet">Birleştir</button> <button class="rep" id="birHayir">Kalsın</button></div>` : ''}
     ${yatay ? body : `<div class="msgs renkli" style="--bc:${view === 'genel' ? 'var(--gx)' : balonRenk(bal(view))}">${body}</div>`}${cubuk}`;
   if (oneri) { $('birEvet').onclick = () => birlestir(oneri.a, oneri.b); $('birHayir').onclick = () => { S.birRed[oneri.a.id] = 1; save(); renderMain(); }; }
-  $('hint').textContent = (S.gx || 'ana') === 'yeralti' && S.yeralti ? `Yeraltı evrenindesin: cezan ${Math.max(1, Math.ceil((S.yeralti.bitis - now()) / 60000))} dk sonra bitiyor, sonra kendiliğinden çıkarsın. Burada yalnızca cezası sürenlerle konuşursun; puan verilmez.` : S.me.misafir ? 'Misafir olarak izliyorsun. Yazmak, puanlamak ve tepki vermek için kayıt olman gerekir (Kural 6).' : !S.me.first && !(CANLI && S.me.xp) ? `İlk mesajını yaz, level 1'e çık. Aynı konuyu ${KONU_ESIK} kişi konuşunca o konu için balon açılır.` : sel.genel ? 'Genel akışa yazıyorsun. Konusu açık bir balona uyan mesaj o balona gider; birine ismiyle seslenirsen onun olduğu yere gider.' : `“${sel.title}” balonuna yazıyorsun. Genel akışa dönmek için Genel sekmesine dokun.`;
+  $('hint').textContent = (S.gx || 'ana') === 'yeralti' && S.yeralti ? `Yeraltı evrenindesin: cezan ${Math.max(1, Math.ceil((S.yeralti.bitis - now()) / 60000))} dk sonra bitiyor, sonra kendiliğinden çıkarsın. Burada yalnızca cezası sürenlerle konuşursun; puan verilmez.` : S.me.misafir ? 'Misafir olarak izliyorsun. Yazmak, puanlamak ve tepki vermek için kayıt olman gerekir (Kural 6).' : !S.me.first && !(CANLI && S.me.xp) ? 'İlk mesajını yaz, level 1\'e çık.' : sel.genel ? 'Genel akışa yazıyorsun. Konusu açık bir balona uyan mesaj o balona gider; birine ismiyle seslenirsen onun olduğu yere gider.' : `“${sel.title}” balonuna yazıyorsun. Genel akışa dönmek için Genel sekmesine dokun.`;
   main.querySelectorAll('.chip2').forEach(c => c.onclick = () => { S.view = c.dataset.v; S.sel = S.view === 'genel' ? gen.id : S.view; ALTTA = true; save(); renderMain(); });
   main.querySelectorAll('.btag').forEach(c => c.onclick = () => { S.sel = c.dataset.b; save(); renderMain(); toast(`Artık “${esc(bal(c.dataset.b).title)}” balonuna yazıyorsun.`); $('txt').focus(); });
   $('newB').onclick = () => {

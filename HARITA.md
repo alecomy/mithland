@@ -26,7 +26,7 @@ Uygulama her bölümü ayrı bir HTML sayfasında açar. Kod kısa JavaScript do
 |---|---|---|
 | index.html | Yönlendirme | yok |
 | giris.html | Kapak ekranı (gorseller/giris-kapak.jpg + "Evrene katıl"), dil, giriş yolu, doğum tarihi, şartlar, nick, ırk, avatar, cinsiyet, tekrar giriş | sayfalar/giris-hesap.js, sayfalar/giris.js |
-| meydan.html | Genel akış, konu sayacı, sohbetten doğan balon sekmeleri, yazma kutusu, yatay mod | sayfalar/meydan.js, sayfalar/meydan-yaz.js, sayfalar/meydan-tamamla.js (@ ile isim önerisi) |
+| meydan.html | Genel akış, sohbetten doğan balon sekmeleri, yazma kutusu, yatay mod | sayfalar/meydan.js, sayfalar/meydan-yaz.js, sayfalar/meydan-tamamla.js (@ ile isim önerisi) |
 | kesfet.html | Galaksiler, derbi, anlık durum evrenleri | sayfalar/kesfet.js |
 | gecmis.html | Sohbet geçmişi | sayfalar/gecmis.js |
 | kisiler.html | Arkadaşlar, istekler, arkadaş edin, klanlar | sayfalar/kisiler.js |
