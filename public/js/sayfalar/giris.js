@@ -30,7 +30,7 @@ function renderOb() {
       <div class="step">Adım 5 / 5 · Karakter</div>
       <h1>Karakterini kur</h1>
       ${karakterAlanHTML()}
-      <label class="check"><input type="checkbox" id="hatirla" ${ob.hatirla ? 'checked' : ''}><span>Beni hatırla (bu cihazda uygulamayı her açtığında yeniden giriş isteme)</span></label>
+      <label class="check"><input type="checkbox" id="hatirla" ${ob.hatirla ? 'checked' : ''}><span>Beni hatırla (bu cihazda uygulamayı her açtığında yeniden giriş isteme; 3 gün hiç girmezsen yeniden sorulur)</span></label>
       <div class="err" id="gErr"></div>
       <div class="preview">${av(ob.race, ob.av, 64)}<div><h2 style="font-size:22px">${esc(ob.nick)}</h2><div style="color:var(--mut);font-size:14px;margin:4px 0">${RACES[ob.race].ad}</div>${badge(0)}</div></div>
       <div class="btns"><button class="btn ghost" id="bk">Geri</button><button class="btn" id="nx">Ana galaksiye in</button></div>`;
@@ -78,19 +78,20 @@ async function kayitBitir(dugme) {
 
 // Uygulama sayfasına geç (oturum bu sekmede açık kalır, tarayıcı kapanınca biter)
 function start() {
-  try { sessionStorage.setItem(SK, '1'); if (ob.hatirla) localStorage.setItem(SK_HATIRLA, '1'); else localStorage.removeItem(SK_HATIRLA); } catch (e) {}
-  saveNow(); location.href = 'meydan.html';
+  try { sessionStorage.setItem(SK, '1'); if (ob.hatirla) localStorage.setItem(SK_HATIRLA, '1'); else localStorage.removeItem(SK_HATIRLA); localStorage.removeItem(SK_ASIM); } catch (e) {}
+  SON_YAZ = 0; etkinlik(); saveNow(); location.href = 'meydan.html';
 }
 const hasSession = oturumVar();
 if (S.me && S.me.misafir && !hasSession) { S = fresh(); saveNow(); }   // misafir oturumu bitince misafir karakter silinir
 let kayitIste = false; try { kayitIste = !!sessionStorage.getItem('gso-kayit'); sessionStorage.removeItem('gso-kayit'); } catch (e) {}
+let zamanAsimi = false; try { zamanAsimi = !!localStorage.getItem(SK_ASIM); } catch (e) {}   // uzun süre gelinmedi: sunucudaki oturumla kendiliğinden meydana geçilmez
 let misafirIste = false; try { misafirIste = !!sessionStorage.getItem('gso-misafir'); sessionStorage.removeItem('gso-misafir'); } catch (e) {}   // index'teki "Misafir olarak izle"
 // Açılış: sunucu varsa (mithland.com) önce sunucudaki oturuma bakılır (sunucu.js, giris-sunucu.js)
 (async () => {
   if (S.me && hasSession) { location.replace('meydan.html'); return; }
   if (S.me) ob.step = 'login'; else if (kayitIste) ob.step = 'g';
   if (misafirIste && !S.me) { setTimeout(misafirGir, 0); return; }
-  if (await sunucuBak() && !misafirIste && await sunucuAcilis()) return;
+  if (await sunucuBak() && !misafirIste && await (zamanAsimi ? uyanisGoster() : sunucuAcilis())) return;
   renderOb();
 })();
 // Misafir olarak izle: kayıt olmadan meydanı ve balonları izler, yazamaz (Kural 6)

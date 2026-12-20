@@ -27,7 +27,7 @@ function renderObPre(c) {
       <p>Karakterine ve ilerlemene dönmek için giriş yap.</p>
       ${SUNUCU ? sunucuGirisHTML(T, false) : `<div class="btns" style="flex-direction:column;align-items:stretch">${['g','f','a','e'].map(k => `<button class="btn ${k === 'e' ? 'ghost' : ''}" data-m="${k}">${T[k].replace('Sign up with', 'Sign in with').replace('E-posta ile kayıt ol', 'E-posta ile giriş')}</button>`).join('')}</div>
       ${ob.method === 'e' ? `<div class="field" style="margin-top:12px"><label for="em">E-posta</label><input type="email" id="em" placeholder="ornek@posta.com"><div class="err" id="emErr"></div></div><div class="btns"><button class="btn" id="emIn">Giriş yap</button></div>` : ''}
-      <label class="check"><input type="checkbox" id="hatirla" ${ob.hatirla ? 'checked' : ''}><span>Beni hatırla (bu cihazda uygulamayı her açtığında yeniden giriş isteme)</span></label>
+      <label class="check"><input type="checkbox" id="hatirla" ${ob.hatirla ? 'checked' : ''}><span>Beni hatırla (bu cihazda uygulamayı her açtığında yeniden giriş isteme; 3 gün hiç girmezsen yeniden sorulur)</span></label>
       <p class="note">Bu kopyada giriş canlandırılıyor; karakterin yalnızca bu tarayıcıda saklı.</p>`}
       <details style="margin-top:8px"><summary class="note">Bu karakter benim değil</summary><p class="note">Yeni kayıt bu tarayıcıdaki karakteri siler.</p><button class="btn ghost" id="newAcc">Yeni kayıt başlat</button></details>`;
     if (SUNUCU) sunucuGirisBagla(c); else {

@@ -59,7 +59,10 @@ function baslat() {
   if (S.mahkemeBek) openCourt(S.mahkemeBek, S.mahkemeTur);   // sayfa yenilense de mahkeme karar verilene kadar sürer
 }
 const hasSession = oturumVar();
-if (S.me && hasSession) baslat(); else location.replace('giris.html');
+if (S.me && hasSession) { etkinlik(); baslat(); } else location.replace('giris.html');
+// Zaman aşımı (Ali isteği 2026-12-20): dokunuş ve tuş son etkinliği yeniler; uzun süre açık kalan sekmeye dönülünce oturum yeniden denetlenir
+['pointerdown', 'keydown'].forEach(k => addEventListener(k, etkinlik, {passive: true}));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.me && !oturumVar()) { clearTimeout(timer); location.replace('giris.html'); } });
 // Misafir kayıt olmak isterse: misafir karakter silinir, giriş akışı baştan (dil ve giriş yolu adımı) açılır
 function misafirKayit() {
   clearTimeout(timer); S = fresh(); saveNow();

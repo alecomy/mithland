@@ -11,6 +11,8 @@ const PER = 10;                      // TAHMİN: işaretlenen her ölçüt = 10 
 const weight = L => 1 + L / 20;      // TAHMİN: Lv1 ×1,05 · Lv20 ×2 · Lv30 ×2,5
 const FIRST_DUST = 50;               // TAHMİN: ilk mesaj yıldız tozu
 const GP_PER_LEVEL = 1;              // TAHMİN: level başına gelişim puanı
+// Ali isteği (2026-12-20): uzun süre gelmeyen kişi geri dönünce doğrudan sohbete girmez, giriş ekranından geçer.
+const ZAMAN_ASIMI = 3 * 24 * 3600e3;   // TAHMİN: son etkinlikten 3 gün sonra oturum düşer (durum.js oturumVar)
 const CRIT = [
   ['kat','Katılım','Sohbete dahil oldu'],
   ['kib','Kibarlık','Nazik bir dil'],

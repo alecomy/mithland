@@ -199,3 +199,28 @@ async function sunucuAcilis() {
     return false;
   }
 }
+
+// Zaman aşımından sonra açılış (Ali isteği 2026-12-20): uzun süre gelmeyen kişi doğrudan meydana geçmez.
+// Şifreli, Google ya da e-postalı hesapta sunucudaki oturum da kapatılır, yeniden giriş istenir.
+// Şifresiz nick'te hesap bu cihazdaki çereze bağlı olduğu için oturum kapatılmaz (kapatılırsa hesap kaybolur); "Devam et" istenir.
+async function uyanisGoster() {
+  let b; try { b = await api('ben'); } catch (e) { return false; }
+  if (!b.hesap) return false;
+  const h = b.hesap, k = b.karakter;
+  if (h.sifreli || h.google || h.eposta || !k) { try { await api('cikis', {}); } catch (e) {} return false; }
+  const en = k.dil === 'en';
+  $('ob').classList.remove('kapak');
+  $('obc').innerHTML = `
+    <div class="marka" lang="en">Mithland</div>
+    <div class="step">${en ? 'Sign in' : 'Giriş'}</div>
+    <h1>${OB_TXT[en ? 'en' : 'tr'].back}</h1>
+    <div class="preview">${av(k.irk, k.avatar, 64)}<div><h2 style="font-size:22px">${esc(k.nick)}</h2><div style="color:var(--mut);font-size:14px;margin:4px 0">${(RACES[k.irk] || {}).ad || ''}</div>${badge(levelOf(k.xp || 0))}</div></div>
+    <p>${en ? 'You have been away for a while. Continue to return to the chat.' : 'Bir süredir yoktun. Sohbete dönmek için devam et.'}</p>
+    <div class="err" id="uyErr" role="alert"></div>
+    <div class="btns"><button class="btn" id="uyDevam">${en ? 'Continue' : 'Devam et'}</button></div>`;
+  $('uyDevam').onclick = async () => {
+    $('uyDevam').disabled = true; ob.hatirla = true;   // şifresiz nick hep hatırlanır (kayıtta da böyle)
+    try { await girisSonrasi(); } catch (e) { $('uyErr').textContent = e.message; $('uyDevam').disabled = false; }
+  };
+  return true;
+}
