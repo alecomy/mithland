@@ -26,7 +26,7 @@ Uygulama her bölümü ayrı bir HTML sayfasında açar. Kod kısa JavaScript do
 |---|---|---|
 | index.html | Yönlendirme | yok |
 | giris.html | Kapak ekranı (gorseller/giris-kapak.jpg + "Evrene katıl"), dil, giriş yolu, doğum tarihi, şartlar, nick, ırk, avatar, cinsiyet, tekrar giriş | sayfalar/giris-hesap.js, sayfalar/giris.js |
-| meydan.html | Genel akış, konu sayacı, sohbetten doğan balon sekmeleri, yazma kutusu, yatay mod | sayfalar/meydan.js, sayfalar/meydan-yaz.js |
+| meydan.html | Genel akış, konu sayacı, sohbetten doğan balon sekmeleri, yazma kutusu, yatay mod | sayfalar/meydan.js, sayfalar/meydan-yaz.js, sayfalar/meydan-tamamla.js (@ ile isim önerisi) |
 | kesfet.html | Galaksiler, derbi, anlık durum evrenleri | sayfalar/kesfet.js |
 | gecmis.html | Sohbet geçmişi | sayfalar/gecmis.js |
 | kisiler.html | Arkadaşlar, istekler, arkadaş edin, klanlar | sayfalar/kisiler.js |
@@ -66,7 +66,7 @@ Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `cons
 | sikayet.js | `report()`: şikâyet, ilk inceleme; şikâyet sınırları, yaygın şikâyetçi, asılsız şikâyet cezası (sayılar en üstte, TAHMİN) | 13.1 |
 | katki-hediye.js | Katkı ve çekim gücü XP'si, hediyeler, resim küçültme | 9, 11 |
 | ozel-sohbet.js | Özel sohbet daveti ve sınırı | 10, 10.1 |
-| meydandakiler.js | Sağdaki kişi listesi, `seslen()` | 10 |
+| meydandakiler.js | Sağdaki kişi listesi (Seslen düğmesi yok), `seslen()` (arkadaşlar listesinden) | 10 |
 | kabuk.js | Üst bilgi, alt menü, sayfalar arası geçiş (`git()`), çıkış, sayfayı başlatma | 22 |
 
 ## Oyunlar (js/oyunlar/, yalnızca oyunlar.html)
