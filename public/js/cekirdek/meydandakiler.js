@@ -21,7 +21,7 @@ function renderPeople() {
     if (!me) dm += d?.st === 'blocked' ? `<button class="rate" data-unb="${p.nick}">Engeli kaldır</button>` : `<button class="rate" data-blk="${p.nick}">Engelle</button>`;
     const uz = !me && S.canliUzakta && S.canliUzakta[p.nick];   // kalıcı varlık: çıktı ama uzakta görünüyor
     const alt = uz ? `Uzakta · ${Math.max(1, Math.ceil((uz.bitis - Date.now()) / 60e3))} dk${uz.notu ? ' · “' + esc(uz.notu) + '”' : ''}` : (bb ? esc(bb.title) : 'Henüz yazmadı');
-    return `<div class="pr${uz ? ' uzakta' : ''}"><button class="avb" data-card="${esc(p.nick)}" aria-label="${esc(p.nick)} kartını aç">${av(p.race, p.av, 40)}</button><div class="pi"><b>${esc(p.nick)}${me ? ' (sen)' : (p.canli ? '' : ' <span class="bot">bot</span>')}</b>${badge(L)}${p.unvan ? `<small class="unvan">${esc(p.unvan)}</small>` : ''}<small>${alt}</small></div><div class="pa">${me ? '' : `<button class="rate" data-call="${p.nick}">Seslen</button>`}${dm}</div></div>`;
+    return `<div class="pr${uz ? ' uzakta' : ''}"><button class="avb" data-card="${esc(p.nick)}" aria-label="${esc(p.nick)} kartını aç">${av(p.race, p.av, 40)}</button><div class="pi"><b>${esc(p.nick)}${me ? ' (sen)' : (p.canli ? '' : ' <span class="bot">bot</span>')}</b>${badge(L)}${p.unvan ? `<small class="unvan">${esc(p.unvan)}</small>` : ''}<small>${alt}</small></div><div class="pa">${dm}</div></div>`;
   }).join('');
   $('pplList').innerHTML = (myL < DM_OPEN ? `<div class="sys">Özel sohbet daveti level ${DM_OPEN}'de açılır.</div>` : '') + rows;
   $('pplList').querySelectorAll('.avb').forEach(b => b.onclick = () => openCard(b.dataset.card));
@@ -29,16 +29,14 @@ function renderPeople() {
   $('pplList').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { S.tab = 'mesaj'; S.dmSel = b.dataset.go; closePeople(); save(); renderAll(); });
   $('pplList').querySelectorAll('[data-blk]').forEach(b => b.onclick = () => { if (CANLI) return canliEngel(b.dataset.blk, 'engelle'); S.dm[b.dataset.blk] = {st: 'blocked', msgs: []}; if (S.fr) delete S.fr[b.dataset.blk]; save(); renderAll(); toast(`${esc(b.dataset.blk)} engellendi. Mesajlarını görmeyeceksin, sana yazamaz (Kural 10).`); });
   $('pplList').querySelectorAll('[data-unb]').forEach(b => b.onclick = () => { if (CANLI) return canliEngel(b.dataset.unb, 'kaldir'); delete S.dm[b.dataset.unb]; save(); renderAll(); toast(`${esc(b.dataset.unb)} engeli kaldırıldı.`); });
-  $('pplList').querySelectorAll('[data-call]').forEach(b => b.onclick = () => {
-    closePeople(); seslen(b.dataset.call);
-  });
 }
 function openPeople() { $('people').classList.add('open'); $('pplBtn').setAttribute('aria-expanded', 'true'); $('pplX').focus(); }
 function closePeople() { $('people').classList.remove('open'); $('pplBtn').setAttribute('aria-expanded', 'false'); }
 $('pplBtn').onclick = openPeople;
 $('pplX').onclick = closePeople;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePeople(); });
-// Birine seslen: meydanda o kişinin balonunu seç ve yazma kutusuna adını koy
+// Birine seslen: meydanda o kişinin balonunu seç ve yazma kutusuna adını koy (arkadaşlar listesinden).
+// Meydandakiler listesinde Seslen düğmesi yok; meydanda isim Tab ile tamamlanır (sayfalar/meydan-tamamla.js).
 function seslen(n) {
   const bb = lastBalloon(n);
   S.tab = 'meydan'; if (bb) { S.sel = bb.id; S.view = bb.genel ? 'genel' : bb.id; } S.prefill = n + ', '; save(); renderAll();
