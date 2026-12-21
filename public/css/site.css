@@ -1,0 +1,24 @@
+/* Mithland içerik sayfaları (yazılar, Mithland nedir). Uygulama ekranlarından ayrı, düz HTML sayfalar için. */
+body{margin:0;background:#070A16 url(/gorseller/arkaplan-ana-dikey.jpg) center/cover fixed;color:#E9E3FF;font:17px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (min-aspect-ratio:1/1){body{background-image:url(/gorseller/arkaplan-ana.jpg)}}
+.ust{position:sticky;top:0;z-index:5;background:#0B0F1Ef2;border-bottom:1px solid #B9AEFF33;backdrop-filter:blur(6px)}
+.ust nav{max-width:820px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.ust .logo{font:700 20px Cinzel,Georgia,serif;letter-spacing:.06em;color:#F7D88A;text-decoration:none;margin-right:auto}
+.ust a{color:#E9E3FF;text-decoration:none;font-size:15px}
+.ust a:hover{color:#F7D88A}
+.ust .katil{padding:7px 16px;border-radius:999px;background:linear-gradient(180deg,#F7D88A,#C9963E);color:#1A1430;font-weight:700}
+main{max-width:820px;margin:0 auto;padding:28px 20px 60px;background:#0B0F1Ee8;min-height:100vh;box-sizing:border-box}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;color:#F7D88A;line-height:1.25}
+h1{font-size:30px;margin:6px 0 10px} h2{font-size:22px;margin:36px 0 8px} h3{font-size:18px;margin:22px 0 4px;color:#F7E2B5}
+a{color:#F7D88A} p{margin:10px 0} ul,ol{padding-left:22px} li{margin:4px 0}
+.tarih{color:#B9AEFF;font-size:14px;margin:0 0 18px}
+.ozet{font-size:19px;color:#F7E2B5}
+.b{display:inline-block;padding:12px 26px;border-radius:999px;background:linear-gradient(180deg,#F7D88A,#C9963E);color:#1A1430;font-weight:700;text-decoration:none;font-family:Cinzel,Georgia,serif;letter-spacing:.05em}
+.orta{text-align:center;margin:36px 0}
+.kartlar{list-style:none;padding:0;display:grid;gap:14px}
+.kartlar li{margin:0;padding:16px 18px;border:1px solid #B9AEFF33;border-radius:14px;background:#141A33cc}
+.kartlar a{font:700 19px Cinzel,Georgia,serif;text-decoration:none}
+.kartlar p{margin:6px 0 0;font-size:15px;color:#CFC8F0}
+.ilgili{margin-top:40px;padding-top:16px;border-top:1px solid #B9AEFF33}
+footer{max-width:820px;margin:0 auto;padding:18px 20px 30px;font-size:13px;color:#B9AEFF;text-align:center}
+@media (max-width:520px){.ust nav{gap:12px;padding:8px 14px}.ust .hk{display:none}.ust .katil{padding:6px 12px;font-size:14px}h1{font-size:26px}}
