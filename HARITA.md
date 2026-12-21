@@ -74,7 +74,7 @@ Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `cons
 |---|---|
 | rakip-botlar.js | Hazır bekleyen oyun botları (`OYUN_BOTLARI`, adları Gamer_…). Yalnızca iki kişilik oyunlarda rakip olurlar; S.bots'a girmez, meydana yazmazlar |
 | kirici.js | Nebula kırıcı: tek kişilik tuğla kırma türü oyun (8×6 kristal, 3 can, skor = kırılan kristal, kazanma 30) |
-| slot.js | Şanslı Yonca (Ali'nin slot-3900 oyunu, 2026-12-21): asıl oyun `public/oyunlar/slot-3900.html` sayfasında, burada çerçeveyle açılır. Yalnızca sanal kredi; toz/XP/skor tablosuna bağlı değil (`GAMES` 8. alan skorsuz). `_headers` bu sayfaya yalnızca aynı siteden çerçeve izni verir (uzantısız `/oyunlar/slot-3900` yolunda; .html adresi oraya yönlenir) |
+| slot.js | Şanslı Yonca (Ali'nin slot-3900 oyunu, 2026-12-21): asıl oyun `public/oyunlar/slot-3900.html` sayfasında, burada çerçeveyle açılır. Kredi yok: günde 10 çevirme (Türkiye günü), sonuç ve ödül sunucuda (`sunucu/slot.js`, `/api/slot`, `/api/slot/cevir`), kazanç kadar yıldız tozu `karakter.toz`'a yazılır, sayfa `postMessage` ile ekrandaki tozu artırır. Misafir ve cezası süren çeviremez. Çevirme başına ortalama ~4,8 toz. Şerit/ödeme tablosu iki dosyada aynı olmalı. XP ve skor tablosu yok (`GAMES` 8. alan skorsuz). Oyun penceresine kaydırmasız sığacak şekilde ölçeklenir. `_headers` bu sayfaya yalnızca aynı siteden çerçeve izni verir (uzantısız `/oyunlar/slot-3900` yolunda; .html adresi oraya yönlenir) |
 | cark.js | Yörünge çarkı: tek kişilik zamanlama oyunu (çarkı doğru anda durdur, 5 tur, kazanma 25). Şans/bahis değil, bir şey yatırılmaz |
 | cerceve.js | Oyun penceresi, düello sohbeti, bitiş ekranı, toz ödülü, `GAME_RUN` nesnesi |
 | veri.js | Kelimeler, bilmece soruları, çizim şekilleri |
