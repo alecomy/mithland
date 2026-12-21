@@ -11,7 +11,7 @@ function openCard(nick) {
   const itibar = cs.rcv ? Math.min(10000, avgK / 5 * 10000) : 0;   // TAHMİN: ortalama ölçüt oranı × 10.000
   const quote = mine ? (p.quote || '') : QUOTES[p.nick];
   const bb = lastBalloon(p.nick);
-  const games = GAMES.map(([k, n]) => { const rows = simBoard(k), i = rows.findIndex(x => x.nick === p.nick); return [n, i >= 0 ? rows[i].score : null, i >= 0 ? i + 1 : null, rows.length]; });
+  const games = SKORLU_OYUNLAR.map(([k, n]) => { const rows = simBoard(k), i = rows.findIndex(x => x.nick === p.nick); return [n, i >= 0 ? rows[i].score : null, i >= 0 ? i + 1 : null, rows.length]; });
   const unlocked = UNLOCKS.filter(([l]) => L >= l).length;
   const ach = ACH.map(([k, n, d, f]) => [k, n, d, !!f(p, L, cs)]);
   const events = mine
