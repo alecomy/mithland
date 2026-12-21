@@ -47,4 +47,4 @@ Değiştirmek için aynı adla yeni PNG koy. Adlar `sunucu/ilerleme-tanim.js` i�
 
 ## Oyun görselleri (`oyunlar/` klasörü)
 Oyunlar sayfasındaki her kartın üstündeki görsel. Kartta açıklama yok, yalnızca bu görsel ve oyunun adı var (Ali isteği, 2026-12-19). Şu an yer tutucu (basit çizim).
-Boyut 640 × 360 (16:9) JPG. Değiştirmek için aynı adla yeni dosya koy: `oyun-<id>.jpg`. Id'ler: toz, kelime, bilmece, kosu, kirici, cark, pong, cizim (`js/cekirdek/oyun-veri.js` içindeki `GAMES`).
+Boyut 640 × 360 (16:9) JPG. Değiştirmek için aynı adla yeni dosya koy: `oyun-<id>.jpg`. Id'ler: toz, kelime, bilmece, kosu, kirici, cark, pong, cizim, slot (`js/cekirdek/oyun-veri.js` içindeki `GAMES`).

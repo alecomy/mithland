@@ -33,7 +33,7 @@ Uygulama her bölümü ayrı bir HTML sayfasında açar. Kod kısa JavaScript do
 | mesajlar.html | Özel sohbet, hediye, resim | sayfalar/mesajlar.js |
 | profil.html | Level, istatistik, açılan özellikler, çıkış | sayfalar/profil.js |
 | magaza.html | Yıldız tozu ve gelişim puanı mağazası | sayfalar/magaza.js |
-| oyunlar.html | Oyun listesi, skor tablosu, 8 oyun | sayfalar/oyunlar.js ve js/oyunlar/ klasörü |
+| oyunlar.html | Oyun listesi, skor tablosu, 9 oyun | sayfalar/oyunlar.js ve js/oyunlar/ klasörü |
 | kayit.html | Puan kaydı | sayfalar/kayit.js |
 
 Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `const SAYFA = '...html'`, sonra çekirdek dosyalar, sonra sayfanın kendi dosyaları, **en son** `cekirdek/kabuk.js`. Her sayfa dosyası tek bir `sayfaCiz(main)` fonksiyonu tanımlar; kabuk onu çağırır.
@@ -77,6 +77,8 @@ Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `cons
 | cark.js | Yörünge çarkı: tek kişilik zamanlama oyunu (çarkı doğru anda durdur, 5 tur, kazanma 25). Şans/bahis değil, bir şey yatırılmaz |
 | cerceve.js | Oyun penceresi, düello sohbeti, bitiş ekranı, toz ödülü, `GAME_RUN` nesnesi |
 | veri.js | Kelimeler, bilmece soruları, çizim şekilleri |
+| slot-kural.js | Şanslı Yonca (slot): günlük hak (`SLOT_HAK`, 100, Ali kararı), bahisler, ödeme tablosu, kazancın yıldız tozuna eklenmesi. Bahis yalnızca günlük haktan düşer; günlük 60 oyun tozu sınırına girmez |
+| slot.js, slot-gorunum.js, slot-makara.js, slot-sembol.js, slot-ses.js | Slotun akışı, ekranı ve kolu, makara çizimi, sembolleri, sesleri. Stili css/slot.css. slot-sembol.js çizim verisi olduğu için uzundur |
 | toz.js, kelime.js, bilmece.js, kosu.js, pong.js, cizim.js | Her oyun kendi dosyasında: `GAME_RUN.<ad> = function (g) { ... }` |
 
 ## Stil (css/, her sayfada bu sırayla)

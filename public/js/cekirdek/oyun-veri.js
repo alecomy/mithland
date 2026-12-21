@@ -7,7 +7,8 @@ const GAMES = [   // [id, ad, açıklama, örnek ortalama, en yüksek, kazanma e
   ['kirici','Nebula kırıcı','Kalkanınla kuyruklu yıldızı sektir, nebuladaki kristalleri kır. 3 canın var, her kristal 1 puan.', 20, 48, 30, false],
   ['cark','Yörünge çarkı','Dönen çarkı doğru anda durdur, okun gösterdiği dilimin puanını al. 5 tur, her turda çark hızlanır.', 18, 50, 25, false],
   ['pong','Meteor düellosu','İki kişilik: kalkanınla meteoru rakibin tarafına sektir, 5 sayı alan kazanır. Skor: kazandığın düello sayısı.', 6, 99, 1, true],
-  ['cizim','Çiz ve bil','İki kişilik: sen çizersin rakip şıklardan bilir, sonra o çizer sen bilirsin. 4 tur.', 2, 4, 3, true]
+  ['cizim','Çiz ve bil','İki kişilik: sen çizersin rakip şıklardan bilir, sonra o çizer sen bilirsin. 4 tur.', 2, 4, 3, true],
+  ['slot','Şanslı Yonca','Slot makinesi: her gün ✦ 100 hakla çevir, kazandığın toz senin olur. Skor: tek turda en yüksek kazanç.', 40, 10000, 1, false]   // ödülü ayrı: slot-kural.js
 ];
 const GAME_DUST_PLAY = 5, GAME_DUST_WIN = 15, GAME_DUST_DAILY = 60;   // Ali onayı: oyunlar toz verir, günde en fazla 60
 const SIM_NAMES = ['Yolcu_17','Sirius','Atlas','Lumen','Vega','Kuzgun','Defne','Rigel','Ece_42','Orion','Lara','Deniz','Pusula','Kayra','Altair','Nehir','Zehra','Tuna'];
