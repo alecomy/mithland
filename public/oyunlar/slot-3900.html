@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Şanslı Yonca - Slot Makinesi</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0; min-height: 100vh; padding: 20px 12px;
+    display: flex; justify-content: center; align-items: flex-start;
+    font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; color: #f3e6cf;
+    background: radial-gradient(ellipse at 50% 20%, #43202a 0%, #1d0e15 55%, #0b0508 100%) fixed;
+    overflow-x: hidden;
+}
+button { font: inherit; touch-action: manipulation; }
+button:focus-visible, summary:focus-visible { outline: 3px solid #8fd3ff; outline-offset: 2px; }
+
+.machine { position: relative; width: 100%; max-width: 500px; }
+.cabinet {
+    position: relative; padding: 14px; border-radius: 26px 26px 14px 14px;
+    background:
+        linear-gradient(90deg, rgba(0,0,0,.5), transparent 9%, rgba(255,255,255,.08) 16%, transparent 26%, transparent 78%, rgba(0,0,0,.5)),
+        linear-gradient(#a3162a, #6a0b1a 60%, #42060f);
+    box-shadow: 0 0 0 3px #7a5a1c, 0 0 0 6px #e9c766, 0 0 0 8px #7a5a1c, 0 30px 60px rgba(0,0,0,.7);
+}
+
+/* Tabela */
+.marquee {
+    position: relative; padding: 20px 10px; text-align: center; border-radius: 16px;
+    background: radial-gradient(ellipse at center, #5c1020, #1c040a);
+    box-shadow: inset 0 0 22px #000, 0 0 0 2px #caa24a;
+}
+.marquee h1 {
+    margin: 0; font: 700 clamp(24px, 7.4vw, 38px)/1 Georgia, 'Times New Roman', serif; letter-spacing: .03em;
+    color: #ffe08a; text-shadow: 0 1px 0 #a56c12, 0 2px 0 #7b4c08, 0 0 22px rgba(255,170,40,.75);
+}
+.bulb {
+    position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 50%;
+    background: #ffeeb0; box-shadow: 0 0 8px 2px rgba(255,190,70,.8);
+    animation: chase 1.2s linear infinite;
+}
+@keyframes chase { 0%, 40% { opacity: 1; } 55%, 90% { opacity: .25; } }
+.winning .bulb { animation-duration: .35s; }
+
+/* LED göstergeler */
+.displays { display: grid; grid-template-columns: 1.3fr .9fr 1.3fr; gap: 8px; margin: 14px 0 12px; }
+.display { background: #0d0304; border-radius: 7px; padding: 6px 8px; text-align: right; box-shadow: inset 0 2px 8px #000, 0 1px 0 rgba(255,255,255,.25); }
+.display small { display: block; text-align: left; font-size: 12px; color: #d5b98a; margin-bottom: 4px; }
+.led { height: 28px; display: flex; justify-content: flex-end; gap: 2px; }
+.led svg { height: 100%; width: auto; max-width: 15%; }
+.led polygon { fill: #35090a; }
+.led polygon.on { fill: #ff4330; filter: drop-shadow(0 0 2px #ff2a1a); }
+
+/* Makara camı */
+.glass {
+    position: relative; padding: 9px; border-radius: 14px;
+    background: linear-gradient(135deg, #f6f6f6, #83878c 25%, #e9ecef 48%, #6d7176 72%, #d3d6d9);
+    box-shadow: 0 5px 14px rgba(0,0,0,.6);
+}
+#reels { display: block; width: 100%; height: auto; border-radius: 7px; background: #100; }
+.banner {
+    position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none;
+    font: 700 clamp(28px, 9vw, 48px)/1.1 Georgia, serif; color: #ffe37d;
+    text-shadow: 0 3px 0 #7b2a08, 0 0 28px #ff8a00, 0 0 6px #000; opacity: 0; transform: scale(.5);
+}
+.banner.show { opacity: 1; transform: scale(1); transition: transform .35s cubic-bezier(.2,1.7,.4,1), opacity .15s; }
+
+.status { min-height: 24px; margin: 11px 0; text-align: center; font-size: 16px; font-weight: 600; color: #ffe2a0; }
+
+/* Kumanda paneli */
+.deck {
+    padding: 14px; border-radius: 12px;
+    background: linear-gradient(#4b4e54, #24262a);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -3px 8px rgba(0,0,0,.5);
+}
+.bets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+.key {
+    min-height: 44px; border: 0; border-radius: 9px; cursor: pointer; font-weight: 700; color: #2b1d05;
+    background: linear-gradient(#fff4d2, #cfb67c); box-shadow: 0 5px 0 #6f5a2c, 0 7px 9px rgba(0,0,0,.5);
+    transition: transform .06s, box-shadow .06s;
+}
+.key:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #6f5a2c; }
+.key:disabled { cursor: not-allowed; filter: brightness(.6); }
+.key.active { background: linear-gradient(#ffe98c, #ffab1f); box-shadow: 0 5px 0 #8a5405, 0 0 16px rgba(255,180,40,.75); }
+.actions { display: grid; grid-template-columns: 1fr 2.4fr 1fr; gap: 10px; }
+.spin {
+    min-height: 58px; font-size: 23px; color: #fff; text-shadow: 0 1px 2px #400;
+    background: linear-gradient(#ff6b4f, #c41616); box-shadow: 0 5px 0 #6b0909, 0 0 18px rgba(255,70,40,.45);
+}
+.spin:active:not(:disabled) { box-shadow: 0 1px 0 #6b0909; }
+
+/* Kol */
+.lever {
+    position: absolute; left: calc(100% + 6px); top: 150px; width: 74px; height: 270px; padding: 0;
+    border: 0; background: none; cursor: grab; touch-action: none;
+}
+.lever:active { cursor: grabbing; }
+.lever svg { width: 100%; height: 100%; overflow: visible; display: block; }
+@media (max-width: 680px) { .lever { display: none; } }
+@media (min-width: 681px) { .machine { margin-right: 80px; margin-left: 80px; } }
+
+/* Ödeme tablosu */
+details { margin-top: 14px; background: rgba(0,0,0,.38); border-radius: 10px; }
+summary { padding: 12px 14px; cursor: pointer; font-weight: 600; color: #ffe2a0; }
+.pays { padding: 0 14px 14px; font-size: 14px; }
+.pays p { margin: 0 0 10px; line-height: 1.5; }
+.pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; margin-bottom: 12px; }
+.pay { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,.12); font-variant-numeric: tabular-nums; }
+.pay canvas { width: 28px; height: 28px; margin-right: 1px; vertical-align: middle; }
+.pay b { font-size: 16px; color: #ffe08a; }
+.footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: #dcbfae; }
+.sound { white-space: nowrap; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.35); color: inherit; cursor: pointer; }
+#coins { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; }
+@media (max-width: 400px) { .pay-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .bulb { animation: none; } .banner.show { transition: none; } }
+</style>
+</head>
+<body>
+<main class="machine" id="machine">
+    <div class="cabinet">
+        <header class="marquee" id="marquee"><h1>Şanslı Yonca</h1></header>
+
+        <div class="displays">
+            <div class="display"><small>Kredi</small><div class="led" id="ledBalance" role="img"></div></div>
+            <div class="display"><small>Bahis</small><div class="led" id="ledBet" role="img"></div></div>
+            <div class="display"><small>Kazanç</small><div class="led" id="ledWin" role="img"></div></div>
+        </div>
+
+        <div class="glass">
+            <canvas id="reels" width="680" height="460" role="img" aria-label="Üç makara, beş ödeme hattı"></canvas>
+            <div class="banner" id="banner"></div>
+        </div>
+
+        <div class="status" id="status" aria-live="polite">Kolu çek ya da ÇEVİR'e bas</div>
+
+        <div class="deck">
+            <div class="bets" id="bets" role="group" aria-label="Bahis"></div>
+            <div class="actions">
+                <button class="key" id="autoBtn" aria-pressed="false">OTO</button>
+                <button class="key spin" id="spinBtn">ÇEVİR</button>
+                <button class="key" id="maxBtn">MAKS</button>
+            </div>
+        </div>
+
+        <details id="payDetails">
+            <summary>Ödeme tablosu ve hatlar</summary>
+            <div class="pays">
+                <p id="payIntro"></p>
+                <div class="pay-grid" id="payGrid"></div>
+                <p>Hatlar: 1 orta, 2 üst, 3 alt, 4 ve 5 çapraz. İkili 🍒 ve 🍀 ödemeleri, hattın herhangi iki yerinde geçerlidir.</p>
+                <p id="payStats"></p>
+            </div>
+        </details>
+
+        <div class="footer">
+            <span>Yalnızca eğlence amaçlıdır, gerçek para içermez.</span>
+            <button class="sound" id="soundBtn" aria-pressed="true">Ses: açık</button>
+        </div>
+    </div>
+
+    <button class="lever" id="lever" aria-label="Kolu çek">
+        <svg viewBox="0 0 74 270">
+            <defs>
+                <linearGradient id="chrome"><stop offset="0" stop-color="#666"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#555"/></linearGradient>
+                <radialGradient id="knobG" cx=".35" cy=".3"><stop offset="0" stop-color="#ffb3a6"/><stop offset=".3" stop-color="#e8261b"/><stop offset="1" stop-color="#6b0505"/></radialGradient>
+            </defs>
+            <rect x="0" y="105" width="24" height="70" rx="6" fill="url(#chrome)"/>
+            <circle cx="32" cy="140" r="19" fill="url(#chrome)" stroke="#444"/>
+            <line id="arm" x1="32" y1="140" x2="44" y2="30" stroke="url(#chrome)" stroke-width="10" stroke-linecap="round"/>
+            <line id="armShine" x1="32" y1="140" x2="44" y2="30" stroke="#d8dbde" stroke-width="8" stroke-linecap="round"/>
+            <circle id="knob" cx="44" cy="30" r="20" fill="url(#knobG)"/>
+        </svg>
+    </button>
+</main>
+<canvas id="coins"></canvas>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Oyun matematiği ----------
+   Her makara 32 duraklı sabit bir şerittir. Sonuç, üç adil rastgele duraktan ibarettir. */
+// C kiraz, L limon, G üzüm, B çan, S yıldız, 7 yedi, D elmas, K yonca
+const STRIPS = [
+    'LCGBLSCGLB7CLGSBCLGDLBCGSL7GCBSK',
+    'GLCBGSLC7LGBCLSGCKLBGCSLB7CLGDBS',
+    'CLBGL7CGSLCBLGKCLSGBLCDGBSLCG7SB'
+];
+const STOPS = 32;
+const PAY3 = { K: 2000, D: 1000, 7: 300, S: 75, B: 40, G: 18, L: 12, C: 10 }; // hat bahsinin katı
+const PAY2 = { K: 5, C: 2 };
+const NAMES = { K: 'yonca', D: 'elmas', 7: 'yedi', S: 'yıldız', B: 'çan', G: 'üzüm', L: 'limon', C: 'kiraz' };
+const LINES = [[0, 0, 0], [-1, -1, -1], [1, 1, 1], [-1, 0, 1], [1, 0, -1]]; // satır: -1 üst, 0 orta, 1 alt
+const LINE_COLORS = ['#ff3b30', '#ffc400', '#2ecc71', '#29a9ff', '#e667ff'];
+const BETS = [5, 10, 25, 50, 100];
+const START_CREDIT = 1000;
+
+const mod = (a, n) => ((a % n) + n) % n;
+const symbolAt = (reel, stop) => STRIPS[reel][mod(stop, STOPS)];
+
+function evaluate(stops) {
+    const wins = [];
+    LINES.forEach((rows, line) => {
+        const s = rows.map((row, r) => symbolAt(r, stops[r] + row));
+        if (s[0] === s[1] && s[1] === s[2]) {
+            wins.push({ line, symbol: s[0], reels: [0, 1, 2], mult: PAY3[s[0]] });
+            return;
+        }
+        for (const k in PAY2) {
+            const reels = [0, 1, 2].filter(r => s[r] === k);
+            if (reels.length === 2) wins.push({ line, symbol: k, reels, mult: PAY2[k] });
+        }
+    });
+    return wins;
+}
+function randomStop() { // 2^32, 32'ye tam bölünür: sapma yok
+    return crypto.getRandomValues(new Uint32Array(1))[0] % STOPS;
+}
+function machineStats() { // olası 32.768 sonucun tamamı
+    let paid = 0, hits = 0;
+    for (let a = 0; a < STOPS; a++) for (let b = 0; b < STOPS; b++) for (let c = 0; c < STOPS; c++) {
+        const w = evaluate([a, b, c]);
+        if (w.length) hits++;
+        for (const x of w) paid += x.mult;
+    }
+    const total = STOPS ** 3;
+    return { rtp: paid / (total * LINES.length), hit: hits / total };
+}
+
+/* ---------- Sembol çizimleri (merkez 0,0; yaklaşık ±62) ---------- */
+function rg(c, x, y, r, ...cols) {
+    const g = c.createRadialGradient(x, y, 1, x, y, r);
+    cols.forEach((k, i) => g.addColorStop(i / (cols.length - 1), k));
+    return g;
+}
+function lg(c, y0, y1, ...cols) {
+    const g = c.createLinearGradient(0, y0, 0, y1);
+    cols.forEach((k, i) => g.addColorStop(i / (cols.length - 1), k));
+    return g;
+}
+function ball(c, x, y, r, ...cols) {
+    c.beginPath(); c.arc(x, y, r, 0, 7);
+    c.fillStyle = rg(c, x - r * .35, y - r * .4, r * 1.35, ...cols); c.fill();
+}
+function shine(c, x, y, rx, ry, rot, a = .7) {
+    c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fillStyle = `rgba(255,255,255,${a})`; c.fill();
+}
+function leaf(c, x, y, len, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot);
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len / 2, -len * .42, len, 0); c.quadraticCurveTo(len / 2, len * .42, 0, 0);
+    c.fillStyle = lg(c, -15, 15, '#6fd04a', '#1d7a26'); c.fill();
+    c.beginPath(); c.moveTo(3, 0); c.lineTo(len * .85, 0); c.strokeStyle = 'rgba(10,70,15,.6)'; c.lineWidth = 2; c.stroke();
+    c.restore();
+}
+const DRAW = {
+    C(c) {
+        c.strokeStyle = '#4b7a1d'; c.lineWidth = 6; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-26, 14); c.quadraticCurveTo(-16, -30, 12, -52); c.moveTo(28, 18); c.quadraticCurveTo(28, -22, 12, -52); c.stroke();
+        leaf(c, 10, -50, 46, .2);
+        for (const [x, y] of [[-27, 30], [28, 34]]) {
+            ball(c, x, y, 27, '#ff8a80', '#dc1426', '#6d0010'); shine(c, x - 9, y - 11, 8, 5, -.6);
+        }
+    },
+    L(c) {
+        c.save(); c.rotate(-.4);
+        c.beginPath(); c.moveTo(-64, 0);
+        c.bezierCurveTo(-50, -6, -46, -42, 0, -42); c.bezierCurveTo(46, -42, 50, -6, 64, 0);
+        c.bezierCurveTo(50, 6, 46, 42, 0, 42); c.bezierCurveTo(-46, 42, -50, 6, -64, 0);
+        c.fillStyle = rg(c, -16, -18, 78, '#fffbb0', '#ffdd1f', '#c98a00'); c.fill();
+        shine(c, -18, -20, 18, 7, -.35, .65); c.restore();
+        leaf(c, 44, -30, 32, -1.2);
+    },
+    G(c) {
+        c.strokeStyle = '#6a4a20'; c.lineWidth = 6; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(0, -34); c.lineTo(6, -58); c.stroke();
+        leaf(c, 3, -44, 48, -.15);
+        [[4, -24], [3, 0], [2, 24], [1, 47]].forEach(([n, y]) => {
+            for (let i = 0; i < n; i++) {
+                const x = (i - (n - 1) / 2) * 27;
+                ball(c, x, y, 16, '#d8a5ff', '#7b2cbf', '#2f0a57'); shine(c, x - 5, y - 6, 4, 3, -.6);
+            }
+        });
+    },
+    B(c) {
+        ball(c, 0, 46, 13, '#ffe9a0', '#b87408', '#5e3500');
+        c.beginPath(); c.moveTo(-58, 38); c.quadraticCurveTo(-38, 24, -36, -8); c.quadraticCurveTo(-32, -48, 0, -50);
+        c.quadraticCurveTo(32, -48, 36, -8); c.quadraticCurveTo(38, 24, 58, 38); c.closePath();
+        const g = c.createLinearGradient(-50, 0, 50, 0);
+        ['#a86a05', '#ffe680', '#ffc928', '#9a5b00'].forEach((k, i) => g.addColorStop([0, .3, .6, 1][i], k));
+        c.fillStyle = g; c.fill(); c.strokeStyle = '#7a4700'; c.lineWidth = 3; c.stroke();
+        c.beginPath(); c.moveTo(-42, 22); c.lineTo(42, 22); c.stroke();
+        ball(c, 0, -54, 8, '#fff2b8', '#d08c0c', '#6d4300');
+        shine(c, -16, -14, 6, 20, .15, .6);
+    },
+    S(c) {
+        const p = [...Array(10)].map((_, i) => {
+            const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 27 : 64;
+            return [Math.cos(a) * r, Math.sin(a) * r + 4];
+        });
+        p.forEach((q, i) => {
+            const n = p[(i + 1) % 10];
+            c.beginPath(); c.moveTo(0, 4); c.lineTo(...q); c.lineTo(...n); c.closePath();
+            c.fillStyle = i % 2 ? '#ffe25a' : '#f09a00'; c.fill(); c.strokeStyle = c.fillStyle; c.lineWidth = 1; c.stroke();
+        });
+        c.beginPath(); p.forEach(q => c.lineTo(...q)); c.closePath();
+        c.strokeStyle = '#8a4b00'; c.lineWidth = 4; c.lineJoin = 'round'; c.stroke();
+    },
+    7(c) {
+        c.beginPath();
+        [[-46, -56], [48, -56], [48, -30], [6, 58], [-30, 58], [10, -24], [-24, -24], [-30, -10], [-46, -10]].forEach(q => c.lineTo(...q));
+        c.closePath(); c.lineJoin = 'round';
+        c.strokeStyle = '#5b0008'; c.lineWidth = 15; c.stroke();
+        c.strokeStyle = '#ffcf40'; c.lineWidth = 9; c.stroke();
+        c.fillStyle = lg(c, -56, 58, '#ff6a55', '#e0101f', '#8d0010'); c.fill();
+        c.beginPath(); c.moveTo(-38, -49); c.lineTo(41, -49); c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 5; c.stroke();
+    },
+    D(c) {
+        const poly = (col, ...q) => { c.beginPath(); q.forEach(k => c.lineTo(...k)); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.5; c.stroke(); };
+        const a = [-36, -42], b = [0, -42], d = [36, -42], l = [-62, -12], m = [-22, -12], n = [22, -12], r = [62, -12], t = [0, 58];
+        poly('#9be8ff', a, l, m); poly('#e3faff', a, b, m); poly('#b9f1ff', b, m, n); poly('#7fd9fb', b, d, n); poly('#3fb4ea', d, n, r);
+        poly('#59c8f5', l, m, t); poly('#c4f3ff', m, n, t); poly('#1583c4', n, r, t);
+        c.beginPath(); [a, d, r, t, l].forEach(k => c.lineTo(...k)); c.closePath(); c.strokeStyle = '#0b5c91'; c.lineWidth = 3.5; c.lineJoin = 'round'; c.stroke();
+        shine(c, -26, -30, 8, 3, -.6, .95);
+    },
+    K(c) {
+        c.beginPath(); c.moveTo(2, 4); c.quadraticCurveTo(8, 40, 30, 58); c.strokeStyle = '#1b6b22'; c.lineWidth = 8; c.lineCap = 'round'; c.stroke();
+        for (let i = 0; i < 4; i++) {
+            c.save(); c.translate(0, -6); c.rotate(Math.PI / 4 + i * Math.PI / 2);
+            c.beginPath(); c.moveTo(0, -2); c.bezierCurveTo(-42, -22, -30, -66, 0, -46); c.bezierCurveTo(30, -66, 42, -22, 0, -2);
+            c.fillStyle = rg(c, 0, -36, 40, '#8df06a', '#27a339', '#0c5a1c'); c.fill();
+            c.strokeStyle = '#0b4d18'; c.lineWidth = 2.5; c.stroke();
+            c.beginPath(); c.moveTo(0, -8); c.lineTo(0, -38); c.strokeStyle = 'rgba(220,255,200,.55)'; c.lineWidth = 2; c.stroke();
+            c.restore();
+        }
+    }
+};
+
+/* ---------- Makara şeritleri ---------- */
+const CW = 200, CH = 170, PAD = 3, GAP = 14, SIDE = 26, VIEW_H = 460;
+const RADIUS = 327; // silindir yarıçapı: pencereye 3 sembol sığar
+const BLUR = [0, 44, 96]; // hıza göre hareket bulanıklığı (px)
+const newCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+function buildStrip(reel) {
+    const sharp = newCanvas(CW, (STOPS + PAD * 2) * CH), c = sharp.getContext('2d');
+    const paper = c.createLinearGradient(0, 0, CW, 0);
+    ['#d9ceb4', '#fffaf0', '#fffaf0', '#d5c9ad'].forEach((k, i) => paper.addColorStop([0, .16, .84, 1][i], k));
+    c.fillStyle = paper; c.fillRect(0, 0, CW, sharp.height);
+    for (let i = 0; i < STOPS + PAD * 2; i++) {
+        c.save(); c.translate(CW / 2, (i + .5) * CH); c.scale(1.12, 1.12);
+        c.beginPath(); c.ellipse(4, 64, 46, 6, 0, 0, 7); c.fillStyle = 'rgba(80,50,10,.13)'; c.fill();
+        DRAW[symbolAt(reel, i - PAD)](c);
+        c.restore();
+    }
+    return BLUR.map(span => {
+        if (!span) return sharp;
+        const b = newCanvas(CW, sharp.height), x = b.getContext('2d'), n = 36;
+        x.drawImage(sharp, 0, 0);
+        for (let k = 0; k < n; k++) { x.globalAlpha = 1 / (k + 1); x.drawImage(sharp, 0, (k / (n - 1) - .5) * span); }
+        return b;
+    });
+}
+const strips = [0, 1, 2].map(buildStrip);
+
+/* ---------- Ses ---------- */
+const Sound = {
+    on: true, ctx: null, lastTick: 0,
+    ready() {
+        if (!this.on) return false;
+        if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return false;
+            this.ctx = new AC();
+            this.out = this.ctx.createDynamicsCompressor();
+            this.master = this.ctx.createGain(); this.master.gain.value = .6;
+            this.out.connect(this.master).connect(this.ctx.destination);
+            this.noiseBuf = this.ctx.createBuffer(1, this.ctx.sampleRate * .3, this.ctx.sampleRate);
+            const d = this.noiseBuf.getChannelData(0);
+            for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return true;
+    },
+    env(vol, t, dur) {
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        g.connect(this.out); return g;
+    },
+    tone(f, dur = .15, vol = .2, type = 'sine', delay = 0, f2 = f) {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator();
+        o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        o.connect(this.env(vol, t, dur)); o.start(t); o.stop(t + dur);
+    },
+    noise(freq, dur, vol, delay = 0) {
+        if (!this.ready()) return;
+        const t = this.ctx.currentTime + delay, s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter();
+        s.buffer = this.noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2;
+        s.connect(f).connect(this.env(vol, t, dur)); s.start(t); s.stop(t + dur);
+    },
+    tick() { const n = performance.now(); if (n - this.lastTick > 42) { this.lastTick = n; this.noise(1900, .025, .16); } },
+    button() { this.noise(1100, .04, .3); this.tone(190, .05, .15, 'triangle'); },
+    lever() { for (let i = 0; i < 5; i++) this.noise(2400 - i * 220, .03, .32, i * .035); this.tone(110, .2, .35, 'sine', .18, 50); },
+    stop() { this.tone(130, .14, .6, 'sine', 0, 48); this.noise(700, .07, .55); },
+    tease() { this.tone(240, 1.3, .09, 'triangle', 0, 760); },
+    coin() { const f = 1900 + Math.random() * 500; this.tone(f, .16, .07, 'triangle'); this.tone(f * 1.51, .12, .035); },
+    win(level) {
+        const notes = [523, 659, 784, 1047, 1319, 1568];
+        for (let r = 0; r <= level; r++) notes.slice(0, 3 + level).forEach((f, i) => {
+            this.tone(f, .3, .14, 'triangle', r * .62 + i * .09); this.tone(f * 2, .2, .04, 'sine', r * .62 + i * .09);
+        });
+    }
+};
+
+/* ---------- Kayıtlı durum ---------- */
+const store = {
+    get(k) { try { return parseInt(localStorage.getItem(k), 10); } catch { return NaN; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* depolama kapalı */ } }
+};
+let balance = store.get('slotBalance');
+if (!(balance >= 0)) balance = START_CREDIT;
+let bet = store.get('slotBet');
+if (!BETS.includes(bet)) bet = 10;
+
+let state = 'idle';      // idle | spin | rollup
+let clock = 0;
+let autoLeft = 0, nextAutoAt = 0;
+let round = null;        // { stops, wins, amount, teased }
+let highlight = null;    // { wins, since }
+let rollup = null;       // { from, amount, dur, start, lastCoin }
+const reels = [0, 1, 2].map(i => ({ pos: [31, 17, 14][i], v: 0, phase: 'rest', stopAt: 0, t: 0, target: 0 }));
+
+/* ---------- LED rakamlar ---------- */
+const SEG = ['2,1 10,1 9,3 3,3', '11,2 11,9.5 9,8.5 9,4', '11,10.5 11,18 9,16 9,11.5', '2,19 10,19 9,17 3,17', '1,10.5 1,18 3,16 3,11.5', '1,2 1,9.5 3,8.5 3,4', '2,10 3,9 9,9 10,10 9,11 3,11'];
+const DIGITS = ['012345', '12', '01346', '01236', '1256', '02356', '023456', '012', '0123456', '012356'];
+function led(el, value, size) {
+    if (el.dataset.v === String(value)) return;
+    el.dataset.v = value; el.setAttribute('aria-label', value);
+    el.innerHTML = [...String(value).padStart(size, ' ')].map(ch =>
+        `<svg viewBox="0 0 12 20">${SEG.map((p, i) => `<polygon points="${p}"${ch !== ' ' && DIGITS[ch].includes(i) ? ' class="on"' : ''}/>`).join('')}</svg>`).join('');
+}
+
+/* ---------- Arayüz ---------- */
+BETS.forEach(v => {
+    const b = document.createElement('button');
+    b.className = 'key'; b.textContent = v; b.dataset.bet = v;
+    b.onclick = () => { Sound.button(); setBet(v); };
+    $('bets').append(b);
+});
+function setBet(v) {
+    if (state !== 'idle') return;
+    bet = v; store.set('slotBet', bet); clearWin(); refresh();
+    say(balance < bet ? 'Bu bahis için kredi yetersiz' : `Bahis ${bet}: 5 hat, hat başına ${bet / LINES.length}`);
+}
+const say = t => { $('status').textContent = t; };
+const broke = () => balance < BETS[0];
+
+function refresh() {
+    led($('ledBalance'), balance, 6); led($('ledBet'), bet, 3);
+    const busy = state !== 'idle';
+    document.querySelectorAll('[data-bet]').forEach(b => {
+        b.classList.toggle('active', +b.dataset.bet === bet);
+        b.setAttribute('aria-pressed', +b.dataset.bet === bet);
+        b.disabled = busy || autoLeft > 0;
+    });
+    $('maxBtn').disabled = busy || autoLeft > 0 || broke();
+    $('spinBtn').textContent = state === 'spin' ? 'DURDUR' : state === 'rollup' ? 'TOPLA' : broke() ? 'KREDİ YÜKLE' : 'ÇEVİR';
+    $('autoBtn').textContent = autoLeft ? `DUR ${autoLeft}` : 'OTO';
+    $('autoBtn').classList.toggle('active', autoLeft > 0);
+    $('autoBtn').setAttribute('aria-pressed', autoLeft > 0);
+    $('payIntro').textContent = `${bet} kredilik bahiste her hattın ödemesi (kredi):`;
+    document.querySelectorAll('[data-mult]').forEach(e => { e.textContent = (e.dataset.mult * bet / LINES.length).toLocaleString('tr-TR'); });
+}
+function buildPaytable() {
+    const row = (k, n, mult) => {
+        const d = document.createElement('div'), icons = document.createElement('span'), b = document.createElement('b');
+        d.className = 'pay'; icons.setAttribute('role', 'img'); icons.setAttribute('aria-label', `${n} ${NAMES[k]}`);
+        for (let i = 0; i < n; i++) {
+            const cv = newCanvas(64, 64), c = cv.getContext('2d');
+            c.translate(32, 32); c.scale(.44, .44); DRAW[k](c); icons.append(cv);
+        }
+        b.dataset.mult = mult; d.append(icons, b); $('payGrid').append(d);
+    };
+    ['K', 'D', '7', 'S', 'B', 'G', 'L', 'C'].forEach(k => row(k, 3, PAY3[k]));
+    ['K', 'C'].forEach(k => row(k, 2, PAY2[k]));
+}
+$('payDetails').addEventListener('toggle', () => {
+    if ($('payStats').textContent) return;
+    const s = machineStats(), pct = x => '%' + (x * 100).toFixed(1).replace('.', ',');
+    $('payStats').textContent = `Teorik geri ödeme ${pct(s.rtp)}, ödeme çıkma sıklığı ${pct(s.hit)}. Uzun vadede makine kazanır.`;
+});
+
+function buildBulbs() {
+    const n = 14;
+    const add = (x, y, i) => {
+        const b = document.createElement('i'); b.className = 'bulb';
+        b.style.cssText = `left:${x}%;top:${y}%;animation-delay:${-(i % 4) * .3}s`; $('marquee').append(b);
+    };
+    for (let i = 0; i < n; i++) { const x = 4 + i * 92 / (n - 1); add(x, 10, i); add(100 - x, 90, i); }
+}
+
+/* ---------- Oyun akışı ---------- */
+const VMAX = 28, ACCEL = 95, BRAKE = 5, VREST = 5; // durak/sn, durak/sn², durak, durak/sn
+
+function press() { // ÇEVİR düğmesi, boşluk tuşu ve kol
+    if (state === 'spin') {
+        reels.forEach((r, i) => { if (r.phase === 'run') r.stopAt = Math.min(r.stopAt, clock + i * .07); });
+        round.teased = true;
+    } else if (state === 'rollup') finishRollup();
+    else if (broke()) {
+        balance = START_CREDIT; store.set('slotBalance', balance); clearWin(); refresh();
+        Sound.coin(); say(`${START_CREDIT} kredi yüklendi`);
+    } else startSpin();
+}
+function startSpin() {
+    if (balance < bet) { stopAuto(); say('Kredi yetersiz, bahsi düşür'); return; }
+    clearWin();
+    balance -= bet;
+    const stops = [randomStop(), randomStop(), randomStop()];
+    const wins = evaluate(stops);
+    const amount = wins.reduce((s, w) => s + w.mult, 0) * bet / LINES.length;
+    round = { stops, wins, amount, teased: false };
+    store.set('slotBalance', balance + amount); // sayfa kapanırsa sonuç kaybolmasın
+    reels.forEach((r, i) => {
+        r.phase = 'run'; r.v = -4; r.target = stops[i]; // önce hafif geri tepme
+        r.stopAt = clock + (reducedMotion ? .4 : 1) + i * .5;
+    });
+    state = 'spin'; say('Bol şans!'); refresh();
+}
+function maybeTease() { // yalnızca gerçekten büyük ödeme ihtimali varken
+    if (round.teased || reducedMotion) return;
+    const chance = LINES.some(l => {
+        const a = symbolAt(0, round.stops[0] + l[0]);
+        return 'KD7'.includes(a) && a === symbolAt(1, round.stops[1] + l[1]);
+    });
+    if (!chance) return;
+    round.teased = true; reels[2].stopAt = clock + 1.5; Sound.tease(); say('Büyük ödül için son makara...');
+}
+function updateReel(r, i, dt) {
+    if (r.phase === 'rest') return;
+    const before = Math.floor(r.pos);
+    r.t += dt;
+    if (r.phase === 'run') {
+        r.v = Math.min(VMAX, r.v + ACCEL * dt); r.pos -= r.v * dt;
+        if (clock >= r.stopAt && r.v >= VMAX) { r.phase = 'brake'; r.t = 0; r.pos = r.target + BRAKE; }
+    } else if (r.phase === 'brake') {
+        const T = 2 * BRAKE / (VMAX + VREST), a = (VMAX - VREST) / T;
+        r.v = Math.max(VREST, VMAX - a * r.t);
+        r.pos = r.target + BRAKE - (VMAX * r.t - a * r.t * r.t / 2);
+        if (r.t >= T) {
+            r.phase = 'settle'; r.t = 0; r.pos = r.target; Sound.stop();
+            if (i === 1 && reels[2].phase === 'run') maybeTease();
+        }
+    } else { // mekanik kilit: sönümlü yaylanma
+        r.v = 0; r.pos = r.target - VREST / 26 * Math.exp(-13 * r.t) * Math.sin(26 * r.t);
+        if (r.t > .38) { r.phase = 'rest'; r.pos = r.target; }
+    }
+    if (r.phase !== 'settle' && r.phase !== 'rest' && Math.floor(r.pos) !== before) Sound.tick();
+}
+function endSpin() {
+    const { wins, amount } = round;
+    if (!amount) { state = 'idle'; say('Bu tur ödeme yok'); scheduleAuto(); refresh(); return; }
+    const ratio = amount / bet, best = wins.reduce((a, b) => b.mult > a.mult ? b : a);
+    const level = ratio >= 40 ? 3 : ratio >= 10 ? 2 : ratio > 1 ? 1 : 0;
+    highlight = { wins, since: clock };
+    say(wins.length > 1 ? `${wins.length} hat ödedi: ${amount} kredi` : `Hat ${best.line + 1}, ${best.reels.length} ${NAMES[best.symbol]}: ${amount} kredi`);
+    if (level) { Sound.win(level); $('machine').classList.add('winning'); } else Sound.coin();
+    if (level >= 2) {
+        $('banner').textContent = best.symbol === 'K' && best.reels.length === 3 ? 'JACKPOT!' : level === 3 ? 'MEGA KAZANÇ' : 'BÜYÜK KAZANÇ';
+        $('banner').classList.add('show'); stopAuto();
+    }
+    if (level && !reducedMotion) spawnCoins([0, 10, 60, 170][level]);
+    rollup = { from: balance, amount, start: clock, dur: [.4, 1, 2.6, 5][level], lastCoin: 0 };
+    state = 'rollup'; refresh();
+}
+function updateRollup() {
+    const p = Math.min(1, (clock - rollup.start) / rollup.dur), v = Math.round(rollup.amount * p);
+    led($('ledWin'), v, 6); led($('ledBalance'), rollup.from + v, 6);
+    if (p >= 1) return finishRollup();
+    if (clock - rollup.lastCoin > .08) { rollup.lastCoin = clock; Sound.coin(); }
+}
+function finishRollup() {
+    balance = rollup.from + rollup.amount; led($('ledWin'), rollup.amount, 6);
+    rollup = null; state = 'idle'; scheduleAuto(); refresh();
+}
+function clearWin() {
+    highlight = null; led($('ledWin'), 0, 6);
+    $('banner').classList.remove('show'); $('machine').classList.remove('winning'); drawReels();
+}
+function scheduleAuto() {
+    if (!autoLeft) return;
+    autoLeft--; nextAutoAt = clock + (round.amount ? 1.1 : .45);
+    if (autoLeft && balance < bet) stopAuto();
+}
+function stopAuto() { autoLeft = 0; refresh(); }
+
+/* ---------- Çizim ---------- */
+const ctx = $('reels').getContext('2d');
+const reelX = i => SIDE + i * (CW + GAP);
+const rowY = row => VIEW_H / 2 + RADIUS * Math.sin(row * CH / RADIUS);
+
+function drawReel(i) {
+    const r = reels[i], x = reelX(i), half = VIEW_H / 2, step = 2;
+    const src = strips[i][r.v > 17 ? 2 : r.v > 7 ? 1 : 0];
+    const center = (mod(r.pos, STOPS) + PAD + .5) * CH;
+    let prev = RADIUS * Math.asin(-half / RADIUS);
+    for (let y = -half; y < half; y += step) { // silindir izdüşümü
+        const next = RADIUS * Math.asin((y + step) / RADIUS);
+        ctx.drawImage(src, 0, center + prev, CW, next - prev, x, y + half, CW, step);
+        prev = next;
+    }
+}
+const shade = lg(ctx, 0, VIEW_H, 'rgba(15,5,0,.82)', 'rgba(15,5,0,.22)', 'rgba(255,255,255,.05)', 'rgba(255,255,255,.05)', 'rgba(15,5,0,.22)', 'rgba(15,5,0,.82)');
+
+function drawReels() {
+    ctx.fillStyle = '#16080a'; ctx.fillRect(0, 0, 680, VIEW_H);
+    for (let i = 0; i < 3; i++) drawReel(i);
+    ctx.fillStyle = shade; for (let i = 0; i < 3; i++) ctx.fillRect(reelX(i), 0, CW, VIEW_H);
+
+    let active = [];
+    if (highlight) {
+        const t = clock - highlight.since, w = highlight.wins;
+        active = t < .9 ? w : [w[Math.floor((t - .9) / 1.1) % w.length]]; // önce hepsi, sonra sırayla
+        ctx.fillStyle = 'rgba(10,0,5,.55)';
+        for (let i = 0; i < 3; i++) for (const row of [-1, 0, 1])
+            if (!active.some(a => a.reels.includes(i) && LINES[a.line][i] === row)) ctx.fillRect(reelX(i), rowY(row) - 80, CW, 160);
+        const pulse = .65 + .35 * Math.sin(t * 9);
+        for (const a of active) {
+            ctx.save(); ctx.strokeStyle = LINE_COLORS[a.line]; ctx.shadowColor = LINE_COLORS[a.line]; ctx.shadowBlur = 16;
+            ctx.lineWidth = 6; ctx.globalAlpha = pulse; ctx.lineJoin = 'round';
+            const pts = LINES[a.line].map((row, i) => [reelX(i) + CW / 2, rowY(row)]);
+            ctx.beginPath(); ctx.moveTo(SIDE, pts[0][1]); pts.forEach(p => ctx.lineTo(...p)); ctx.lineTo(680 - SIDE, pts[2][1]);
+            ctx.globalAlpha = pulse * .55; ctx.stroke(); ctx.globalAlpha = pulse;
+            a.reels.forEach(i => ctx.strokeRect(reelX(i) + 6, pts[i][1] - (LINES[a.line][i] ? 62 : 78), CW - 12, LINES[a.line][i] ? 124 : 156));
+            ctx.restore();
+        }
+    }
+    // hat lambaları
+    ctx.font = '700 16px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const lampY = [230, 80, 380, 36, 424];
+    lampY.forEach((y, l) => {
+        const lit = !highlight || active.some(a => a.line === l);
+        for (const x of [13, 667]) {
+            const yy = x > 100 && l > 2 ? VIEW_H - y : y;
+            ctx.globalAlpha = lit ? 1 : .3; ctx.fillStyle = LINE_COLORS[l];
+            ctx.beginPath(); ctx.arc(x, yy, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#14060a'; ctx.fillText(l + 1, x, yy + 1);
+        }
+    });
+    ctx.globalAlpha = 1;
+    // cam yansıması
+    ctx.fillStyle = 'rgba(255,255,255,.055)';
+    ctx.beginPath(); ctx.moveTo(60, 0); ctx.lineTo(250, 0); ctx.lineTo(70, VIEW_H); ctx.lineTo(-120, VIEW_H); ctx.fill();
+}
+
+/* ---------- Jetonlar ---------- */
+const coinCv = $('coins'), cctx = coinCv.getContext('2d');
+let coins = [];
+function spawnCoins(n) {
+    coinCv.width = innerWidth; coinCv.height = innerHeight;
+    const b = $('reels').getBoundingClientRect();
+    for (let i = 0; i < n; i++) coins.push({
+        x: b.left + b.width * (.2 + Math.random() * .6), y: b.top + b.height * .6, vx: (Math.random() - .5) * 520, vy: -350 - Math.random() * 600,
+        a: Math.random() * 6, s: 6 + Math.random() * 10, r: 8 + Math.random() * 7, wait: Math.random() * n / 70
+    });
+}
+function updateCoins(dt) {
+    if (!coins.length) return;
+    cctx.clearRect(0, 0, coinCv.width, coinCv.height);
+    for (const k of coins) {
+        if ((k.wait -= dt) > 0) continue;
+        k.vy += 1500 * dt; k.x += k.vx * dt; k.y += k.vy * dt; k.a += k.s * dt;
+        const w = Math.abs(Math.cos(k.a)) * k.r + 1.5;
+        cctx.beginPath(); cctx.ellipse(k.x, k.y, w, k.r, 0, 0, 7);
+        cctx.fillStyle = Math.cos(k.a) > 0 ? '#ffd23f' : '#d99a12'; cctx.fill(); cctx.strokeStyle = '#8a5a00'; cctx.lineWidth = 1.5; cctx.stroke();
+        cctx.beginPath(); cctx.ellipse(k.x, k.y, w * .62, k.r * .62, 0, 0, 7); cctx.strokeStyle = '#fff0a8'; cctx.stroke();
+    }
+    coins = coins.filter(k => k.y < coinCv.height + 30);
+    if (!coins.length) cctx.clearRect(0, 0, coinCv.width, coinCv.height);
+}
+
+/* ---------- Kol ---------- */
+const lever = { p: 0, v: 0, held: false, startY: 0, fired: false, auto: false };
+function drawLever() {
+    const a = lever.p * 2.3, y = 140 - 110 * Math.cos(a), x = 44 + 6 * Math.sin(a);
+    for (const id of ['arm', 'armShine']) { $(id).setAttribute('x2', x); $(id).setAttribute('y2', y); }
+    $('knob').setAttribute('cx', x); $('knob').setAttribute('cy', y); $('knob').setAttribute('r', 20 + 4 * Math.sin(a));
+}
+function fireLever() { if (!lever.fired) { lever.fired = true; Sound.lever(); press(); } }
+function pullLever() { if (!lever.held && !lever.auto) { lever.auto = true; lever.fired = false; } }
+$('lever').addEventListener('pointerdown', e => {
+    lever.held = true; lever.fired = false; lever.moved = false; lever.auto = false; lever.startY = e.clientY; $('lever').setPointerCapture(e.pointerId);
+});
+$('lever').addEventListener('pointermove', e => {
+    if (!lever.held) return;
+    const d = e.clientY - lever.startY;
+    if (Math.abs(d) > 5) lever.moved = true;
+    lever.p = Math.max(0, Math.min(1, d / 170)); drawLever();
+    if (lever.p > .85) fireLever();
+});
+const release = () => { lever.held = false; };
+$('lever').addEventListener('pointerup', release);
+$('lever').addEventListener('pointercancel', release);
+$('lever').addEventListener('click', () => { if (!lever.moved) pullLever(); lever.moved = false; });
+function updateLever(dt) {
+    if (lever.held) return;
+    if (lever.auto) {
+        lever.p = Math.min(1, lever.p + dt * 5.5);
+        if (lever.p === 1) { fireLever(); lever.auto = false; }
+    } else if (lever.p || lever.v) { // yayla geri dönüş
+        lever.v += (-lever.p * 190 - lever.v * 15) * dt; lever.p += lever.v * dt;
+        if (Math.abs(lever.p) < .002 && Math.abs(lever.v) < .02) lever.p = lever.v = 0;
+    } else return;
+    drawLever();
+}
+
+/* ---------- Girişler ---------- */
+$('spinBtn').onclick = () => { Sound.button(); press(); };
+$('maxBtn').onclick = () => { Sound.button(); setBet(BETS.filter(b => b <= balance).pop()); };
+$('autoBtn').onclick = () => {
+    Sound.button();
+    if (autoLeft) return stopAuto();
+    if (broke()) return say('Önce kredi yükle');
+    autoLeft = 25; nextAutoAt = clock;
+    refresh();
+};
+$('soundBtn').onclick = () => {
+    Sound.on = !Sound.on;
+    if (Sound.ctx) Sound.master.gain.value = Sound.on ? .6 : 0;
+    $('soundBtn').textContent = Sound.on ? 'Ses: açık' : 'Ses: kapalı'; $('soundBtn').setAttribute('aria-pressed', Sound.on);
+};
+// fareyle tıklanan düğme odağı tutmasın ki ardından boşluk makarayı çevirsin
+document.addEventListener('click', e => { if (e.detail) document.activeElement?.blur(); });
+document.addEventListener('keydown', e => {
+    // odaktaki başka bir düğme boşlukla kendi işini yapsın
+    if (e.code !== 'Space' || e.target.closest('button, summary')) return;
+    e.preventDefault();
+    if (!e.repeat) { Sound.button(); press(); }
+});
+
+/* ---------- Ana döngü ---------- */
+let last = performance.now();
+function frame(now) {
+    const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; clock += dt;
+    updateLever(dt);
+    if (state === 'spin') {
+        reels.forEach((r, i) => updateReel(r, i, dt)); drawReels();
+        if (reels.every(r => r.phase === 'rest')) endSpin();
+    } else {
+        if (state === 'rollup') updateRollup();
+        else if (autoLeft && clock >= nextAutoAt) startSpin();
+        if (highlight) drawReels();
+    }
+    updateCoins(dt);
+    requestAnimationFrame(frame);
+}
+buildPaytable(); buildBulbs(); led($('ledWin'), 0, 6); refresh(); drawReels(); drawLever();
+if (broke()) say('Kredin bitti, yeniden yükle');
+else if (!$('lever').offsetWidth) say('ÇEVİR\'e bas');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

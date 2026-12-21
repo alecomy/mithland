@@ -33,7 +33,7 @@ Uygulama her bölümü ayrı bir HTML sayfasında açar. Kod kısa JavaScript do
 | mesajlar.html | Özel sohbet, hediye, resim | sayfalar/mesajlar.js |
 | profil.html | Level, istatistik, açılan özellikler, çıkış | sayfalar/profil.js |
 | magaza.html | Yıldız tozu ve gelişim puanı mağazası | sayfalar/magaza.js |
-| oyunlar.html | Oyun listesi, skor tablosu, 8 oyun | sayfalar/oyunlar.js ve js/oyunlar/ klasörü |
+| oyunlar.html | Oyun listesi, skor tablosu, 9 oyun (Şanslı Yonca skorsuz) | sayfalar/oyunlar.js ve js/oyunlar/ klasörü |
 | kayit.html | Puan kaydı | sayfalar/kayit.js |
 
 Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `const SAYFA = '...html'`, sonra çekirdek dosyalar, sonra sayfanın kendi dosyaları, **en son** `cekirdek/kabuk.js`. Her sayfa dosyası tek bir `sayfaCiz(main)` fonksiyonu tanımlar; kabuk onu çağırır.
@@ -74,6 +74,7 @@ Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `cons
 |---|---|
 | rakip-botlar.js | Hazır bekleyen oyun botları (`OYUN_BOTLARI`, adları Gamer_…). Yalnızca iki kişilik oyunlarda rakip olurlar; S.bots'a girmez, meydana yazmazlar |
 | kirici.js | Nebula kırıcı: tek kişilik tuğla kırma türü oyun (8×6 kristal, 3 can, skor = kırılan kristal, kazanma 30) |
+| slot.js | Şanslı Yonca (Ali'nin slot-3900 oyunu, 2026-12-21): asıl oyun `public/oyunlar/slot-3900.html` sayfasında, burada çerçeveyle açılır. Yalnızca sanal kredi; toz/XP/skor tablosuna bağlı değil (`GAMES` 8. alan skorsuz). `_headers` bu sayfaya yalnızca aynı siteden çerçeve izni verir |
 | cark.js | Yörünge çarkı: tek kişilik zamanlama oyunu (çarkı doğru anda durdur, 5 tur, kazanma 25). Şans/bahis değil, bir şey yatırılmaz |
 | cerceve.js | Oyun penceresi, düello sohbeti, bitiş ekranı, toz ödülü, `GAME_RUN` nesnesi |
 | veri.js | Kelimeler, bilmece soruları, çizim şekilleri |

@@ -1,6 +1,6 @@
 // ---------- Oyunlar sayfası: oyun listesi ve skor tablosu ----------
 function sayfaCiz(main) {
-  const g = S.game || 'toz', rows = simBoard(g), gm = GAMES.find(x => x[0] === g), st = (S.me.g || {})[g];
+  const g = SKORLU_OYUNLAR.some(x => x[0] === S.game) ? S.game : 'toz', rows = simBoard(g), gm = GAMES.find(x => x[0] === g), st = (S.me.g || {})[g];
   const others = rows.filter(r => !r.me);
   const groups = [['Traveler','t',1,10],['Settler','s',11,20],['Elder','e',21,30]].map(([n, c, a, z]) => { const xs = others.filter(r => r.L >= a && r.L <= z); return [n, c, xs.length ? Math.round(xs.reduce((t, r) => t + r.score, 0) / xs.length) : 0]; });
   const myScore = st && st.plays ? (g === 'pong' ? st.wins : st.best) : null;
@@ -15,7 +15,7 @@ function sayfaCiz(main) {
       ? `<button class="btn" data-play="${k}" data-opp="rnd">Oyna</button><button class="btn ghost" data-inv="${k}" aria-expanded="false">Arkadaşını davet et</button><div class="seg" data-invl="${k}" hidden></div><small class="note" data-msg="${k}"></small>`
       : `<button class="btn" data-play="${k}">Oyna</button>`}</div>`).join('')}</div>
     <div class="card"><h2>Skor tablosu</h2>
-      <div class="seg" style="margin-bottom:12px">${GAMES.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === g}">${n}</button>`).join('')}</div>
+      <div class="seg" style="margin-bottom:12px">${SKORLU_OYUNLAR.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === g}">${n}</button>`).join('')}</div>
       <div class="stats" style="margin-bottom:14px"><div class="stat"><span>Sıran</span><b>${rank ? rank + ' / ' + rows.length : '—'}</b></div><div class="stat"><span>${g === 'pong' ? 'Galibiyetin' : 'En iyi skorun'}</span><b>${myScore ?? '—'}</b></div><div class="stat"><span>Oynama sayın</span><b>${st ? st.plays : 0}</b></div><div class="stat"><span>Ortalama skorun</span><b>${st && st.plays ? nf(Math.round(st.sum / st.plays * 10) / 10) : '—'}</b></div></div>
       <h3 style="font-size:16px;margin:4px 0 8px">Level gruplarının ortalaması</h3>
       <div class="curve" style="margin-bottom:6px">${groups.map(([n, c, v]) => `<div><span class="badge ${c}" style="justify-self:start">${n}</span><i style="width:${v / mx * 100}%"></i><em>${v}</em></div>`).join('')}${myScore != null ? `<div><b style="font-size:13px;color:var(--gold)">Sen</b><i style="width:${myScore / mx * 100}%;background:var(--gold)"></i><em>${myScore}</em></div>` : ''}</div>

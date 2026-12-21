@@ -4,3 +4,8 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# Şanslı Yonca slot oyunu oyunlar.html içinde çerçeveyle açılır (Ali isteği 2026-12-21): yalnızca aynı siteden çerçeveye izin.
+/oyunlar/slot-3900.html
+  ! X-Frame-Options
+  X-Frame-Options: SAMEORIGIN
