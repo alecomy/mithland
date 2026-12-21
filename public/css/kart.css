@@ -122,3 +122,5 @@
 @keyframes fall{from{transform:translateY(-270px)}to{transform:translateY(0)}}
 .com{animation:com 4s ease-in infinite}
 @keyframes com{0%{transform:translate(-120px,-60px);opacity:0}20%{opacity:1}70%,100%{transform:translate(420px,150px);opacity:0}}
+.kisl{margin:0}
+.btns.kisl .btn{min-height:40px;padding:8px 16px;font-size:14px}

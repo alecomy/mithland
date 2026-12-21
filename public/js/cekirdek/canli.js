@@ -22,6 +22,7 @@ function canliKisi(p) {
   if (!b) { b = {nick: p.nick, race: p.irk || 'insan', av: p.av || 0, xp: p.xp || 0, canli: true}; S.bots.push(b); }
   else Object.assign(b, {race: p.irk || b.race, av: p.av ?? b.av, xp: p.xp ?? b.xp});
   if (p.unvan !== undefined) b.unvan = p.unvan;
+  if (p.irc) b.irc = true;   // IRC köprüsünden gelen kişi: siteden mesaj alamaz (köprü tek yönlü)
   return b;
 }
 const canliMesaj = m => { canliKisi(m); return {id: m.id, from: m.nick, text: m.text, t: m.t, k: m.k, yanit: m.yanit || null}; };

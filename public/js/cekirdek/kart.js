@@ -31,6 +31,7 @@ function openCard(nick) {
         ${mine ? `<form id="qF" class="qedit" autocomplete="off" ${quote ? 'hidden' : ''}><input id="qT" maxlength="80" value="${esc(quote)}" placeholder="Kartına bir söz yaz…" aria-label="Karakterinin sözü"><button class="rate" type="submit">Kaydet</button></form>` : ''}
         ${quote ? `<p class="quote3" id="qShow">“${esc(quote)}”</p>` : ''}
         <div class="pills"><span class="pill">${IC.person}${RACES[p.race].ad}</span><span class="pill">${IC.galaxy}${esc(gxOf(S.gx || 'ana')[1])}</span>${avCins(p.race, p.av) ? `<span class="pill">${avCins(p.race, p.av) === 'k' ? 'Kadın karakter' : 'Erkek karakter'}</span>` : ''}${p.status && p.status.until > now() ? `<span class="pill">${esc(gxOf(p.status.id)[1])}${p.status.city ? ' · ' + esc(p.status.city) : ''}</span>` : ''}<span class="pill">${IC.bubble}${bb ? esc(bb.title) : 'Meydanda'}</span></div>
+        ${mine ? '' : kartIslerHTML(p)}
       </div>
       <div class="hpanel">
         <div class="tot">${laurel()}<div><span>${mine ? 'Toplam puanım' : 'Toplam puanı'}</span><b>${nf(cs.pts)}</b><div class="itb">${IC.crown}<div><span>${mine ? 'Meydan itibarım' : 'Meydan itibarı'}</span><b>${cs.rcv ? nf(Math.round(itibar)) : '—'}</b></div></div></div></div>
@@ -70,6 +71,7 @@ function openCard(nick) {
   v.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { PF_TAB = b.dataset.pt; showTab(); });
   $('cvX').onclick = closeCard;
   $('cvShare').onclick = async () => { const t = `${p.nick} · Level ${L} ${st} · Meydan itibarı ${cs.rcv ? nf(Math.round(itibar)) : '—'} · Mithland`; try { await navigator.clipboard.writeText(t); toast('Kart bilgisi kopyalandı, istediğin yere yapıştırabilirsin.'); } catch (er) { toast('Kopyalanamadı: ' + esc(t)); } };
+  if (!mine) kartIslerBagla(p);
   if (mine) {
     $('cvSet').onclick = () => { closeCard(); S.tab = 'profil'; S.sub = 'me'; S.ayarGit = true; save(); renderAll(); };
     $('cvEdit').onclick = () => { const f = $('qF'); f.hidden = !f.hidden; if (!f.hidden) $('qT').focus(); };
@@ -80,3 +82,37 @@ function openCard(nick) {
 function closeCard() { if (typeof G!=='undefined' && G) { try{G.stop&&G.stop();}catch(e){} G=null; } $('cardv').hidden = true; }
 $('cardv').onclick = e => { if (e.target.id === 'cardv') closeCard(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
+// ---------- Başkasının kartında: Mesaj gönder, Özel mesaj daveti, Engelle (Ali isteği 2026-12-20) ----------
+// Engel sunucuda (canli-sosyal.js): mesajları gizlenir, özel sohbet ve arkadaşlık kapanır, sana yazamaz ve davet edemez.
+// IRC kişisi siteden mesaj alamaz (köprü tek yönlü): Mesaj gönder ve davet kapalı, engel yalnızca bu tarayıcıda mesajlarını gizler.
+function kartIslerHTML(p) {
+  if (typeof CANLI !== 'undefined' && CANLI && !p.canli) return '';
+  if (S.me.misafir) return '<p class="note kisl">Mesaj, davet ve engel için hesapla giriş yap.</p>';
+  const d = S.dm[p.nick], irc = !!p.irc, yer = (S.gx || 'ana') === 'yeralti';
+  if (irc ? (S.ircEngel || {})[p.nick] : d?.st === 'blocked') return '<div class="btns kisl"><button class="btn ghost" id="cvEng" data-is="kaldir">Engeli kaldır</button></div>';
+  const ac = d?.st === 'open' && !yer;
+  const dv = irc || yer ? `<button class="btn ghost" disabled>Özel mesaj daveti</button>`
+    : d?.st === 'open' ? ''
+    : d?.st === 'pending' ? '<button class="btn ghost" disabled>Davet gönderildi</button>'
+    : d?.st === 'davet' ? '<button class="btn ghost" id="cvKabul">Davetini kabul et</button>'
+    : levelOf(S.me.xp) < DM_OPEN ? `<button class="btn ghost" disabled>Özel mesaj daveti · Lv ${DM_OPEN}</button>`
+    : '<button class="btn ghost" id="cvDavet">Özel mesaj daveti</button>';
+  const not = irc ? 'IRC\'den bağlanıyor, siteden yazılanları göremez.' : yer ? 'Yeraltı evreninde özel mesaj kapalı.' : ac ? '' : 'Özel sohbetiniz açık değil; mesajın meydanda ona seslenerek gider.';
+  return `<div class="btns kisl">${irc ? '<button class="btn" disabled>Mesaj gönder</button>' : '<button class="btn" id="cvMsg">Mesaj gönder</button>'}${dv}<button class="btn ghost" id="cvEng" data-is="engelle">Engelle</button></div>${not ? `<p class="note kisl">${not}</p>` : ''}`;
+}
+function kartIslerBagla(p) {
+  const n = p.nick, d = S.dm[n], yeni = () => { if (!$('cardv').hidden) openCard(n); };
+  if ($('cvMsg')) $('cvMsg').onclick = () => { closeCard(); if (d?.st === 'open' && (S.gx || 'ana') !== 'yeralti') { S.tab = 'mesaj'; S.dmSel = n; save(); renderAll(); } else seslen(n); };
+  if ($('cvDavet')) $('cvDavet').onclick = () => Promise.resolve(inviteDM(n)).then(yeni);
+  if ($('cvKabul')) $('cvKabul').onclick = () => sosyalIs('ozel/yanit', {id: d.id, kabul: true}, 'Davet kabul edildi. Mesajlar sekmesinden yazabilirsin.').then(yeni);
+  const e = $('cvEng'); if (!e) return;
+  e.onclick = async () => {
+    const kaldir = e.dataset.is === 'kaldir';
+    if (!kaldir && !confirm(`${n} engellensin mi? Mesajlarını görmezsin${p.irc ? '' : ', özel sohbetiniz kapanır ve sana yazamaz'}.`)) return;
+    if (p.irc) { S.ircEngel = S.ircEngel || {}; if (kaldir) delete S.ircEngel[n]; else S.ircEngel[n] = 1; save(); toast(kaldir ? `${esc(n)} engeli kaldırıldı.` : `${esc(n)} engellendi. Mesajlarını bu tarayıcıda görmeyeceksin.`); }
+    else if (CANLI) await canliEngel(n, kaldir ? 'kaldir' : 'engelle');
+    else { if (kaldir) delete S.dm[n]; else { S.dm[n] = {st: 'blocked', msgs: []}; if (S.fr) delete S.fr[n]; } save(); toast(kaldir ? `${esc(n)} engeli kaldırıldı.` : `${esc(n)} engellendi. Mesajlarını görmeyeceksin, sana yazamaz (Kural 10).`); }
+    if (typeof renderMain === 'function' && SAYFA === 'meydan.html') renderMain();
+    yeni();
+  };
+}

@@ -21,6 +21,7 @@ function katkiUygun(b, text) {
 
 // ---------- Resim (Kural 11: Lv 15) ve hediye (Lv 11) ----------
 const IMG_LV = 15, GIFT_LV = 11;
+const MEYDAN_RESIM = false;   // Meydanda resim gönderme kapalı, yalnızca özel mesajda (Ali isteği 2026-12-20). Açmak için true yap.
 const GIFTS = [['cicek','Galaktik çiçek','🌸',10],['yildiz','Parlak yıldız','⭐',20],['kuyruk','Kuyruklu yıldız','☄️',40]];   // TAHMİN fiyatlar
 function pickImage(cb) {
   if (levelOf(S.me.xp) < IMG_LV) { toast(`Resim gönderme level ${IMG_LV}'te açılır.`, 'red'); return; }
