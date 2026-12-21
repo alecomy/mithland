@@ -6,6 +6,13 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 
 # Şanslı Yonca slot oyunu oyunlar.html içinde çerçeveyle açılır (Ali isteği 2026-12-21): yalnızca aynı siteden çerçeveye izin.
+# Cloudflare .html uzantısını kaldırıp /oyunlar/slot-3900 adresine yönlendirir; kural asıl adres olan uzantısız yola yazılmalı.
+# frame-ancestors 'self' tarayıcıda X-Frame-Options'tan önce gelir: dış siteler yine çerçeveleyemez.
+/oyunlar/slot-3900
+  ! X-Frame-Options
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
 /oyunlar/slot-3900.html
   ! X-Frame-Options
   X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
