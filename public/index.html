@@ -50,6 +50,21 @@
   .n{margin:0;color:#E9E3FF;text-shadow:0 1px 6px #000;font-size:13px}
   h1,.gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   @media (max-aspect-ratio:1/1){.kp::after{background-image:url(gorseller/kapak-dikey.jpg)}.alt{padding-bottom:calc(4vh + env(safe-area-inset-bottom))}}
+  /* Bilgisayar görünümü: yan şeritte son yazılar ve üstte menü. Telefonda gizli (bağlantılar alttaki küçük yazıda). */
+  .site-menu,.son-yazilar{display:none}
+  @media (min-width:1100px) and (min-aspect-ratio:1/1){
+    .site-menu{display:flex;position:fixed;top:18px;right:24px;gap:18px;z-index:3;font-size:15px}
+    .site-menu a{color:#E9E3FF;text-decoration:none;text-shadow:0 1px 6px #000}
+    .site-menu a:hover{color:#F7D88A}
+    .son-yazilar{display:block;position:fixed;left:24px;bottom:24px;width:300px;z-index:3;padding:16px 18px;border-radius:16px;
+      background:#0B0F1Ed9;border:1px solid #B9AEFF44;color:#E9E3FF;font-size:14px;line-height:1.5}
+    .son-yazilar h2{margin:0 0 8px;font:700 16px Cinzel,Georgia,serif;color:#F7D88A;letter-spacing:.04em}
+    .son-yazilar ul{list-style:none;margin:0;padding:0}
+    .son-yazilar li{margin:0 0 10px}
+    .son-yazilar a{color:#F7E2B5;text-decoration:none;font-weight:600}
+    .son-yazilar a:hover{color:#F7D88A}
+    .son-yazilar .tum{display:inline-block;margin-top:4px;color:#B9AEFF;font-weight:400}
+  }
 </style>
 <!-- Açılış: Mithland kapak görseli (gorseller/kapak-yatay.jpg, dikey ekranda kapak-dikey.jpg). Oturum açıksa kısa süre sonra meydana geçer;
      değilse "Evrene katıl" ve "Misafir olarak izle" düğmeleri görünür. -->
@@ -64,9 +79,18 @@
   <div class="orta-dugme alt" id="orta"><button class="b" id="katil">Evrene katıl</button></div>
   <div class="alt" id="alt">
     <button class="g" id="misafir">Misafir olarak izle</button>
-    <p class="n">Yeni nesil Türkçe sohbet sitesi · deneme sürümü<br><a href="/hakkinda" style="color:#F7D88A">Mithland nedir?</a></p>
+    <p class="n">Yeni nesil Türkçe sohbet sitesi · deneme sürümü<br><a href="/hakkinda" style="color:#F7D88A">Mithland nedir?</a> · <a href="/yazilar/" style="color:#F7D88A">Yazılar</a></p>
   </div>
 </div>
+<nav class="site-menu" aria-label="Site menüsü"><a href="/yazilar/">Yazılar</a><a href="/hakkinda">Mithland nedir?</a></nav>
+<!-- SON YAZILAR: en yeni 3 yazı. Yeni yazıda yazilar/index.html ve sitemap.xml ile birlikte güncelle. -->
+<aside class="son-yazilar" aria-label="Son yazılar">
+  <h2>Son yazılar</h2>
+  <ul>
+    <li><a href="/yazilar/yeni-nesil-sohbet-nedir">Yeni nesil sohbet nedir? Eski sohbet sitelerinden farkı</a></li>
+  </ul>
+  <a class="tum" href="/yazilar/">Tüm yazılar →</a>
+</aside>
 <script src="js/cekirdek/pwa.js"></script>
 <script>
 let oturum = false, karakter = false;
