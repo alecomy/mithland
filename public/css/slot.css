@@ -1,0 +1,34 @@
+/* Şanslı Yonca (slot oyunu), yalnızca oyunlar.html */
+.stage.slst{padding:0;border:0;background:none;overflow:visible;display:block}
+.sl{display:flex;gap:4px;align-items:flex-start}
+.sl-kasa{flex:1;padding:12px;border-radius:20px;border:2px solid var(--gold);background:linear-gradient(90deg,#0006,transparent 10%,#fff1 18%,transparent 28%,transparent 80%,#0006),linear-gradient(#2B2560,#15183A 65%,#0D1028);box-shadow:inset 0 0 0 3px #0B0F1E,0 14px 34px #0009}
+.sl-led{display:grid;grid-template-columns:1.1fr .8fr 1.4fr;gap:8px;margin-bottom:10px}
+.sl-led>div{background:#05070F;border-radius:9px;padding:5px 8px;box-shadow:inset 0 2px 8px #000}
+.sl-led small{display:block;font-size:12px;color:var(--mut);white-space:nowrap}
+.sl-led span{display:flex;justify-content:flex-end;gap:2px;height:26px}
+.sl-led svg{height:100%;width:auto}
+.sl-led polygon{fill:#241d12}
+.sl-led polygon.on{fill:var(--gold);filter:drop-shadow(0 0 2px var(--gold))}
+.sl-cam{position:relative;padding:7px;border-radius:14px;background:linear-gradient(135deg,#ECEBF5,#7A7DA0 25%,#D9D7EC 48%,#5B5F85 72%,#C6C4DE)}
+.sl-cam canvas{display:block;width:100%;height:auto;border-radius:8px;background:#070A16}
+.sl-ban{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;font:700 clamp(24px,7vw,42px)/1.1 Cinzel,serif;color:#F7E2B5;text-shadow:0 2px 0 #3A2A66,0 0 24px var(--vio),0 0 6px #000;opacity:0;transform:scale(.5)}
+.sl-ban.on{opacity:1;transform:none;transition:transform .35s cubic-bezier(.2,1.7,.4,1),opacity .15s}
+.sl-st{min-height:44px;display:grid;place-content:center;text-align:center;font-size:15px;line-height:1.35;font-weight:600;color:var(--gold);padding:6px 0}
+.sl-bet,.sl-act{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sl-act{grid-template-columns:1fr 1.8fr 1fr;margin-top:12px}
+.sl-kasa button{min-height:44px;border-radius:12px;font-size:14px;font-weight:600;background:linear-gradient(#3A3F74,#23284F);box-shadow:0 4px 0 #0B0F1E;transition:transform .06s,box-shadow .06s}
+.sl-kasa button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #0B0F1E}
+.sl-kasa button:disabled{opacity:.45;cursor:not-allowed}
+.sl-bet button[aria-pressed=true],#slOto[aria-pressed=true]{background:linear-gradient(#F7E2B5,#E8B75A);color:#1a1300}
+#slGo{min-height:54px;font-size:20px;font-weight:700;background:linear-gradient(#A598FF,#6552DB)}
+.sl details{margin-top:14px;border-radius:12px;background:#05070F88;font-size:13px}
+.sl summary{padding:11px 12px;cursor:pointer;font-weight:600;color:var(--vio2)}
+.sl details p{margin:0;padding:0 12px 10px;color:var(--mut)}
+.sl-pay{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 18px;padding:0 12px 10px}
+.sl-pay div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.sl-pay span{display:flex}
+.sl-pay b{color:var(--gold);font-size:15px;font-variant-numeric:tabular-nums}
+.sl-kol{flex:none;width:72px;height:262px;margin-top:60px;cursor:grab;touch-action:none}
+.sl-kol svg{width:100%;height:100%;overflow:visible;display:block}
+.sl-toz{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
+@media(max-width:620px){.sl-kol{display:none}.sl-kasa{padding:9px}}

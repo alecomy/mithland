@@ -10,8 +10,8 @@ function sayfaCiz(main) {
   const dustLeft = GAME_DUST_DAILY - (S.gd && S.gd.day === S.day ? S.gd.amt : 0);
   main.innerHTML = `<div class="pad">
     ${subNav()}
-    <div class="sys">Oyunlar yıldız tozu kazandırır: oynamak ✦ ${GAME_DUST_PLAY}, kazanmak ✦ ${GAME_DUST_WIN}. Bugün oyunlardan kazanabileceğin: ✦ ${Math.max(0, dustLeft)}. XP ve level yalnızca sohbetle gelir. İki kişilik oyunlarda rakip bottur.</div>
-    <div class="shop">${GAMES.map(([k, n, d, , , , two]) => { const s2 = (S.me.g || {})[k]; return `<div class="sk"><b>${n}</b><small>${d}</small><small style="color:var(--gold)">Oynama ✦ ${GAME_DUST_PLAY} · Kazanma ✦ ${GAME_DUST_WIN}</small><small>${s2 && s2.plays ? `En iyi: ${k === 'pong' ? s2.wins + ' galibiyet' : s2.best} · ${s2.plays} oyun` : 'Henüz oynamadın'}</small>${two
+    <div class="sys">Oyunlar yıldız tozu kazandırır: oynamak ✦ ${GAME_DUST_PLAY}, kazanmak ✦ ${GAME_DUST_WIN}. Bugün oyunlardan kazanabileceğin: ✦ ${Math.max(0, dustLeft)}. XP ve level yalnızca sohbetle gelir. İki kişilik oyunlarda rakip bottur. Şanslı Yonca bu sınırın dışındadır: her gün kendi ✦ ${SLOT_HAK} hakkını verir.</div>
+    <div class="shop">${GAMES.map(([k, n, d, , , , two]) => { const s2 = (S.me.g || {})[k]; return `<div class="sk"><b>${n}</b><small>${d}</small><small style="color:var(--gold)">${k === 'slot' ? `Bugünkü hak ✦ <span data-slhak>${SLOT.gun().hak}</span> · Kazandığın kadar toz` : `Oynama ✦ ${GAME_DUST_PLAY} · Kazanma ✦ ${GAME_DUST_WIN}`}</small><small>${s2 && s2.plays ? `En iyi: ${k === 'pong' ? s2.wins + ' galibiyet' : s2.best} · ${s2.plays} oyun` : 'Henüz oynamadın'}</small>${two
       ? `<button class="btn" data-play="${k}" data-opp="rnd">Rastgele rakiple oyna</button><button class="btn ghost" data-inv="${k}" aria-expanded="false">Arkadaşını davet et</button><div class="seg" data-invl="${k}" hidden></div><small class="note" data-msg="${k}"></small>`
       : `<button class="btn" data-play="${k}">Oyna</button>`}</div>`; }).join('')}</div>
     <div class="card"><h2>Skor tablosu</h2>
