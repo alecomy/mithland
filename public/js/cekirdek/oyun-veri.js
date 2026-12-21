@@ -8,7 +8,7 @@ const GAMES = [   // [id, ad, açıklama, örnek ortalama, en yüksek, kazanma e
   ['cark','Yörünge çarkı','Dönen çarkı doğru anda durdur, okun gösterdiği dilimin puanını al. 5 tur, her turda çark hızlanır.', 18, 50, 25, false],
   ['pong','Meteor düellosu','İki kişilik: kalkanınla meteoru rakibin tarafına sektir, 5 sayı alan kazanır. Skor: kazandığın düello sayısı.', 6, 99, 1, true],
   ['cizim','Çiz ve bil','İki kişilik: sen çizersin rakip şıklardan bilir, sonra o çizer sen bilirsin. 4 tur.', 2, 4, 3, true],
-  ['slot','Şanslı Yonca','Slot makinesi: kolu çek ya da Çevir\'e bas, 5 hatta eşleşen sembollerle sanal kredi kazan. Gerçek para yok.', 0, 0, 0, false, true]   // Ali isteği 2026-12-21 (slot-3900): skor tablosunda yok, toz vermez
+  ['slot','Şanslı Yonca','Slot makinesi: günde 10 çevirme hakkın var. 5 hatta eşleşen semboller kadar yıldız tozu hesabına eklenir. Gerçek para yok.', 0, 0, 0, false, true]   // Ali isteği 2026-12-21 (slot-3900): skor tablosunda yok; toz sunucudan gelir (sunucu/slot.js), günlük oyun tozu sınırına sayılmaz
 ];
 const SKORLU_OYUNLAR = GAMES.filter(x => !x[7]);   // skor tablosu ve karakter kartı yalnızca bunları gösterir
 const GAME_DUST_PLAY = 5, GAME_DUST_WIN = 15, GAME_DUST_DAILY = 60;   // Ali onayı: oyunlar toz verir, günde en fazla 60

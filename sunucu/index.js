@@ -32,6 +32,7 @@
 //   GET  /api/ilerleme               görevler, rozetler, unvanlar, yetenekler (sunucu/ilerleme.js, tanımlar ilerleme-tanim.js)
 //   POST /api/ilerleme/topla         biten görev ve rozetlerin yıldız tozunu al
 //   POST /api/ilerleme/unvan {id} · POST /api/yetenek/gelistir {id} · POST /api/yetenek/not {metin}
+//   GET  /api/slot · POST /api/slot/cevir   Şanslı Yonca: günde 10 çevirme, kazanç yıldız tozuna (sunucu/slot.js)
 //   GET  /api/mod/sikayetler · POST /api/mod/karar {id, hakli, not}   yalnızca MODERATORLER (wrangler.jsonc)
 import {json, hata, govdeAl, kokenUygun, ozet} from './yardim.js';
 import {semaHazirla} from './veritabani.js';
@@ -49,9 +50,10 @@ import {cezaOku, cezaSuresi, cezaliIrc, YERALTI} from './ceza.js';
 import {rumuzKayit, rumuzGiris, sifreDegistir, nickDurum} from './sifre.js';
 import {nickKaydet, nickKaydetKod, nickKaydetOnay, sifirlaKod, sifirlaOnay} from './kayitli.js';
 import {ilerlemeDurum, oduluTopla, unvanSec, yetenekGelistir, uzaktaNotu, sayacArt, kaliciVarlik, unvanAdi} from './ilerleme.js';
+import {slotDurum, slotCevir} from './slot.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
 
-const SURUM = '3.7.0';
+const SURUM = '3.8.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
@@ -157,6 +159,8 @@ async function api(istek, env, url) {
   }
   if (yol === '/api/ilerleme' && !yaz) return sonuc(await ilerlemeDurum(db, hesap));
   if (yol === '/api/ilerleme/topla' && yaz) return sonuc(await oduluTopla(db, hesap));
+  if (yol === '/api/slot' && !yaz) return sonuc(await slotDurum(db, hesap));
+  if (yol === '/api/slot/cevir' && yaz) return sonuc(await slotCevir(db, hesap));
   if (yol === '/api/ilerleme/unvan' && yaz) return sonuc(await unvanSec(db, hesap, await govdeAl(istek)));
   if (yol === '/api/yetenek/gelistir' && yaz) return sonuc(await yetenekGelistir(db, hesap, await govdeAl(istek)));
   if (yol === '/api/yetenek/not' && yaz) return sonuc(await uzaktaNotu(db, hesap, await govdeAl(istek)));

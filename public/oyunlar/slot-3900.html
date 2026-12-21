@@ -7,7 +7,7 @@
 <style>
 * { box-sizing: border-box; }
 body {
-    margin: 0; min-height: 100vh; padding: 20px 12px;
+    margin: 0; padding: 8px;
     display: flex; justify-content: center; align-items: flex-start;
     font-family: 'Segoe UI', Tahoma, Verdana, sans-serif; color: #f3e6cf;
     background: radial-gradient(ellipse at 50% 20%, #43202a 0%, #1d0e15 55%, #0b0508 100%) fixed;
@@ -16,7 +16,7 @@ body {
 button { font: inherit; touch-action: manipulation; }
 button:focus-visible, summary:focus-visible { outline: 3px solid #8fd3ff; outline-offset: 2px; }
 
-.machine { position: relative; width: 100%; max-width: 500px; }
+.machine { position: relative; width: 100%; max-width: 500px; transform-origin: top center; }
 .cabinet {
     position: relative; padding: 14px; border-radius: 26px 26px 14px 14px;
     background:
@@ -44,7 +44,7 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #8fd3ff; outlin
 .winning .bulb { animation-duration: .35s; }
 
 /* LED göstergeler */
-.displays { display: grid; grid-template-columns: 1.3fr .9fr 1.3fr; gap: 8px; margin: 14px 0 12px; }
+.displays { display: grid; grid-template-columns: .8fr 1.2fr 1.2fr; gap: 8px; margin: 14px 0 12px; }
 .display { background: #0d0304; border-radius: 7px; padding: 6px 8px; text-align: right; box-shadow: inset 0 2px 8px #000, 0 1px 0 rgba(255,255,255,.25); }
 .display small { display: block; text-align: left; font-size: 12px; color: #d5b98a; margin-bottom: 4px; }
 .led { height: 28px; display: flex; justify-content: flex-end; gap: 2px; }
@@ -83,7 +83,7 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #8fd3ff; outlin
 .key:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #6f5a2c; }
 .key:disabled { cursor: not-allowed; filter: brightness(.6); }
 .key.active { background: linear-gradient(#ffe98c, #ffab1f); box-shadow: 0 5px 0 #8a5405, 0 0 16px rgba(255,180,40,.75); }
-.actions { display: grid; grid-template-columns: 1fr 2.4fr 1fr; gap: 10px; }
+.actions { display: grid; grid-template-columns: 1fr; }
 .spin {
     min-height: 58px; font-size: 23px; color: #fff; text-shadow: 0 1px 2px #400;
     background: linear-gradient(#ff6b4f, #c41616); box-shadow: 0 5px 0 #6b0909, 0 0 18px rgba(255,70,40,.45);
@@ -122,9 +122,9 @@ summary { padding: 12px 14px; cursor: pointer; font-weight: 600; color: #ffe2a0;
         <header class="marquee" id="marquee"><h1>Şanslı Yonca</h1></header>
 
         <div class="displays">
-            <div class="display"><small>Kredi</small><div class="led" id="ledBalance" role="img"></div></div>
-            <div class="display"><small>Bahis</small><div class="led" id="ledBet" role="img"></div></div>
-            <div class="display"><small>Kazanç</small><div class="led" id="ledWin" role="img"></div></div>
+            <div class="display"><small>Kalan hak</small><div class="led" id="ledHak" role="img"></div></div>
+            <div class="display"><small>Kazanç ✦</small><div class="led" id="ledWin" role="img"></div></div>
+            <div class="display"><small>Bugün ✦</small><div class="led" id="ledBugun" role="img"></div></div>
         </div>
 
         <div class="glass">
@@ -132,21 +132,18 @@ summary { padding: 12px 14px; cursor: pointer; font-weight: 600; color: #ffe2a0;
             <div class="banner" id="banner"></div>
         </div>
 
-        <div class="status" id="status" aria-live="polite">Kolu çek ya da ÇEVİR'e bas</div>
+        <div class="status" id="status" aria-live="polite">Yükleniyor…</div>
 
         <div class="deck">
-            <div class="bets" id="bets" role="group" aria-label="Bahis"></div>
             <div class="actions">
-                <button class="key" id="autoBtn" aria-pressed="false">OTO</button>
                 <button class="key spin" id="spinBtn">ÇEVİR</button>
-                <button class="key" id="maxBtn">MAKS</button>
             </div>
         </div>
 
         <details id="payDetails">
             <summary>Ödeme tablosu ve hatlar</summary>
             <div class="pays">
-                <p id="payIntro"></p>
+                <p>Her çevirmede 5 hattın hepsi oynar. Hat başına ödeme (yıldız tozu):</p>
                 <div class="pay-grid" id="payGrid"></div>
                 <p>Hatlar: 1 orta, 2 üst, 3 alt, 4 ve 5 çapraz. İkili 🍒 ve 🍀 ödemeleri, hattın herhangi iki yerinde geçerlidir.</p>
                 <p id="payStats"></p>
@@ -154,7 +151,7 @@ summary { padding: 12px 14px; cursor: pointer; font-weight: 600; color: #ffe2a0;
         </details>
 
         <div class="footer">
-            <span>Yalnızca eğlence amaçlıdır, gerçek para içermez.</span>
+            <span>Günde 10 çevirme. Kazandığın kadar yıldız tozu hesabına eklenir. Gerçek para yok.</span>
             <button class="sound" id="soundBtn" aria-pressed="true">Ses: açık</button>
         </div>
     </div>
@@ -181,7 +178,8 @@ const $ = id => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Oyun matematiği ----------
-   Her makara 32 duraklı sabit bir şerittir. Sonuç, üç adil rastgele duraktan ibarettir. */
+   Her makara 32 duraklı sabit bir şerittir. Sonuç, üç adil rastgele duraktan ibarettir.
+   Sonucu ve ödülü sunucu (sunucu/slot.js) çeker; buradaki ŞERİTLER, ÖDEMELER ve HATLAR onunla AYNI olmalı (çizim ve hat vurgusu için). */
 // C kiraz, L limon, G üzüm, B çan, S yıldız, 7 yedi, D elmas, K yonca
 const STRIPS = [
     'LCGBLSCGLB7CLGSBCLGDLBCGSL7GCBSK',
@@ -189,13 +187,11 @@ const STRIPS = [
     'CLBGL7CGSLCBLGKCLSGBLCDGBSLCG7SB'
 ];
 const STOPS = 32;
-const PAY3 = { K: 2000, D: 1000, 7: 300, S: 75, B: 40, G: 18, L: 12, C: 10 }; // hat bahsinin katı
+const PAY3 = { K: 2000, D: 1000, 7: 300, S: 75, B: 40, G: 18, L: 12, C: 10 }; // yıldız tozu, hat başına
 const PAY2 = { K: 5, C: 2 };
 const NAMES = { K: 'yonca', D: 'elmas', 7: 'yedi', S: 'yıldız', B: 'çan', G: 'üzüm', L: 'limon', C: 'kiraz' };
 const LINES = [[0, 0, 0], [-1, -1, -1], [1, 1, 1], [-1, 0, 1], [1, 0, -1]]; // satır: -1 üst, 0 orta, 1 alt
 const LINE_COLORS = ['#ff3b30', '#ffc400', '#2ecc71', '#29a9ff', '#e667ff'];
-const BETS = [5, 10, 25, 50, 100];
-const START_CREDIT = 1000;
 
 const mod = (a, n) => ((a % n) + n) % n;
 const symbolAt = (reel, stop) => STRIPS[reel][mod(stop, STOPS)];
@@ -214,9 +210,6 @@ function evaluate(stops) {
         }
     });
     return wins;
-}
-function randomStop() { // 2^32, 32'ye tam bölünür: sapma yok
-    return crypto.getRandomValues(new Uint32Array(1))[0] % STOPS;
 }
 function machineStats() { // olası 32.768 sonucun tamamı
     let paid = 0, hits = 0;
@@ -414,23 +407,35 @@ const Sound = {
     }
 };
 
-/* ---------- Kayıtlı durum ---------- */
-const store = {
-    get(k) { try { return parseInt(localStorage.getItem(k), 10); } catch { return NaN; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch { /* depolama kapalı */ } }
-};
-let balance = store.get('slotBalance');
-if (!(balance >= 0)) balance = START_CREDIT;
-let bet = store.get('slotBet');
-if (!BETS.includes(bet)) bet = 10;
-
-let state = 'idle';      // idle | spin | rollup
+/* ---------- Durum (sunucudan) ----------
+   Ali isteği (2026-12-21): kredi ve bahis yok. Günde 10 çevirme hakkı; sonuç ve ödül sunucuda (/api/slot/cevir) hesaplanır,
+   kazanılan ödül kadar yıldız tozu hesaba eklenir. Bu sayfa yalnızca gelen durakları canlandırır. */
+let hak = 10, kalan = 0, bugunToz = 0, hazir = false, engelMetni = 'Yükleniyor…';
+let state = 'idle';      // idle | wait | spin | rollup
 let clock = 0;
-let autoLeft = 0, nextAutoAt = 0;
 let round = null;        // { stops, wins, amount, teased }
 let highlight = null;    // { wins, since }
 let rollup = null;       // { from, amount, dur, start, lastCoin }
 const reels = [0, 1, 2].map(i => ({ pos: [31, 17, 14][i], v: 0, phase: 'rest', stopAt: 0, t: 0, target: 0 }));
+
+async function api(yol, govde) {
+    const r = await fetch('/api/' + yol, govde ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(govde), credentials: 'same-origin' } : { credentials: 'same-origin' });
+    let j = {}; try { j = await r.json(); } catch { /* boş yanıt */ }
+    if (!r.ok) { const e = new Error(j.hata || 'Sunucuya ulaşılamadı'); e.durum = r.status; e.veri = j; throw e; }
+    return j;
+}
+async function yukle() {
+    try {
+        const d = await api('slot');
+        hak = d.hak; kalan = d.kalan; bugunToz = d.bugunToz; engelMetni = d.engel || ''; hazir = true;
+        say(engelMetni || (kalan ? `Bugün ${kalan} çevirme hakkın var` : 'Bugünkü çevirme hakların bitti, yarın yenilenir'));
+    } catch (e) {
+        hazir = false;
+        engelMetni = e.durum === 401 ? 'Çevirmek için kayıt ol: kazandığın toz hesabına yazılır' : e.message;
+        say(engelMetni);
+    }
+    refresh();
+}
 
 /* ---------- LED rakamlar ---------- */
 const SEG = ['2,1 10,1 9,3 3,3', '11,2 11,9.5 9,8.5 9,4', '11,10.5 11,18 9,16 9,11.5', '2,19 10,19 9,17 3,17', '1,10.5 1,18 3,16 3,11.5', '1,2 1,9.5 3,8.5 3,4', '2,10 3,9 9,9 10,10 9,11 3,11'];
@@ -443,35 +448,13 @@ function led(el, value, size) {
 }
 
 /* ---------- Arayüz ---------- */
-BETS.forEach(v => {
-    const b = document.createElement('button');
-    b.className = 'key'; b.textContent = v; b.dataset.bet = v;
-    b.onclick = () => { Sound.button(); setBet(v); };
-    $('bets').append(b);
-});
-function setBet(v) {
-    if (state !== 'idle') return;
-    bet = v; store.set('slotBet', bet); clearWin(); refresh();
-    say(balance < bet ? 'Bu bahis için kredi yetersiz' : `Bahis ${bet}: 5 hat, hat başına ${bet / LINES.length}`);
-}
 const say = t => { $('status').textContent = t; };
-const broke = () => balance < BETS[0];
+const cevrilebilir = () => hazir && !engelMetni && kalan > 0;
 
 function refresh() {
-    led($('ledBalance'), balance, 6); led($('ledBet'), bet, 3);
-    const busy = state !== 'idle';
-    document.querySelectorAll('[data-bet]').forEach(b => {
-        b.classList.toggle('active', +b.dataset.bet === bet);
-        b.setAttribute('aria-pressed', +b.dataset.bet === bet);
-        b.disabled = busy || autoLeft > 0;
-    });
-    $('maxBtn').disabled = busy || autoLeft > 0 || broke();
-    $('spinBtn').textContent = state === 'spin' ? 'DURDUR' : state === 'rollup' ? 'TOPLA' : broke() ? 'KREDİ YÜKLE' : 'ÇEVİR';
-    $('autoBtn').textContent = autoLeft ? `DUR ${autoLeft}` : 'OTO';
-    $('autoBtn').classList.toggle('active', autoLeft > 0);
-    $('autoBtn').setAttribute('aria-pressed', autoLeft > 0);
-    $('payIntro').textContent = `${bet} kredilik bahiste her hattın ödemesi (kredi):`;
-    document.querySelectorAll('[data-mult]').forEach(e => { e.textContent = (e.dataset.mult * bet / LINES.length).toLocaleString('tr-TR'); });
+    led($('ledHak'), kalan, 2); led($('ledBugun'), bugunToz, 5);
+    $('spinBtn').textContent = state === 'spin' ? 'DURDUR' : state === 'rollup' ? 'TOPLA' : state === 'wait' ? '…' : !hazir ? 'ÇEVİR' : engelMetni ? 'KAPALI' : kalan ? 'ÇEVİR' : 'YARIN GEL';
+    $('spinBtn').disabled = state === 'wait' || (state === 'idle' && !cevrilebilir());
 }
 function buildPaytable() {
     const row = (k, n, mult) => {
@@ -481,15 +464,15 @@ function buildPaytable() {
             const cv = newCanvas(64, 64), c = cv.getContext('2d');
             c.translate(32, 32); c.scale(.44, .44); DRAW[k](c); icons.append(cv);
         }
-        b.dataset.mult = mult; d.append(icons, b); $('payGrid').append(d);
+        b.textContent = '✦ ' + mult.toLocaleString('tr-TR'); d.append(icons, b); $('payGrid').append(d);
     };
     ['K', 'D', '7', 'S', 'B', 'G', 'L', 'C'].forEach(k => row(k, 3, PAY3[k]));
     ['K', 'C'].forEach(k => row(k, 2, PAY2[k]));
 }
 $('payDetails').addEventListener('toggle', () => {
     if ($('payStats').textContent) return;
-    const s = machineStats(), pct = x => '%' + (x * 100).toFixed(1).replace('.', ',');
-    $('payStats').textContent = `Teorik geri ödeme ${pct(s.rtp)}, ödeme çıkma sıklığı ${pct(s.hit)}. Uzun vadede makine kazanır.`;
+    const s = machineStats();
+    $('payStats').textContent = `Çevirme başına ortalama ✦ ${(s.rtp * LINES.length).toFixed(1).replace('.', ',')} yıldız tozu, ödeme çıkma sıklığı %${(s.hit * 100).toFixed(1).replace('.', ',')}.`;
 });
 
 function buildBulbs() {
@@ -509,25 +492,30 @@ function press() { // ÇEVİR düğmesi, boşluk tuşu ve kol
         reels.forEach((r, i) => { if (r.phase === 'run') r.stopAt = Math.min(r.stopAt, clock + i * .07); });
         round.teased = true;
     } else if (state === 'rollup') finishRollup();
-    else if (broke()) {
-        balance = START_CREDIT; store.set('slotBalance', balance); clearWin(); refresh();
-        Sound.coin(); say(`${START_CREDIT} kredi yüklendi`);
-    } else startSpin();
+    else if (state === 'idle') startSpin();
 }
-function startSpin() {
-    if (balance < bet) { stopAuto(); say('Kredi yetersiz, bahsi düşür'); return; }
+async function startSpin() {
+    if (!cevrilebilir()) { if (engelMetni) say(engelMetni); else if (hazir) say('Bugünkü çevirme hakların bitti, yarın yenilenir'); return; }
     clearWin();
-    balance -= bet;
-    const stops = [randomStop(), randomStop(), randomStop()];
-    const wins = evaluate(stops);
-    const amount = wins.reduce((s, w) => s + w.mult, 0) * bet / LINES.length;
-    round = { stops, wins, amount, teased: false };
-    store.set('slotBalance', balance + amount); // sayfa kapanırsa sonuç kaybolmasın
+    state = 'wait'; say('Bol şans!'); refresh();
+    let d;
+    try { d = await api('slot/cevir', {}); }
+    catch (e) {
+        state = 'idle';
+        if (e.durum === 429) kalan = 0;
+        if (e.durum === 401 || e.durum === 403) { engelMetni = e.durum === 401 ? 'Çevirmek için kayıt ol: kazandığın toz hesabına yazılır' : e.message; }
+        say(e.message); refresh(); return;
+    }
+    kalan = d.kalan;
+    // Sunucu tozu hesaba yazdı; Mithland sayfası da ekrandaki yıldız tozunu artırsın (slot.js dinler)
+    if (d.toz && parent !== window) parent.postMessage({ tur: 'slot-toz', toz: d.toz }, location.origin);
+    const wins = evaluate(d.stops);
+    round = { stops: d.stops, wins, amount: d.toz, teased: false, bugun: d.bugunToz };
     reels.forEach((r, i) => {
-        r.phase = 'run'; r.v = -4; r.target = stops[i]; // önce hafif geri tepme
+        r.phase = 'run'; r.v = -4; r.target = d.stops[i]; // önce hafif geri tepme
         r.stopAt = clock + (reducedMotion ? .4 : 1) + i * .5;
     });
-    state = 'spin'; say('Bol şans!'); refresh();
+    state = 'spin'; refresh();
 }
 function maybeTease() { // yalnızca gerçekten büyük ödeme ihtimali varken
     if (round.teased || reducedMotion) return;
@@ -559,42 +547,37 @@ function updateReel(r, i, dt) {
     }
     if (r.phase !== 'settle' && r.phase !== 'rest' && Math.floor(r.pos) !== before) Sound.tick();
 }
+const kalanYaz = () => kalan ? ` · ${kalan} hak kaldı` : ' · bugünkü hakların bitti';
 function endSpin() {
     const { wins, amount } = round;
-    if (!amount) { state = 'idle'; say('Bu tur ödeme yok'); scheduleAuto(); refresh(); return; }
-    const ratio = amount / bet, best = wins.reduce((a, b) => b.mult > a.mult ? b : a);
-    const level = ratio >= 40 ? 3 : ratio >= 10 ? 2 : ratio > 1 ? 1 : 0;
+    if (!amount) { state = 'idle'; say('Bu tur ödeme yok' + kalanYaz()); refresh(); return; }
+    const best = wins.reduce((a, b) => b.mult > a.mult ? b : a);
+    const level = amount >= 300 ? 3 : amount >= 75 ? 2 : amount > 10 ? 1 : 0;
     highlight = { wins, since: clock };
-    say(wins.length > 1 ? `${wins.length} hat ödedi: ${amount} kredi` : `Hat ${best.line + 1}, ${best.reels.length} ${NAMES[best.symbol]}: ${amount} kredi`);
+    say((wins.length > 1 ? `${wins.length} hat ödedi: +✦ ${amount} yıldız tozu` : `Hat ${best.line + 1}, ${best.reels.length} ${NAMES[best.symbol]}: +✦ ${amount} yıldız tozu`) + kalanYaz());
     if (level) { Sound.win(level); $('machine').classList.add('winning'); } else Sound.coin();
     if (level >= 2) {
         $('banner').textContent = best.symbol === 'K' && best.reels.length === 3 ? 'JACKPOT!' : level === 3 ? 'MEGA KAZANÇ' : 'BÜYÜK KAZANÇ';
-        $('banner').classList.add('show'); stopAuto();
+        $('banner').classList.add('show');
     }
     if (level && !reducedMotion) spawnCoins([0, 10, 60, 170][level]);
-    rollup = { from: balance, amount, start: clock, dur: [.4, 1, 2.6, 5][level], lastCoin: 0 };
+    rollup = { from: round.bugun - amount, amount, start: clock, dur: [.4, 1, 2.6, 5][level], lastCoin: 0 };
     state = 'rollup'; refresh();
 }
 function updateRollup() {
     const p = Math.min(1, (clock - rollup.start) / rollup.dur), v = Math.round(rollup.amount * p);
-    led($('ledWin'), v, 6); led($('ledBalance'), rollup.from + v, 6);
+    led($('ledWin'), v, 5); led($('ledBugun'), rollup.from + v, 5);
     if (p >= 1) return finishRollup();
     if (clock - rollup.lastCoin > .08) { rollup.lastCoin = clock; Sound.coin(); }
 }
 function finishRollup() {
-    balance = rollup.from + rollup.amount; led($('ledWin'), rollup.amount, 6);
-    rollup = null; state = 'idle'; scheduleAuto(); refresh();
+    bugunToz = rollup.from + rollup.amount; led($('ledWin'), rollup.amount, 5);
+    rollup = null; state = 'idle'; refresh();
 }
 function clearWin() {
-    highlight = null; led($('ledWin'), 0, 6);
+    highlight = null; led($('ledWin'), 0, 5);
     $('banner').classList.remove('show'); $('machine').classList.remove('winning'); drawReels();
 }
-function scheduleAuto() {
-    if (!autoLeft) return;
-    autoLeft--; nextAutoAt = clock + (round.amount ? 1.1 : .45);
-    if (autoLeft && balance < bet) stopAuto();
-}
-function stopAuto() { autoLeft = 0; refresh(); }
 
 /* ---------- Çizim ---------- */
 const ctx = $('reels').getContext('2d');
@@ -717,14 +700,6 @@ function updateLever(dt) {
 
 /* ---------- Girişler ---------- */
 $('spinBtn').onclick = () => { Sound.button(); press(); };
-$('maxBtn').onclick = () => { Sound.button(); setBet(BETS.filter(b => b <= balance).pop()); };
-$('autoBtn').onclick = () => {
-    Sound.button();
-    if (autoLeft) return stopAuto();
-    if (broke()) return say('Önce kredi yükle');
-    autoLeft = 25; nextAutoAt = clock;
-    refresh();
-};
 $('soundBtn').onclick = () => {
     Sound.on = !Sound.on;
     if (Sound.ctx) Sound.master.gain.value = Sound.on ? .6 : 0;
@@ -739,6 +714,19 @@ document.addEventListener('keydown', e => {
     if (!e.repeat) { Sound.button(); press(); }
 });
 
+/* ---------- Ekrana sığdır (Ali isteği 2026-12-21: kaydırmadan tamamı görünsün) ---------- */
+function sigdir() {
+    const m = $('machine'), acik = $('payDetails').open;   // ödeme tablosu açıkken yalnızca genişliğe sığdır, aşağı kaydırılabilir
+    m.style.transform = ''; document.body.style.height = '';
+    const w = m.offsetWidth + (innerWidth > 680 ? 160 : 0), h = m.offsetHeight, pay = 16;
+    const s = Math.min(1, (innerWidth - pay) / w, acik ? 1 : (innerHeight - pay) / h);
+    m.style.transform = `scale(${s})`;
+    document.body.style.height = Math.ceil(h * s + pay) + 'px';
+    document.documentElement.style.overflowY = acik ? 'auto' : 'hidden';
+}
+addEventListener('resize', sigdir);
+$('payDetails').addEventListener('toggle', sigdir);
+
 /* ---------- Ana döngü ---------- */
 let last = performance.now();
 function frame(now) {
@@ -749,15 +737,13 @@ function frame(now) {
         if (reels.every(r => r.phase === 'rest')) endSpin();
     } else {
         if (state === 'rollup') updateRollup();
-        else if (autoLeft && clock >= nextAutoAt) startSpin();
         if (highlight) drawReels();
     }
     updateCoins(dt);
     requestAnimationFrame(frame);
 }
-buildPaytable(); buildBulbs(); led($('ledWin'), 0, 6); refresh(); drawReels(); drawLever();
-if (broke()) say('Kredin bitti, yeniden yükle');
-else if (!$('lever').offsetWidth) say('ÇEVİR\'e bas');
+buildPaytable(); buildBulbs(); led($('ledWin'), 0, 5); refresh(); drawReels(); drawLever(); sigdir();
+yukle();
 requestAnimationFrame(frame);
 </script>
 </body>
