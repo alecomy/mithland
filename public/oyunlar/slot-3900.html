@@ -722,7 +722,10 @@ function sigdir() {
     const s = Math.min(1, (innerWidth - pay) / w, acik ? 1 : (innerHeight - pay) / h);
     m.style.transform = `scale(${s})`;
     document.body.style.height = Math.ceil(h * s + pay) + 'px';
-    document.documentElement.style.overflowY = acik ? 'auto' : 'hidden';
+    // body'de overflow-x: hidden olduğu için body kendisi kaydırma alanı olur; ikisini birlikte kapat (tablo açıkken body kayar)
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflowY = acik ? 'auto' : 'hidden';
+    if (acik) document.body.style.height = '100vh';
 }
 addEventListener('resize', sigdir);
 $('payDetails').addEventListener('toggle', sigdir);
