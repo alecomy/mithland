@@ -33,6 +33,9 @@ const stage = L => L <= 0 ? ['Yeni','z'] : L <= 10 ? ['Traveler','t'] : L <= 20 
 const levelOf = xp => { let L = 0; while (L < MAXL && xp >= xpFor(L + 1)) L++; return L; };
 const nf = n => n.toLocaleString('tr-TR', {maximumFractionDigits: 2});
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Düzenli ifadeye (RegExp) konacak metindeki özel karakterleri kaçırır. IRC nick'lerinde \ [ ] { } ^ | olabilir;
+// kaçırılmazsa 'u' bayraklı ifade hata verir ve meydan çizilemez, mesaj gönderilemez (2026-12-20, "n\a" nick'i).
+const reKac = s => String(s).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const $ = id => document.getElementById(id);
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 let OFF = 0;                          // Test: zamanı ileri sarma

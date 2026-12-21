@@ -18,7 +18,7 @@ function altaIn(main) {
 // Metin: @nick ve senin adın vurgulanır
 function metinHTML(t) {
   let h = esc(t);
-  [S.me, ...S.bots].forEach(p => { const n = esc(p.nick); h = h.replace(new RegExp('(^|[\\s,(])(@?' + n + ')(?=$|[\\s,.!?:)])', 'gu'), `$1<b class="bahis${p === S.me ? ' ben' : ''}">$2</b>`); });
+  [S.me, ...S.bots].forEach(p => { const n = reKac(esc(p.nick)); h = h.replace(new RegExp('(^|[\\s,(])(@?' + n + ')(?=$|[\\s,.!?:)])', 'gu'), `$1<b class="bahis${p === S.me ? ' ben' : ''}">$2</b>`); });
   return h;
 }
 // Ali isteği (2026-12-20): mesaj tek satır (avatar, nick: metin, sağda emoji+ · Yanıtla · ⋯ · saat). Uzun metin ikinci satıra geçer.
