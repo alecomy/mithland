@@ -3,6 +3,7 @@
 Yazı tabanlı galaktik sohbet evreni. Cloudflare Worker olarak yayında.
 
 - `public/` : uygulamanın sayfaları, kodu ve görselleri (eski `motor/canli` klasörü). Haritası: `HARITA.md`.
+- `yayin/` : siteye giden karıştırılmış kopya. Her yayında `public/`'ten kendiliğinden üretilir (`arac/yayin-uret.mjs`), depoda durmaz, elle düzenlenmez.
 - `sunucu/` : Cloudflare Worker kodu. Yalnızca `/api/` adresleri buraya gelir.
 - `wrangler.jsonc` : Worker adı (`ali`), veritabanı (D1, `DB`), Google Client ID, e-posta bağlantısı.
 

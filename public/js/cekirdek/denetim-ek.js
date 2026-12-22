@@ -1,6 +1,5 @@
 // ---------- Denetim eki: kişisel bilgi, link, tehdit, çocukların korunması (Kural 5, 6, 19, 20.1) ----------
 // denetim.js'den sonra yüklenir. icerikBul() her mesajın içerik kontrolüdür; moderate() ve şikâyet incelemesi kullanır.
-const YAS_INCELEME = 60 * 60000;   // TAHMİN: 18 yaş altı beyanında hesap 1 saat inceleme kilidinde (gerçekte karar insanla)
 const KUCUK_YAS = /(^|[^\d])(1[0-7]|[5-9])\s*(yaş|yas)/u;            // 5-17 yaş
 const KUCUK_KELIME = ['ortaokul','ilkokul','küçük kız','küçük çocuk','küçük oğlan','reşit olmayan','resit olmayan','çocukla','cocukla'];
 const LINK = /(https?:\/\/|www\.)\S+|(^|[\s(])[\p{L}0-9-]+\.(com|net|org|tr|io|ly|me|co|xyz|app|link|gg|info|biz|ru|site|online|shop)(\/\S*)?($|[\s),.!?'’])/iu;

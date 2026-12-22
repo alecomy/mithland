@@ -75,7 +75,7 @@ function openCard(nick) {
   if (mine) {
     $('cvSet').onclick = () => { closeCard(); S.tab = 'profil'; S.sub = 'me'; S.ayarGit = true; save(); renderAll(); };
     $('cvEdit').onclick = () => { const f = $('qF'); f.hidden = !f.hidden; if (!f.hidden) $('qT').focus(); };
-    $('qF').onsubmit = ev => { ev.preventDefault(); const t = $('qT').value.trim(), low = t; if (yasakBul(low)) { toast('Bu söz sohbet ahlakı filtresine takıldı.', 'red'); return; } S.me.quote = t; save(); toast('Sözün kartına eklendi.'); openCard(); };
+    $('qF').onsubmit = async ev => { ev.preventDefault(); const t = $('qT').value.trim(); if (t && await yasakSor(t, 'Bu söz sohbet ahlakı filtresine takıldı.')) return; S.me.quote = t; save(); toast('Sözün kartına eklendi.'); openCard(); };
     $('cvShop').onclick = () => { closeCard(); S.tab = 'profil'; S.sub = 'shop'; save(); renderAll(); $('main').scrollTop = 0; };
   }
 }

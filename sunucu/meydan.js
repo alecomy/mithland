@@ -3,7 +3,7 @@
 // Oda son mesajları ve balonları kendi küçük veritabanında (SQLite) tutar; her mesaj puanlanabilsin diye D1'e de yazılır.
 // Balon kuralı (Ali kararı): Genel akışta aynı konuyu son 60 dakikada KONU_ESIK (şimdilik 2) farklı kişi konuşunca o konunun balonu açılır.
 import {DurableObject} from 'cloudflare:workers';
-import {denetle} from './denetim.js';
+import {denetle, denetimSonuc} from './denetim.js';
 import {xpFor, GP_PER_LEVEL, ILK_TOZ} from './kurallar.js';
 import {ilkMesajTozu} from './toz.js';
 import {cezaSuresi, YERALTI} from './ceza.js';
@@ -15,10 +15,12 @@ import {sayacArt, gunSay} from './ilerleme.js';
 const KONU_ESIK = 2, KONU_PENCERE = 60 * 60e3;     // Ali kararı (2026-12-17, deneme süresi): 2 kişi yeterli. İstemcideki konular.js ile aynı
 const BALON_OMUR = 4 * 3600e3;                     // hiç yazılmazsa 4 saatte kapanır (çok konuşulduysa 8 saate kadar uzar)
 const GENEL_SAKLA = 150, BALON_SAKLA = 80, TOPLAM_SAKLA = 1000;
-const AKIS = {aralik: 2000, pencere: 30000, sinir: 5, tekrar: 120000};   // TAHMİN: istemcideki denetim.js ile aynı
+const AKIS = {aralik: 2000, pencere: 30000, sinir: 5, tekrar: 120000};   // TAHMİN: deneme kopyasındaki denetim.js ile aynı
 const ozet = s => { let h = 0; for (const c of s) h = (h * 31 + c.codePointAt(0)) | 0; return h.toString(36) + ':' + s.length; };
 const id = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 const TEPKILER = ['👍', '😂', '😮', '👏', '🔥'];   // istemcideki meydan-etkilesim.js TEPKILER ile aynı (✅ ❤️ puan emojisidir, /api/puan'dan gelir)
+
+const konuBaslik = k => (KONULAR.find(x => x.id === k) || {}).title || '';
 
 export class Meydan extends DurableObject {
   constructor(ctx, env) {
@@ -157,29 +159,29 @@ export class Meydan extends DurableObject {
     const a = ws.deserializeAttachment();
     if (v.tip === 'tepki') return this.tepkiAl(ws, a, v);
     if (v.tip !== 'yaz') return;
-    const hata = text => ws.send(JSON.stringify({tip: 'hata', text, gecici: v.gecici}));
+    const hata = (text, denetim) => ws.send(JSON.stringify({tip: 'hata', text, denetim, gecici: v.gecici}));
+    const akis = text => hata(text, {agir: 'kucuk', tur: 'akis', neden: text});   // istemci küçük ihlal sayar (moderasyon.js kucukIhlal)
     if (a.misafir) return hata('Yazmak için kayıt ol.');
     const metin = String(v.text || '').trim().slice(0, 500), simdi = Date.now();
     if (!metin) return;
     // Flood ve tekrar (istemci de bakıyor; burada atlatılamasın diye bir daha)
     a.gonderim = (a.gonderim || []).filter(g => simdi - g.t < AKIS.tekrar);
     const sonGonderim = a.gonderim[a.gonderim.length - 1];
-    if (sonGonderim && simdi - sonGonderim.t < AKIS.aralik) return hata('Biraz yavaş: iki mesaj arasında en az 2 saniye olmalı.');
-    if (a.gonderim.filter(g => simdi - g.t < AKIS.pencere).length >= AKIS.sinir) return hata('30 saniyede en fazla 5 mesaj yazılabilir.');
+    if (sonGonderim && simdi - sonGonderim.t < AKIS.aralik) return akis('Biraz yavaş: iki mesaj arasında en az 2 saniye olmalı.');
+    if (a.gonderim.filter(g => simdi - g.t < AKIS.pencere).length >= AKIS.sinir) return akis('30 saniyede en fazla 5 mesaj yazılabilir.');
     const iz = ozet(metin);
-    if (a.gonderim.some(g => g.m === iz)) return hata('Aynı mesajı 2 dakika içinde tekrar yazamazsın.');
+    if (a.gonderim.some(g => g.m === iz)) return akis('Aynı mesajı 2 dakika içinde tekrar yazamazsın.');
     // Susturma ya da uzaklaştırma (Kural 6). Ali isteği (2026-12-20): ceza süren kişi atılmaz, yeraltı evrenine ışınlanır;
     // yeraltında oradakilerle konuşabilir. Ceza bitince yeraltından yazamaz, eski galaksisine döner. Mesaj gönderilmez, kutuda kalır.
     const ceza = await cezaSuresi(this.env.DB, a.hesap), alt = a.gx === YERALTI;
     if (!alt && ceza) return ws.send(JSON.stringify({tip: 'isinla', gx: YERALTI, ceza, gecici: v.gecici, text: `Ceza aldın (${ceza.ad}). Ceza bitene kadar yeraltı evrenindesin.`}));
     if (alt && !ceza) return ws.send(JSON.stringify({tip: 'isinla', gx: 'ana', gecici: v.gecici, text: 'Cezan bitti, ana galaksiye döndün.'}));
-    const engel = denetle(metin);
-    if (engel) return hata(engel);
+    const engel = denetimSonuc(metin);
+    if (engel) return hata(engel.metin, engel.denetim);
     a.gonderim.push({t: simdi, m: iz});   // ek alanı 2 KB ile sınırlı: metnin kendisi değil kısa izi saklanır
     ws.serializeAttachment(a);
 
-    const k = /^[\w-]{1,24}$/.test(v.k || '') ? v.k : null;
-    const kAd = String(v.kAd || '').slice(0, 40);
+    const k = this.konuBul(a.nick, metin, a.gx || 'ana');   // konuyu sunucu okur; istemciden gelen konu ve başlık kullanılmaz
     const yanit = v.yanit && typeof v.yanit === 'object' ? JSON.stringify({id: String(v.yanit.id || '').slice(0, 40), from: String(v.yanit.from || '').slice(0, 20), text: String(v.yanit.text || '').slice(0, 120)}) : null;
     // Hangi yere gider: konusu açık bir balondaysa oraya, yoksa Genel akışa
     const acik = k ? this.acikBalonlar().find(b => b.k === k) : null;
@@ -193,7 +195,7 @@ export class Meydan extends DurableObject {
     this.ctx.waitUntil(this.env.DB.prepare('INSERT INTO mesaj (id, hesap_id, yer, metin, zaman, balon, baslik) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(m.id, m.hesap, a.gx || 'ana', metin, simdi, m.balon, baslik).run().catch(e => console.log('D1 mesaj', e.message)));
     if (alt) return this.kirp();   // yeraltında ödül, sayaç, balon yok
     if (!a.xp) this.ctx.waitUntil(this.ilkOdul(ws, a.hesap));   // Kural 7: ilk mesaj level 1
-    if (m.balon === 'genel' && k) this.balonKontrol(k, kAd, simdi);
+    if (m.balon === 'genel' && k) this.balonKontrol(k, konuBaslik(k), simdi);
     // İlerleme sayaçları ve uzaktakilere bırakılan mesajlar
     const sayac = ['mesaj'];
     if (m.balon !== 'genel') sayac.push('balon_mesaj');
@@ -252,14 +254,13 @@ export class Meydan extends DurableObject {
       const metin = String(x.text || '').replace(/[\x00-\x1f]/g, '').trim().slice(0, 500);
       if (!ad || !metin || denetle(metin)) continue;
       const xp = this.ircIlkMesaj(ad), simdi = Date.now();
-      // Konu (gruplama) ve balon: gerçek kullanıcılarda istemcinin yaptığını burada sunucu yapar (konu-oku.js konuOku ile aynı kural)
-      const k = this.ircKonu(ad, metin, v.gx || 'ana');
+      const k = this.konuBul(ad, metin, v.gx || 'ana');
       const acik = k ? this.acikBalonlar().find(b => b.k === k) : null;
       const m = {id: 'i' + id(), hesap: 'irc:' + ad.toLowerCase(), ...ircKisi(ad, xp), metin, t: simdi, k, balon: acik ? acik.id : 'genel', yanit: null};
       this.sql.exec(`INSERT INTO mesaj (id, hesap, nick, irk, av, xp, metin, t, k, balon, yanit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         m.id, m.hesap, m.nick, m.irk, m.av, m.xp, m.metin, m.t, m.k, m.balon, m.yanit);
       this.yay({tip: 'mesaj', m: disari(m)});
-      if (m.balon === 'genel' && k) this.balonKontrol(k, (KONULAR.find(x => x.id === k) || {}).title || '', simdi);
+      if (m.balon === 'genel' && k) this.balonKontrol(k, konuBaslik(k), simdi);
       this.ctx.waitUntil(this.env.DB.prepare('INSERT INTO mesaj (id, hesap_id, yer, metin, zaman) VALUES (?, ?, ?, ?, ?)').bind(m.id, m.hesap, v.gx || 'ana', metin, m.t).run().catch(e => console.log('D1 irc mesaj', e.message)));
       eklenen++;
     }
@@ -277,7 +278,7 @@ export class Meydan extends DurableObject {
     return Response.json({ok: true, eklenen});
   }
   // Mesajın konusu: en çok anahtar kelimesi geçen konu. Yoksa ya da berabereyse seslenilen kişinin, sonra yazanın son 15 dakikadaki konusu
-  ircKonu(ad, metin, gx) {
+  konuBul(ad, metin, gx) {
     const low = normalYaz(metin);
     let top = 0, best = [];
     for (const t of KONULAR) {
@@ -342,7 +343,7 @@ export const ircAd = n => { const a = String(n || '').replace(/[^\w\-\[\]\\^{}|`
 // IRC servisleri ve bot adları sitede görünmez (Ali isteği 2026-12-19). Asıl ayıklama köprüde (kopru/server.js botMu); bu bir güvenlik ağı.
 const IRC_SERVIS = /^(nick|chan|memo|oper|bot|host|help|stat|info|seen|hash|q)serv$|^(global|services?|q|x|l)$|bot$|bot[_\-\d]*$|serv$/i;
 const IRKLAR = ['insan', 'elf', 'kadim'];
-const normalYaz = s => ' ' + String(s || '').toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşüâîû]+/g, ' ') + ' ';   // istemcideki konu-oku.js normal() ile aynı
+const normalYaz = s => ' ' + String(s || '').toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşüâîû]+/g, ' ') + ' ';   // deneme kopyasındaki konu-deneme.js normal() ile aynı
 function ircKisi(ad, xp = 0) {
   let h = 2166136261; for (const c of ad.toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   h >>>= 0;

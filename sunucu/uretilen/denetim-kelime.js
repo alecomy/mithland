@@ -200,8 +200,6 @@ const FLOOD_ARA = 2000;            // TAHMİN: iki mesaj arasında en az 2 sn
 const FLOOD_PENCERE = 30000;       // TAHMİN: 30 sn içinde
 const FLOOD_SAYI = 5;              //   en fazla 5 mesaj
 const TEKRAR_PENCERE = 2 * 60000;  // TAHMİN: aynı mesaj 2 dk içinde tekrar yazılamaz
-const IHLAL_PENCERE = 10 * 60000;  // TAHMİN: 10 dk içinde
-const IHLAL_SINIR = 3;             //   3. küçük ihlal (flood, tekrar, tek harf, anlamsız) bir üst ceza kademesine bağlanır
 const SESLI = /[aeıioöuüâîû]/;
 const KATLA = {'ç':'c','ş':'s','ğ':'g','ö':'o','ü':'u','â':'a','î':'i','û':'u'};
 const LEET = {'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','8':'b','@':'a','$':'s','€':'e'};
@@ -290,7 +288,6 @@ function botTemiz(n, t, geriTarih) {   // geriTarih: galaksiye ilk girişteki ge
 // ===== public/js/cekirdek/denetim-ek.js =====
 // ---------- Denetim eki: kişisel bilgi, link, tehdit, çocukların korunması (Kural 5, 6, 19, 20.1) ----------
 // denetim.js'den sonra yüklenir. icerikBul() her mesajın içerik kontrolüdür; moderate() ve şikâyet incelemesi kullanır.
-const YAS_INCELEME = 60 * 60000;   // TAHMİN: 18 yaş altı beyanında hesap 1 saat inceleme kilidinde (gerçekte karar insanla)
 const KUCUK_YAS = /(^|[^\d])(1[0-7]|[5-9])\s*(yaş|yas)/u;            // 5-17 yaş
 const KUCUK_KELIME = ['ortaokul','ilkokul','küçük kız','küçük çocuk','küçük oğlan','reşit olmayan','resit olmayan','çocukla','cocukla'];
 const LINK = /(https?:\/\/|www\.)\S+|(^|[\s(])[\p{L}0-9-]+\.(com|net|org|tr|io|ly|me|co|xyz|app|link|gg|info|biz|ru|site|online|shop)(\/\S*)?($|[\s),.!?'’])/iu;
@@ -322,4 +319,4 @@ function icerikBul(t) {
   return null;
 }
 
-export {icerikBul, anlamKontrol};
+export {icerikBul, anlamKontrol, yasakBul};

@@ -39,9 +39,9 @@ function sayfaCiz(main) {
     if (levelOf(S.me.xp) < 21) { toast(`Kendi balonunu kurmak level 21'de (Elder) açılır. Şimdilik balonlar, aynı konuyu ${KONU_ESIK} kişi konuşunca kendiliğinden açılır.`); return; }
     $('sheet').innerHTML = `<h2 id="shT">Kendi balonunu kur (Elder)</h2><div class="field"><label for="nbT">Balonun konusu</label><input type="text" id="nbT" maxlength="40"></div><div class="btns"><button class="btn ghost" id="shX">Vazgeç</button><button class="btn" id="nbGo">Kur</button></div>`;
     $('veil').hidden = false; $('shX').onclick = closeSheet; setTimeout(() => $('nbT').focus(), 30);
-    $('nbGo').onclick = () => {
+    $('nbGo').onclick = async () => {
     const title = $('nbT').value.trim().slice(0, 40);
-    if (!title) return; if (yasakBul(title)) { toast('Konu filtreye takıldı.', 'red'); return; }
+    if (!title || await yasakSor(title, 'Konu filtreye takıldı.')) return;
     closeSheet(); const id = 'u' + (S.seq++); S.balloons.push({id, gx: S.gx || 'ana', topic: null, title, opened: now(), own: S.me.nick, msgs: []}); S.sel = id; S.view = id; save(); renderMain(); toast(`“${esc(title)}” balonunu kurdun. İlk mesajı sen yaz.`); $('txt').focus();
   }; };
   main.querySelectorAll('[data-colw]').forEach(c => c.onclick = () => { S.sel = c.dataset.colw; save(); renderMain(); $('txt').focus(); });

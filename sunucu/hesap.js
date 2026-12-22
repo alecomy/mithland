@@ -1,4 +1,5 @@
 // ---------- Hesap ve karakter ----------
+import {yasakVar} from './denetim.js';
 import {kimlik} from './yardim.js';
 import {IRKLAR, TERMS_V, SAKLI_NICK, botNickMi, levelOf, xpFor, yas, avatarCinsiyet} from './kurallar.js';
 
@@ -46,6 +47,7 @@ export async function karakterKur(db, hesap, g) {
   const nick = String(g.nick || '').trim();
   if (!/^[\p{L}0-9_]{3,16}$/u.test(nick)) return {durum: 400, alan: 'nick', hata: 'Nick 3–16 karakter olmalı; harf, rakam ve _ kullanılabilir.'};
   if (SAKLI_NICK.some(x => nickAnahtar(x) === nickAnahtar(nick))) return {durum: 409, alan: 'nick', hata: 'Bu nick alınmış, başka bir tane dene.'};
+  if (yasakVar(nick.toLocaleLowerCase('tr').replace(/_/g, ' '))) return {durum: 400, alan: 'nick', hata: 'Bu nick sohbet ahlakı filtresine takıldı.'};
   if (botNickMi(nick)) return {durum: 409, alan: 'nick', hata: 'Gamer ile başlayan nickler oyun botlarına ayrıldı, başka bir tane dene.'};
   if (!IRKLAR.includes(g.irk)) return {durum: 400, hata: 'Irk seç.'};
   const avatar = Number(g.avatar);

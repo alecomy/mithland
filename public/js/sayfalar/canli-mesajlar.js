@@ -46,7 +46,7 @@ function canliSohbetCiz(main, who, d) {
     if (!moderate(t, 'dm')) return;
     $('dmT').value = '';
     try { const r = await api('ozel/yaz', {id: d.id, metin: t}); if (!d.msgs.some(m => m.id === r.m.id)) d.msgs.push(r.m); save(); renderMain(); setTimeout(() => $('dmT')?.focus(), 0); }
-    catch (er) { $('dmT').value = t; toast(esc(er.message), 'red'); }
+    catch (er) { if ($('dmT')) $('dmT').value = t; if (er.denetim) ihlalIsle(er.denetim, t, 'dm'); else toast(esc(er.message), 'red'); }   // denetim sunucuda
   };
   // Yazıyor bilgisi: yazarken en çok 3 saniyede bir karşı tarafa haber gider (hiçbir şey saklanmaz)
   $('dmT').oninput = () => { if ($('dmT').value.trim() && now() - (d.yazdimT || 0) > 3000) { d.yazdimT = now(); api('ozel/yaziyor', {id: d.id}).catch(() => {}); } };

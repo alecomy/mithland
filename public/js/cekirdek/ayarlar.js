@@ -3,12 +3,8 @@ const K = 1.6;                       // Kural 4
 const xpFor = L => L <= 0 ? 0 : Math.round(100 * L ** K);
 const MAXL = 30;
 const DAILY = 20;                    // TAHMİN: kişi başı günlük puan verme sınırı
-const PAIR = 3;                      // TAHMİN: aynı kişiye günlük en fazla puan
-const MUTUAL = 2;                    // TAHMİN: karşı taraf sana bugün 2+ puan verdiyse ağırlık yarıya
-// Ali isteği (2026-12-19): Puanla penceresi yerine mesajın altında iki emoji. Biri seçilir, kalp daha değerli (TAHMİN). Ağırlıkla çarpılır.
-const PUAN_EMOJI = {onay: ['✅', 'Onayla', 10], kalp: ['❤️', 'Kalp', 25]};
-const PER = 10;                      // TAHMİN: işaretlenen her ölçüt = 10 XP (ağırlıkla çarpılır)
-const weight = L => 1 + L / 20;      // TAHMİN: Lv1 ×1,05 · Lv20 ×2 · Lv30 ×2,5
+// Ali isteği (2026-12-19): Puanla penceresi yerine mesajın altında iki emoji. Biri seçilir, kalp daha değerli. Kaç XP ettiği siteye yazılmaz: sunucu/kurallar.js (deneme kopyası: puan.js).
+const PUAN_EMOJI = {onay: ['✅', 'Onayla'], kalp: ['❤️', 'Kalp']};
 const FIRST_DUST = 50;               // TAHMİN: ilk mesaj yıldız tozu
 const GP_PER_LEVEL = 1;              // TAHMİN: level başına gelişim puanı
 // Ali isteği (2026-12-20): uzun süre gelmeyen kişi geri dönünce doğrudan sohbete girmez, giriş ekranından geçer.
