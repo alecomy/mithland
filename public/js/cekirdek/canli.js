@@ -23,9 +23,10 @@ function canliKisi(p) {
   else Object.assign(b, {race: p.irk || b.race, av: p.av ?? b.av, xp: p.xp ?? b.xp});
   if (p.unvan !== undefined) b.unvan = p.unvan;
   if (p.irc) b.irc = true;   // IRC köprüsünden gelen kişi: siteden mesaj alamaz (köprü tek yönlü)
+  if (p.sus !== undefined) b.sus = p.sus || {};   // meydan süsleri (susler.js): balon çerçevesi, nick rengi, galaksi süsü
   return b;
 }
-const canliMesaj = m => { canliKisi(m); return {id: m.id, from: m.nick, text: m.text, t: m.t, k: m.k, yanit: m.yanit || null, tep: m.tep || {}, anon: m.anon || {}}; };
+const canliMesaj = m => { canliKisi(m); return {id: m.id, from: m.nick, text: m.text, t: m.t, k: m.k, yanit: m.yanit || null, tep: m.tep || {}, anon: m.anon || {}, sus: m.sus || null}; };
 const canliGenel = gx => S.balloons.find(b => b.genel && b.gx === gx);
 
 function canliBaglan() {

@@ -12,6 +12,12 @@ function sayfaCiz(main) {
         !canFx ? `<button class="btn ghost" disabled>Level ${EFFECT_LV}</button>`
         : o[k] ? `<button class="btn ${e.fx === k ? '' : 'ghost'}" data-fx="${k}">${e.fx === k ? 'Takılı · çıkar' : 'Tak'}</button>`
         : `<button class="btn ghost" data-bd="${k}" ${S.me.dust < pr ? 'disabled' : ''}>${S.me.dust < pr ? 'Yetersiz toz' : 'Satın al'}</button>`}</div>`).join('')}</div></div>
+    <div class="card"><h2>Meydan süsleri</h2><p class="note" style="margin:0 0 10px">Yıldız tozuyla alınır, meydanda herkes görür. Her türden bir tane takabilirsin.</p>
+      ${['balon', 'nick', 'sus'].map(y => `<h3 style="font-size:15px;margin:10px 0 6px">${SUS_YER[y]}</h3><div class="shop">${SHOP_SUS.filter(x => x[1] === y).map(([k, yer, n, d, pr, lv, deg]) => `<div class="sk"><b>${
+        yer === 'balon' ? `<span class="sus-onizle" style="border-color:${deg}"></span>` : yer === 'nick' ? `<span style="color:${deg}">●</span>` : deg} ${esc(n)}</b><small>${esc(d)}</small><span class="pr2" style="color:var(--gold)">✦ ${pr}</span>${
+        lv && L < lv ? `<button class="btn ghost" disabled>Level ${lv}</button>`
+        : o[k] ? `<button class="btn ${e[yer] === k ? '' : 'ghost'}" data-sg="${yer}|${k}">${e[yer] === k ? 'Takılı · çıkar' : 'Tak'}</button>`
+        : `<button class="btn ghost" data-sb="${k}" ${S.me.dust < pr ? 'disabled' : ''}>${S.me.dust < pr ? 'Yetersiz toz' : 'Satın al'}</button>`}</div>`).join('')}</div>`).join('')}</div>
     <div class="card"><h2>Gelişim eşyaları</h2><p class="note" style="margin:0 0 10px">Yalnızca level atlayınca kazanılan gelişim puanıyla alınır; yıldız tozuyla ya da parayla alınamaz (Kural 17).</p>
       <div class="shop">${SHOP_GP.map(([k, n, d, pr, lv]) => `<div class="sk"><b>${n}</b><small>${d}</small><span class="pr2" style="color:var(--vio2)">${pr} gelişim puanı</span>${
         lv && L < lv ? `<button class="btn ghost" disabled>Level ${lv}</button>`
@@ -31,6 +37,12 @@ function sayfaCiz(main) {
   main.querySelectorAll('[data-bg]').forEach(b => b.onclick = async () => { const it = SHOP_GP.find(x => x[0] === b.dataset.bg); if (S.me.gp < it[3]) return;
     if (sunucu) { b.disabled = true; if (!(await canliMagazaAl(it[0]))) { b.disabled = false; return; } } else { S.me.gp -= it[3]; o[it[0]] = 1; if (it[0] !== 'oda') e[it[0]] = true; }
     toast(`${esc(it[1])} senin oldu.`, 'gold'); save(); renderAll(); });
+  // Meydan süsleri (susler.js): alınca kendi yerine takılır
+  main.querySelectorAll('[data-sb]').forEach(b => b.onclick = async () => { const it = susBul(b.dataset.sb); if (!it || S.me.dust < it[4]) return;
+    if (sunucu) { b.disabled = true; if (!(await canliMagazaAl(it[0]))) { b.disabled = false; return; } } else { S.me.dust -= it[4]; o[it[0]] = 1; e[it[1]] = it[0]; }
+    toast(`${esc(it[2])} alındı ve takıldı. Meydanda herkes görür.`, 'gold'); save(); renderAll(); });
+  main.querySelectorAll('[data-sg]').forEach(b => b.onclick = async () => { const [yer, k] = b.dataset.sg.split('|'), yeni = e[yer] === k ? null : k;
+    if (sunucu) await canliGiy(yer, yeni); else e[yer] = yeni; save(); renderAll(); });
   main.querySelectorAll('[data-eq]').forEach(b => b.onclick = async () => { const k = b.dataset.eq;
     if (sunucu) await canliGiy(k, e[k] ? null : k); else e[k] = !e[k]; save(); renderAll(); });
 }

@@ -46,10 +46,11 @@ function mesajHTML(m, tb, sel) {
     : `<button class="tep emo" data-tepac="${m.id}" aria-label="Emoji ver" aria-expanded="${S.tepAcik === m.id}">😅<small>+</small></button>`;
   const secenek = [...(puansiz ? [] : Object.entries(PUAN_EMOJI).map(([t, [e, ad]]) => `<button data-puan="${m.id}|${t}" title="${ad} (puan)" aria-label="${ad}: ${esc(m.from)} kişisine puan ver">${e}</button>`)),
     ...TEPKILER.map(e => `<button data-tep="${m.id}|${e}" aria-label="${e} tepkisi">${e}</button>`)].join('');
-  return `<div class="msg tek ${mine ? 'mine' : ''}" data-mid="${m.id}" style="${mine && S.me.ton ? `--ton:${tonRenk(S.me.ton)}` : ''}"><button class="avb" data-card="${esc(m.from)}" aria-label="${esc(m.from)} kartını aç">${av(p.race, p.av, 36)}</button><div class="body">
+  const sp = typeof susParca === 'function' ? susParca(susOf(m, p)) : {kutu: '', kutuSinif: '', nick: '', simge: ''};   // meydan süsleri (susler.js)
+  return `<div class="msg tek ${mine ? 'mine' : ''}${sp.kutuSinif}" data-mid="${m.id}" style="${mine && S.me.ton ? `--ton:${tonRenk(S.me.ton)};` : ''}${sp.kutu}"><button class="avb" data-card="${esc(m.from)}" aria-label="${esc(m.from)} kartını aç">${av(p.race, p.av, 36)}</button><div class="body">
     ${tb ? `<button class="btag ${tb.id === sel.id ? 'cur' : ''}" data-b="${tb.id}" aria-label="${esc(tb.title)} balonuna yaz">${esc(tb.title)}</button>` : ''}
     ${m.yanit ? `<div class="alinti"><b>${esc(m.yanit.from)}</b> ${esc(m.yanit.text)}</div>` : ''}
-    <div class="satir"><span class="mt"><b class="nk" title="${stage(L)[0]} · Lv ${L}">${esc(m.from)}</b>${mine || (bot(m.from) || {}).canli ? '' : '<span class="bot">bot</span>'}<span class="ik">:</span> ${m.text ? metinHTML(m.text) : ''}</span>
+    <div class="satir"><span class="mt">${sp.simge}<b class="nk"${sp.nick} title="${stage(L)[0]} · Lv ${L}">${esc(m.from)}</b>${mine || (bot(m.from) || {}).canli ? '' : '<span class="bot">bot</span>'}<span class="ik">:</span> ${m.text ? metinHTML(m.text) : ''}</span>
       <span class="sag">${tep.map(([e, n, ns]) => `<span class="tepsay" aria-label="${e}, ${n} kişi"${ns ? ` title="${esc(ns.slice(0, 10).join(', '))}"` : ''}>${e}${n > 1 ? ` ${n}` : ''}</span>`).join('')}${emo}
         ${S.me.misafir || mine ? '' : `<button class="rep" data-yan="${m.id}">Yanıtla</button>`}${S.me.misafir ? '' : `<button class="rep" data-men="${m.id}" aria-label="Mesaj menüsü">⋯</button>`}
         ${mine && got ? `<span class="got">✦ ${got}</span>` : ''}<time>${hhmm(m.t)}</time></span></div>

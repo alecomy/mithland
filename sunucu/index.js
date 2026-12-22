@@ -58,7 +58,8 @@ import {rumuzKayit, rumuzGiris, sifreDegistir, nickDurum} from './sifre.js';
 import {nickKaydet, nickKaydetKod, nickKaydetOnay, sifirlaKod, sifirlaOnay} from './kayitli.js';
 import {ilerlemeDurum, oduluTopla, unvanSec, yetenekGelistir, uzaktaNotu, sayacArt, kaliciVarlik, unvanAdi} from './ilerleme.js';
 import {slotDurum, slotCevir} from './slot.js';
-import {cuzdan, oyunBitti, magazaAl, giy, tozAktar, skorTablosu} from './toz.js';
+import {cuzdan, oyunBitti, magazaAl, giy, tozAktar, skorTablosu, giyimOku} from './toz.js';
+import {gorunenSus} from './kurallar.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz, ozelOkudu, ozelYaziyor, ozelResim} from './sosyal.js';
 import {gecmis} from './gecmis.js';
 
@@ -82,7 +83,7 @@ async function api(istek, env, url) {
   const db = env.DB, yol = url.pathname.replace(/\/+$/, ''), yaz = istek.method === 'POST';
   if (yaz && !kokenUygun(istek)) return hata('İzin verilmeyen kaynak', 403);
   if (yaz && (await sinirAsildi(env, istek, yol))) return hata('Çok fazla deneme yapıldı. Bir dakika bekleyip yeniden dene.', 429);
-  if (yol === '/api/durum') return json({surum: SURUM, rumuz: true, google: env.GOOGLE_CLIENT_ID || null, eposta: !!env.EMAIL});   // Ali kararı: ekranda yalnızca rumuz + şifre; Google eski hesaplar için gizli yol (giris.html?google)
+  if (yol === '/api/durum') return json({surum: SURUM, rumuz: true, google: env.GOOGLE_CLIENT_ID || null, eposta: !!env.EMAIL, kurtarma: !!env.EMAIL});   // kurtarma: "Şifremi unuttum" e-posta gönderimi açılınca kendiliğinden görünür (2026-12-22)   // Ali kararı: ekranda yalnızca rumuz + şifre; Google eski hesaplar için gizli yol (giris.html?google)
   await semaHazirla(db);
 
   if (yol === '/api/kayit' && yaz) {   // rumuz + şifre + karakter tek adımda
@@ -262,7 +263,7 @@ async function canli(istek, env, url, db) {
   let kim = {misafir: true};
   if (hesap) {
     const satir = await db.prepare('SELECT * FROM karakter WHERE hesap_id = ?').bind(hesap.id).first(), k = karakterGorunum(satir);
-    if (k) kim = {hesap: hesap.id, nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp, unvan: unvanAdi(satir.unvan),
+    if (k) kim = {hesap: hesap.id, nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp, unvan: unvanAdi(satir.unvan), sus: gorunenSus(giyimOku(satir.giyim)),
       kv: await kaliciVarlik(db, hesap.id)};   // kalıcı varlık kademesi: çıkınca uzakta kalma süresi (sunucu/meydan.js)
   }
   // Yeraltı evreni (Ali isteği 2026-12-20): cezası süren kişi hangi galaksiyi isterse istesin yeraltına bağlanır;

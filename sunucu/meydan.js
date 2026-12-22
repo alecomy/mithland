@@ -36,6 +36,8 @@ export class Meydan extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS irc_xp (nick_k TEXT PRIMARY KEY, xp INTEGER)`);   // IRC kişilerinin XP'si (asıl kaydı D1 irc_xp)
     // Emoji tepkileri (Ali isteği 2026-12-22): herkes görür, yanında sayaç. Kişi başına mesaj başına tek emoji (tepki ya da puan).
     // Puan emojileri (✅ ❤️) anonim sayılır: kimin verdiği yazılmaz (Kural 1), yalnızca sayı görünür.
+    // Meydan süsleri (2026-12-22): mesajı yazanın o anki görünen süsleri (JSON). Eski odalarda sütun sonradan eklenir.
+    try { this.sql.exec(`ALTER TABLE mesaj ADD COLUMN sus TEXT`); } catch (e) {}
     this.sql.exec(`CREATE TABLE IF NOT EXISTS tepki (mesaj TEXT NOT NULL, kim TEXT NOT NULL, nick TEXT, emoji TEXT NOT NULL, anonim INTEGER NOT NULL DEFAULT 0, t INTEGER, PRIMARY KEY (mesaj, kim))`);
   }
 
@@ -134,7 +136,7 @@ export class Meydan extends DurableObject {
   }
   kisiler(haric) {
     const gor = new Map();
-    for (const ws of this.ctx.getWebSockets()) { if (ws === haric) continue; const a = ws.deserializeAttachment(); if (a && !a.misafir) gor.set(a.hesap, {nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, unvan: a.unvan || ''}); }
+    for (const ws of this.ctx.getWebSockets()) { if (ws === haric) continue; const a = ws.deserializeAttachment(); if (a && !a.misafir) gor.set(a.hesap, {nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, unvan: a.unvan || '', sus: a.sus || null}); }
     for (const p of this.ircKisileri()) gor.set('irc:' + p.nick, {nick: p.nick, irk: p.irk, av: p.av, xp: p.xp, unvan: '', irc: true});
     for (const u of this.uzaktakiler()) if (!gor.has(u.hesap)) gor.set(u.hesap, {nick: u.nick, irk: u.irk, av: u.av, xp: u.xp, unvan: u.unvan || '', uzakta: true, bitis: u.bitis, notu: u.notu || ''});
     return [...gor.values()];
@@ -181,9 +183,9 @@ export class Meydan extends DurableObject {
     const yanit = v.yanit && typeof v.yanit === 'object' ? JSON.stringify({id: String(v.yanit.id || '').slice(0, 40), from: String(v.yanit.from || '').slice(0, 20), text: String(v.yanit.text || '').slice(0, 120)}) : null;
     // Hangi yere gider: konusu açık bir balondaysa oraya, yoksa Genel akışa
     const acik = k ? this.acikBalonlar().find(b => b.k === k) : null;
-    const m = {id: id(), hesap: a.hesap, nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, metin, t: simdi, k, balon: acik ? acik.id : 'genel', yanit};
-    this.sql.exec(`INSERT INTO mesaj (id, hesap, nick, irk, av, xp, metin, t, k, balon, yanit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      m.id, m.hesap, m.nick, m.irk, m.av, m.xp, m.metin, m.t, m.k, m.balon, m.yanit);
+    const m = {id: id(), hesap: a.hesap, nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, metin, t: simdi, k, balon: acik ? acik.id : 'genel', yanit, sus: a.sus ? JSON.stringify(a.sus) : null};
+    this.sql.exec(`INSERT INTO mesaj (id, hesap, nick, irk, av, xp, metin, t, k, balon, yanit, sus) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      m.id, m.hesap, m.nick, m.irk, m.av, m.xp, m.metin, m.t, m.k, m.balon, m.yanit, m.sus);
     this.yay({tip: 'mesaj', m: disari(m), gecici: undefined}, ws);
     ws.send(JSON.stringify({tip: 'mesaj', m: disari(m), gecici: v.gecici}));
     // Puanlama mesajı bulabilsin diye D1'e de yaz (Kural 1)
@@ -348,4 +350,5 @@ function ircKisi(ad, xp = 0) {
 }
 
 // İstemciye giden mesaj: hesap kimliği gitmez
-const disari = m => ({id: m.id, nick: m.nick, irk: m.irk, av: m.av, xp: m.xp, text: m.metin, t: m.t, k: m.k, balon: m.balon, yanit: m.yanit ? JSON.parse(m.yanit) : null, irc: String(m.hesap || '').startsWith('irc:') || undefined});
+const disari = m => ({id: m.id, nick: m.nick, irk: m.irk, av: m.av, xp: m.xp, text: m.metin, t: m.t, k: m.k, balon: m.balon, yanit: m.yanit ? JSON.parse(m.yanit) : null, irc: String(m.hesap || '').startsWith('irc:') || undefined,
+  sus: m.sus ? JSON.parse(m.sus) : undefined});
