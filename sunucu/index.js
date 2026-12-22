@@ -28,6 +28,8 @@
 //   POST /api/arkadas {nick, is}     is: istek | kabul | red | sil
 //   POST /api/engel {nick, is}       is: engelle | kaldir
 //   POST /api/ozel/davet {nick} · /api/ozel/yanit {id, kabul} · /api/ozel/kapat {id} · /api/ozel/yaz {id, metin}
+//   POST /api/ozel/okudu {id} · POST /api/ozel/yaziyor {id} · GET /api/ozel/resim?id=<mesaj>   okundu, yazıyor, özel sohbette resim
+//   GET  /api/gecmis                 katıldığın balonlar (son 30 gün, sunucu/gecmis.js)
 //   GET  /api/ozel/mesajlar?id=
 //   POST /api/sikayet {mesaj, sebep} · GET /api/sikayetlerim
 //   GET  /api/ilerleme               görevler, rozetler, unvanlar, yetenekler (sunucu/ilerleme.js, tanımlar ilerleme-tanim.js)
@@ -57,7 +59,8 @@ import {nickKaydet, nickKaydetKod, nickKaydetOnay, sifirlaKod, sifirlaOnay} from
 import {ilerlemeDurum, oduluTopla, unvanSec, yetenekGelistir, uzaktaNotu, sayacArt, kaliciVarlik, unvanAdi} from './ilerleme.js';
 import {slotDurum, slotCevir} from './slot.js';
 import {cuzdan, oyunBitti, magazaAl, giy, tozAktar, skorTablosu} from './toz.js';
-import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
+import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz, ozelOkudu, ozelYaziyor, ozelResim} from './sosyal.js';
+import {gecmis} from './gecmis.js';
 
 const SURUM = '3.9.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
@@ -156,7 +159,9 @@ async function api(istek, env, url) {
     return env.KUTU.get(env.KUTU.idFromName('kutu:' + hesap.id)).fetch(ileri);
   }
   if (yol === '/api/sosyal' && !yaz) return json(await sosyalDurum(db, hesap));
-  if (yol === '/api/ozel/mesajlar' && !yaz) return sonuc(await ozelMesajlar(db, hesap, url.searchParams.get('id')));
+  if (yol === '/api/ozel/mesajlar' && !yaz) return sonuc(await ozelMesajlar(env, db, hesap, url.searchParams.get('id')));
+  if (yol === '/api/ozel/resim' && !yaz) return (await ozelResim(db, hesap, url.searchParams.get('id'))) || hata('Resim bulunamadı.', 404);
+  if (yol === '/api/gecmis' && !yaz) return sonuc(await gecmis(db, hesap));
   if (yol === '/api/sikayet' && yaz) return sonuc(await sikayetEt(env, db, hesap, (await govdeAl(istek)) || {}));
   if (yol === '/api/sikayetlerim' && !yaz) return sonuc(await sikayetlerim(db, hesap));
   if (yol.startsWith('/api/mod/')) {
@@ -176,7 +181,8 @@ async function api(istek, env, url) {
   if (yol === '/api/ilerleme/unvan' && yaz) return sonuc(await unvanSec(db, hesap, await govdeAl(istek)));
   if (yol === '/api/yetenek/gelistir' && yaz) return sonuc(await yetenekGelistir(db, hesap, await govdeAl(istek)));
   if (yol === '/api/yetenek/not' && yaz) return sonuc(await uzaktaNotu(db, hesap, await govdeAl(istek)));
-  const SOSYAL = {'/api/arkadas': arkadasIslem, '/api/engel': engelIslem, '/api/ozel/davet': ozelDavet, '/api/ozel/yanit': ozelYanit, '/api/ozel/kapat': ozelKapat, '/api/ozel/yaz': ozelYaz};
+  const SOSYAL = {'/api/arkadas': arkadasIslem, '/api/engel': engelIslem, '/api/ozel/davet': ozelDavet, '/api/ozel/yanit': ozelYanit, '/api/ozel/kapat': ozelKapat, '/api/ozel/yaz': ozelYaz,
+    '/api/ozel/okudu': ozelOkudu, '/api/ozel/yaziyor': ozelYaziyor};
   if (SOSYAL[yol] && yaz) {
     const r = await SOSYAL[yol](env, db, hesap, (await govdeAl(istek)) || {});
     if (yol === '/api/ozel/yaz' && r.durum === 200) await sayacArt(db, hesap.id, 'ozel_mesaj');

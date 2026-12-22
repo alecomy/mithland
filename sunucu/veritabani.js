@@ -61,6 +61,11 @@ const ADIMLAR = [
   `CREATE TABLE IF NOT EXISTS skor (hesap_id TEXT NOT NULL, oyun TEXT NOT NULL, hafta TEXT NOT NULL, en_iyi INTEGER NOT NULL DEFAULT 0, oynama INTEGER NOT NULL DEFAULT 0,
     kazanma INTEGER NOT NULL DEFAULT 0, zaman INTEGER NOT NULL, PRIMARY KEY (hesap_id, oyun, hafta))`,
   `CREATE INDEX IF NOT EXISTS skor_tablo ON skor(oyun, hafta, en_iyi)`,
+  // 12: arkadaşlar kimin çevrimiçi olduğunu ve hangi galakside olduğunu görür (meydan.js bağlanınca yazar, son sekme kapanınca siler)
+  `CREATE TABLE IF NOT EXISTS cevrimici (hesap_id TEXT PRIMARY KEY, gx TEXT NOT NULL, t INTEGER NOT NULL)`,
+  // 12: özel sohbette resim (sosyal.js). Resim ayrı tabloda: mesaj listesi hafif kalsın, resim /api/ozel/resim ile ayrıca gelir
+  `CREATE TABLE IF NOT EXISTS ozel_resim (mesaj_id TEXT PRIMARY KEY, ozel_id TEXT NOT NULL, tur TEXT NOT NULL, veri TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS mesaj_hesap ON mesaj(hesap_id, zaman)`,
 ];
 // Tek seferlik veri düzeltmeleri: yalnızca veritabanı o sürümün altındaysa çalışır
 const TEK_SEFER = {
@@ -94,7 +99,9 @@ const TEK_SEFER = {
   // Ali isteği (2026-12-19): Al_El şifresi sıfırlanır; Ali Google gizli yoluyla girip Profil > Şifre belirle'den yenisini koyar. Kayıtlı nick ve moderatörlük kalır.
   10: [`UPDATE hesap SET sifre = NULL WHERE id IN (SELECT hesap_id FROM karakter WHERE nick_k = 'al_el' AND kayitli = 1)`,
        `DELETE FROM giris_deneme WHERE nick_k = 'al_el'`],
-  12: [`ALTER TABLE karakter ADD COLUMN giyim TEXT`],   // takılı eşyalar (JSON): {fx, kanat, aura, cerceve, balon, nick, sus}. sunucu/toz.js
+  12: [`ALTER TABLE karakter ADD COLUMN giyim TEXT`,
+       `ALTER TABLE mesaj ADD COLUMN balon TEXT`, `ALTER TABLE mesaj ADD COLUMN baslik TEXT`,   // Geçmiş sayfası: hangi balonda yazıldı (sunucudan, 2026-12-22)
+       `ALTER TABLE ozel_mesaj ADD COLUMN resim INTEGER NOT NULL DEFAULT 0`],   // takılı eşyalar (JSON): {fx, kanat, aura, cerceve, balon, nick, sus}. sunucu/toz.js
 };
 let hazir = false;   // aynı sunucu kopyasında şema bir kez kontrol edilir
 

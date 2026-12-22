@@ -1,5 +1,5 @@
 // ---------- Mesajlar sayfası, canlı (mithland.com): gerçek kişilerle özel sohbet (Kural 10, 10.1) ----------
-// Davet etmek için Lv11 gerekir; davet edilen her levelda kabul edip yazabilir. Hediye ve resim bir sonraki aşamada.
+// Davet etmek için Lv11 gerekir; davet edilen her levelda kabul edip yazabilir. Resim (Lv15), okundu ve yazıyor bilgisi 2026-12-22'de eklendi; hediye yok.
 function canliMesajlarCiz(main) {
   const L = levelOf(S.me.xp), d = S.dmSel && S.dm[S.dmSel];
   if (d && d.st === 'open') return canliSohbetCiz(main, S.dmSel, d);
@@ -28,13 +28,14 @@ function canliSohbetCiz(main, who, d) {
   const p = person(who) || {race: 'insan', av: 0};
   if (!d.yuklendi) {   // ilk açılışta mesajlar sunucudan gelir (ve okundu sayılır)
     d.yuklendi = true;
-    api('ozel/mesajlar?id=' + d.id).then(r => { d.msgs = r.mesajlar; d.ok = 0; save(); renderTabs(); if (S.dmSel === who) renderMain(); }).catch(e => toast(esc(e.message), 'red'));
+    api('ozel/mesajlar?id=' + d.id).then(r => { d.msgs = r.mesajlar; d.karsiOkudu = r.karsiOkudu || 0; d.ok = 0; save(); renderTabs(); if (S.dmSel === who) renderMain(); }).catch(e => toast(esc(e.message), 'red'));
   }
   d.ok = 0;
   main.innerHTML = `<div class="pad" style="gap:12px">
     <div style="display:flex;align-items:center;gap:10px"><button class="rate" id="dmBack" aria-label="Mesajlara dön">‹ Geri</button>${av(p.race, p.av, 36)}<b style="flex:1">${esc(who)}</b><button class="rate" id="dmEnd">Kapat</button><button class="rate" id="dmBlock">Engelle</button><button class="rate" id="dmRep">Şikâyet</button></div>
-    <div class="msgs" style="padding:0">${d.msgs.map(m => { const q = person(m.from) || p; return `<div class="msg ${m.from === S.me.nick ? 'mine' : ''}">${av(q.race, q.av, 32)}<div class="body"><div class="top"><b>${esc(m.from)}</b><time>${hhmm(m.t)}</time></div><p>${esc(m.text)}</p></div></div>`; }).join('') || '<p class="note">Henüz mesaj yok. İlk mesajı sen yaz.</p>'}</div>
-    <form id="dmF" class="composer" style="border:0;padding:0;background:none" autocomplete="off"><div style="display:flex;gap:8px"><input id="dmT" maxlength="280" placeholder="Özel mesaj yaz…" aria-label="Özel mesaj" style="flex:1;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)"><button class="btn">Gönder</button></div></form>
+    <div class="msgs" style="padding:0">${d.msgs.map(m => { const q = person(m.from) || p; return `<div class="msg ${m.from === S.me.nick ? 'mine' : ''}">${av(q.race, q.av, 32)}<div class="body"><div class="top"><b>${esc(m.from)}</b><time>${hhmm(m.t)}</time></div>${m.text ? `<p>${esc(m.text)}</p>` : ''}${m.resim ? `<img class="mimg" src="/api/ozel/resim?id=${encodeURIComponent(m.id)}" alt="${esc(m.from)} kişisinin gönderdiği resim" loading="lazy">` : ''}</div></div>`; }).join('') || '<p class="note">Henüz mesaj yok. İlk mesajı sen yaz.</p>'}</div>
+    ${dmAlt(d, who)}
+    <form id="dmF" class="composer" style="border:0;padding:0;background:none" autocomplete="off"><div style="display:flex;gap:8px"><input id="dmT" maxlength="280" placeholder="Özel mesaj yaz…" aria-label="Özel mesaj" style="flex:1;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)">${levelOf(S.me.xp) >= IMG_LV ? '<button type="button" class="btn ghost" id="dmImg" aria-label="Resim gönder">🖼</button>' : ''}<button class="btn">Gönder</button></div></form>
   </div>`;
   $('dmBack').onclick = () => { S.dmSel = null; save(); renderMain(); };
   $('dmEnd').onclick = async () => { if (await sosyalIs('ozel/kapat', {id: d.id}, 'Özel sohbet kapandı.')) { S.dmSel = null; renderMain(); } };
@@ -47,5 +48,19 @@ function canliSohbetCiz(main, who, d) {
     try { const r = await api('ozel/yaz', {id: d.id, metin: t}); if (!d.msgs.some(m => m.id === r.m.id)) d.msgs.push(r.m); save(); renderMain(); setTimeout(() => $('dmT')?.focus(), 0); }
     catch (er) { $('dmT').value = t; toast(esc(er.message), 'red'); }
   };
+  // Yazıyor bilgisi: yazarken en çok 3 saniyede bir karşı tarafa haber gider (hiçbir şey saklanmaz)
+  $('dmT').oninput = () => { if ($('dmT').value.trim() && now() - (d.yazdimT || 0) > 3000) { d.yazdimT = now(); api('ozel/yaziyor', {id: d.id}).catch(() => {}); } };
+  // Resim (Ali isteği 2026-12-22): yalnızca özel sohbette, level 15'te. Meydanda kapalı (MEYDAN_RESIM, katki-hediye.js)
+  if ($('dmImg')) $('dmImg').onclick = () => pickImage(async src => {
+    try { const r = await api('ozel/yaz', {id: d.id, resim: src}); if (!d.msgs.some(m => m.id === r.m.id)) d.msgs.push(r.m); save(); renderMain(); }
+    catch (er) { toast(esc(er.message), 'red'); }
+  }, true);
   main.scrollTop = main.scrollHeight;
+}
+// Sohbetin altı: son mesajın senseyse ve karşı taraf okuduysa "Görüldü"; karşı taraf yazıyorsa "yazıyor…"
+function dmAlt(d, who) {
+  const son = d.msgs[d.msgs.length - 1];
+  if (d.yaziyor && now() - d.yaziyor < 4000) return `<p class="note dm-alt">${esc(who)} yazıyor…</p>`;
+  if (son && son.from === S.me.nick && d.karsiOkudu >= son.t) return '<p class="note dm-alt" style="text-align:end">Görüldü</p>';
+  return '';
 }

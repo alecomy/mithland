@@ -23,13 +23,13 @@ function katkiUygun(b, text) {
 const IMG_LV = 15, GIFT_LV = 11;
 const MEYDAN_RESIM = false;   // Meydanda resim gönderme kapalı, yalnızca özel mesajda (Ali isteği 2026-12-20). Açmak için true yap.
 const GIFTS = [['cicek','Galaktik çiçek','🌸',10],['yildiz','Parlak yıldız','⭐',20],['kuyruk','Kuyruklu yıldız','☄️',40]];   // TAHMİN fiyatlar
-function pickImage(cb) {
+function pickImage(cb, ozel) {   // ozel: özel sohbet resmi (canlıda sunucuya gider)
   if (levelOf(S.me.xp) < IMG_LV) { toast(`Resim gönderme level ${IMG_LV}'te açılır.`, 'red'); return; }
   const br = blockReason(); if (br) { toast(esc(br), 'red'); return; }
   const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
   f.onchange = () => { const file = f.files[0]; if (!file) return; const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => { const k = Math.min(1, 320 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      toast('Resim ilk incelemeden geçti (denemede otomatik onay; gerçekte Kural 5 incelemesi).'); cb(c.toDataURL('image/jpeg', .7)); };
+      if (!(CANLI && ozel)) toast('Resim ilk incelemeden geçti (denemede otomatik onay; gerçekte Kural 5 incelemesi).'); cb(c.toDataURL('image/jpeg', .7)); };
     img.onerror = () => toast('Bu dosya açılamadı.', 'red'); img.src = url; };
   f.click();
 }

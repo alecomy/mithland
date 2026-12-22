@@ -59,6 +59,8 @@ export class Meydan extends DurableObject {
       const bek = this.sql.exec(`SELECT veri FROM bekleyen WHERE hesap = ? ORDER BY t`, kim.hesap).toArray().map(r => JSON.parse(r.veri));
       if (bek.length) { sunucu.send(JSON.stringify({tip: 'bekleyen', mesajlar: bek})); this.sql.exec(`DELETE FROM bekleyen WHERE hesap = ?`, kim.hesap); }
       this.ctx.waitUntil(gunSay(this.env.DB, kim.hesap));
+      // Arkadaşları için çevrimiçi ve hangi galakside (sosyal.js). Yalnızca bağlanınca ve son sekme kapanınca yazılır.
+      this.ctx.waitUntil(this.env.DB.prepare(`INSERT INTO cevrimici (hesap_id, gx, t) VALUES (?, ?, ?) ON CONFLICT(hesap_id) DO UPDATE SET gx = excluded.gx, t = excluded.t`).bind(kim.hesap, gx, Date.now()).run().catch(() => {}));
     }
     this.kisilerYay();
     return new Response(null, {status: 101, webSocket: istemci});
@@ -185,7 +187,8 @@ export class Meydan extends DurableObject {
     this.yay({tip: 'mesaj', m: disari(m), gecici: undefined}, ws);
     ws.send(JSON.stringify({tip: 'mesaj', m: disari(m), gecici: v.gecici}));
     // Puanlama mesajı bulabilsin diye D1'e de yaz (Kural 1)
-    this.ctx.waitUntil(this.env.DB.prepare('INSERT INTO mesaj (id, hesap_id, yer, metin, zaman) VALUES (?, ?, ?, ?, ?)').bind(m.id, m.hesap, a.gx || 'ana', metin, simdi).run().catch(e => console.log('D1 mesaj', e.message)));
+    const baslik = acik ? acik.baslik : null;   // Geçmiş sayfası hangi balonda yazdığını gösterir
+    this.ctx.waitUntil(this.env.DB.prepare('INSERT INTO mesaj (id, hesap_id, yer, metin, zaman, balon, baslik) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(m.id, m.hesap, a.gx || 'ana', metin, simdi, m.balon, baslik).run().catch(e => console.log('D1 mesaj', e.message)));
     if (alt) return this.kirp();   // yeraltında ödül, sayaç, balon yok
     if (!a.xp) this.ctx.waitUntil(this.ilkOdul(ws, a.hesap));   // Kural 7: ilk mesaj level 1
     if (m.balon === 'genel' && k) this.balonKontrol(k, kAd, simdi);
@@ -317,6 +320,8 @@ export class Meydan extends DurableObject {
   async webSocketClose(ws) {
     try { ws.close(); } catch (e) {}
     const a = ws.deserializeAttachment();
+    if (a && a.hesap && !this.ctx.getWebSockets().some(w => w !== ws && (w.deserializeAttachment() || {}).hesap === a.hesap))
+      this.ctx.waitUntil(this.env.DB.prepare('DELETE FROM cevrimici WHERE hesap_id = ? AND gx = ?').bind(a.hesap, a.gx || 'ana').run().catch(() => {}));
     // Kalıcı varlık: son sekmesi de kapandıysa kademesindeki süre kadar uzakta görünür
     if (a && a.hesap && a.gx !== YERALTI && a.kv && a.kv.uzakta && !this.ctx.getWebSockets().some(w => w !== ws && (w.deserializeAttachment() || {}).hesap === a.hesap)) {
       const bitis = Date.now() + a.kv.uzakta * 60e3;

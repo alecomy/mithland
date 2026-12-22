@@ -9,6 +9,12 @@ import {yazmaEngeli} from './ceza.js';
 const ozelSinir = L => (L >= 21 ? Infinity : 10);   // istemcideki dmLimit ile aynı
 const kid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 const kisiOz = k => k && {nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp};
+// Arkadaş çevrimiçi mi, hangi galakside (Ali isteği 2026-12-22). Yeraltındaysa (ceza) yalnızca "çevrimiçi" görünür.
+// Kopan bağlantı kaydı silemezse 12 saat sonra sayılmaz.
+const CEVRIMICI_SURE = 12 * 3600e3;
+const durumOz = r => (r.cgx && r.ct > Date.now() - CEVRIMICI_SURE ? (r.cgx === 'yeralti' ? 'cevrimici' : r.cgx) : null);
+export const RESIM_LV = 15;   // istemcideki katki-hediye.js IMG_LV ile aynı: özel sohbette resim gönderme
+const RESIM_UST = 300000;     // data adresi en fazla ~300 KB (istemci 320 px JPEG yapar, ~30 KB)
 const hata = (durum, metin) => ({durum, hata: metin});
 
 // Aynı geçici nick'i birden çok kişi kullanabilir: önce kayıtlı olan, yoksa en son açılan (TODO: istemciye hesaba özel kimlik gönder)
@@ -20,8 +26,9 @@ const engelVar = (db, a, b) => db.prepare('SELECT 1 FROM engel WHERE (eden = ? A
 export async function sosyalDurum(db, hesap) {
   const ben = hesap.id;
   const [ark, eng, oz] = await db.batch([
-    db.prepare(`SELECT a.kimden, a.kime, a.durum, k.nick, k.irk, k.avatar, k.xp FROM arkadas a
-      JOIN karakter k ON k.hesap_id = CASE WHEN a.kimden = ? THEN a.kime ELSE a.kimden END WHERE a.kimden = ? OR a.kime = ?`).bind(ben, ben, ben),
+    db.prepare(`SELECT a.kimden, a.kime, a.durum, k.nick, k.irk, k.avatar, k.xp, c.gx AS cgx, c.t AS ct FROM arkadas a
+      JOIN karakter k ON k.hesap_id = CASE WHEN a.kimden = ? THEN a.kime ELSE a.kimden END
+      LEFT JOIN cevrimici c ON c.hesap_id = k.hesap_id AND a.durum = 'arkadas' WHERE a.kimden = ? OR a.kime = ?`).bind(ben, ben, ben),
     db.prepare('SELECT k.nick FROM engel e JOIN karakter k ON k.hesap_id = e.edilen WHERE e.eden = ?').bind(ben),
     db.prepare(`SELECT o.*, k.nick, k.irk, k.avatar, k.xp,
       (SELECT COUNT(*) FROM ozel_mesaj m WHERE m.ozel_id = o.id AND m.hesap != ? AND m.t > CASE WHEN o.davet_eden = ? THEN o.okudu_a ELSE o.okudu_b END) AS okunmamis
@@ -30,7 +37,7 @@ export async function sosyalDurum(db, hesap) {
   ]);
   const a = ark.results;
   return {
-    arkadaslar: a.filter(r => r.durum === 'arkadas').map(kisiOz),
+    arkadaslar: a.filter(r => r.durum === 'arkadas').map(r => ({...kisiOz(r), durum: durumOz(r)})),
     gelen: a.filter(r => r.durum === 'istek' && r.kime === ben).map(kisiOz),
     giden: a.filter(r => r.durum === 'istek' && r.kimden === ben).map(kisiOz),
     engelli: eng.results.map(r => r.nick),
@@ -124,35 +131,74 @@ export async function ozelKapat(env, db, hesap, g) {
 }
 
 // Sohbetin son 100 mesajı; açılınca okundu sayılır
-export async function ozelMesajlar(db, hesap, id) {
+export async function ozelMesajlar(env, db, hesap, id) {
   const o = await ozelAl(db, id, hesap.id);
   if (!o || o.durum !== 'acik') return hata(404, 'Sohbet bulunamadı.');
-  const r = await db.prepare(`SELECT m.id, m.metin, m.t, k.nick FROM (SELECT * FROM ozel_mesaj WHERE ozel_id = ? ORDER BY t DESC LIMIT 100) m
+  const r = await db.prepare(`SELECT m.id, m.metin, m.t, m.resim, k.nick FROM (SELECT * FROM ozel_mesaj WHERE ozel_id = ? ORDER BY t DESC LIMIT 100) m
     JOIN karakter k ON k.hesap_id = m.hesap ORDER BY m.t`).bind(o.id).all();
-  await db.prepare(`UPDATE ozel SET ${o.davet_eden === hesap.id ? 'okudu_a' : 'okudu_b'} = ? WHERE id = ?`).bind(Date.now(), o.id).run();
-  return {durum: 200, mesajlar: r.results.map(m => ({id: m.id, from: m.nick, text: m.metin, t: m.t}))};
+  const benA = o.davet_eden === hesap.id;
+  await okunduYaz(env, db, o, hesap.id);
+  // karsiOkudu: karşı tarafın en son okuduğu an. Senin mesajın bundan önceyse "Görüldü" yazar (Ali isteği 2026-12-22)
+  return {durum: 200, karsiOkudu: benA ? o.okudu_b : o.okudu_a, mesajlar: r.results.map(m => ({id: m.id, from: m.nick, text: m.metin, t: m.t, resim: !!m.resim || undefined}))};
+}
+
+// Okundu: zamanı yaz, karşı tarafa haber ver (sohbeti açıksa "Görüldü" hemen çıkar)
+async function okunduYaz(env, db, o, hesapId) {
+  const simdi = Date.now(), benA = o.davet_eden === hesapId;
+  await db.prepare(`UPDATE ozel SET ${benA ? 'okudu_a' : 'okudu_b'} = ? WHERE id = ?`).bind(simdi, o.id).run();
+  if (env) await haberVer(env, benA ? o.davetli : o.davet_eden, {tip: 'okundu', ozel: o.id, t: simdi});
+}
+export async function ozelOkudu(env, db, hesap, g) {
+  const o = await ozelAl(db, g && g.id, hesap.id);
+  if (!o || o.durum !== 'acik') return hata(404, 'Sohbet bulunamadı.');
+  await okunduYaz(env, db, o, hesap.id);
+  return {durum: 200};
+}
+// Yazıyor: karşı tarafa anlık haber (hiçbir şey saklanmaz). İstemci yazarken en çok 3 saniyede bir gönderir.
+export async function ozelYaziyor(env, db, hesap, g) {
+  const o = await ozelAl(db, g && g.id, hesap.id);
+  if (!o || o.durum !== 'acik') return hata(404, 'Sohbet bulunamadı.');
+  await haberVer(env, o.davet_eden === hesap.id ? o.davetli : o.davet_eden, {tip: 'yaziyor', ozel: o.id});
+  return {durum: 200};
+}
+// Özel sohbetteki bir resim: yalnızca sohbetin iki tarafı görür
+export async function ozelResim(db, hesap, mesajId) {
+  const r = await db.prepare('SELECT r.tur, r.veri, r.ozel_id FROM ozel_resim r WHERE r.mesaj_id = ?').bind(String(mesajId || '')).first();
+  if (!r || !(await ozelAl(db, r.ozel_id, hesap.id))) return null;
+  const ikili = Uint8Array.from(atob(r.veri), c => c.charCodeAt(0));
+  return new Response(ikili, {headers: {'content-type': r.tur, 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff'}});
 }
 
 export async function ozelYaz(env, db, hesap, g) {
   const o = await ozelAl(db, g && g.id, hesap.id);
   if (!o || o.durum !== 'acik') return hata(404, 'Bu özel sohbet kapalı.');
   const metin = String((g && g.metin) || '').trim().slice(0, 280);
-  if (!metin) return hata(400, 'Boş mesaj gönderilemez.');
+  // Resim (Ali isteği 2026-12-22): yalnızca özel sohbette, meydanda kapalı. data:image/...;base64,... biçiminde gelir
+  let resim = null;
+  if (g && g.resim) {
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(g.resim));
+    if (!m || g.resim.length > RESIM_UST) return hata(400, 'Resim çok büyük ya da okunamadı.');
+    const k = await benim(db, hesap);
+    if (levelOf(k.xp) < RESIM_LV) return hata(403, `Resim gönderme level ${RESIM_LV}'te açılır.`);
+    resim = {tur: m[1], veri: m[2]};
+  }
+  if (!metin && !resim) return hata(400, 'Boş mesaj gönderilemez.');
   const karsi = o.davet_eden === hesap.id ? o.davetli : o.davet_eden;
   if (await engelVar(db, hesap.id, karsi)) return hata(403, 'Bu kişiye yazamazsın.');
   const simdi = Date.now();
   const son = await db.prepare('SELECT t FROM ozel_mesaj WHERE ozel_id = ? AND hesap = ? ORDER BY t DESC LIMIT 1').bind(o.id, hesap.id).first('t');
   if (son && simdi - son < 1500) return hata(429, 'Çok hızlı yazıyorsun, biraz yavaşla.');
-  const engel = denetle(metin);
+  const engel = metin ? denetle(metin) : null;
   if (engel) return hata(400, engel);
   const ceza = await yazmaEngeli(db, hesap.id);
   if (ceza) return hata(403, ceza);
   const ben = await benim(db, hesap), id = kid();
   await db.batch([
-    db.prepare('INSERT INTO ozel_mesaj (id, ozel_id, hesap, metin, t) VALUES (?, ?, ?, ?, ?)').bind(id, o.id, hesap.id, metin, simdi),
+    db.prepare('INSERT INTO ozel_mesaj (id, ozel_id, hesap, metin, t, resim) VALUES (?, ?, ?, ?, ?, ?)').bind(id, o.id, hesap.id, metin, simdi, resim ? 1 : 0),
+    ...(resim ? [db.prepare('INSERT INTO ozel_resim (mesaj_id, ozel_id, tur, veri) VALUES (?, ?, ?, ?)').bind(id, o.id, resim.tur, resim.veri)] : []),
     db.prepare(`UPDATE ozel SET son = ?, ${o.davet_eden === hesap.id ? 'okudu_a' : 'okudu_b'} = ? WHERE id = ?`).bind(simdi, simdi, o.id),
   ]);
-  const m = {id, from: ben.nick, text: metin, t: simdi};
+  const m = {id, from: ben.nick, text: metin, t: simdi, resim: resim ? true : undefined};
   await haberVer(env, karsi, {tip: 'ozel', ozel: o.id, m});
   return {durum: 200, m};
 }
