@@ -29,6 +29,7 @@ Uygulamadaki bütün görseller bu klasörden yükleniyor. Bir görseli değişt
 | avatar-insan-1.png … avatar-insan-5.png | İnsan ırkının 5 avatarı | 512 × 512 | 1:1 | Her yerde daire içinde kırpılır. Yüz ortada olsun |
 | avatar-elf-1.png … avatar-elf-5.png | Elf ırkının 5 avatarı | 512 × 512 | 1:1 | Aynı kural |
 | avatar-kadim-1.png … avatar-kadim-5.png | Kadim ırkının 5 avatarı | 512 × 512 | 1:1 | Aynı kural |
+| avatar-kucuk/avatar-*.webp | Meydan, listeler ve kişi kartlarında gösterilen küçük kopyalar (2026-12-22) | 128 × 128 | 1:1 | Asıl PNG'den küçültülür, ~7 KB. Bir avatarı değiştirirsen küçük kopyasını da yenile |
 | kanat.png | Kanat eşyası (gelişim puanıyla alınır) | 1024 × 512 | 2:1 | Saydam. İki kanat ortada birleşir, ortada avatar durur |
 | aura.png | Aura eşyası | 512 × 512 | 1:1 | Saydam. Ortası parlak, kenarları tamamen saydam olmalı |
 | amblem-insan.png | Kartta ismin yanındaki ırk amblemi | 256 × 256 | 1:1 | Saydam |
