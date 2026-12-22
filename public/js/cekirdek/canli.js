@@ -75,7 +75,8 @@ function canliAl(v) {
   } else if (v.tip === 'puan') {
     const once = levelOf(S.me.xp);
     S.me.xp = v.xp;
-    if (v.ilk) toast('<b>Level 1!</b> İlk mesaj ödülü', 'gold');
+    if (typeof v.toz === 'number') S.me.dust = v.toz;   // ilk mesaj tozu sunucuda yazıldı (sunucu/toz.js)
+    if (v.ilk) toast(`<b>Level 1!</b> İlk mesaj ödülü${v.tozKazanc ? `: ✦ ${v.tozKazanc} yıldız tozu` : ''}`, 'gold');
     else toast(`Mesajın beğenildi: <b>+${v.kazanc} XP</b>`);
     if (levelOf(v.xp) > once) toast(`<b>Level ${levelOf(v.xp)}!</b>`, 'gold');
   } else if (v.tip === 'bekleyen') {   // kalıcı varlık: sen yokken sana yazılanlar

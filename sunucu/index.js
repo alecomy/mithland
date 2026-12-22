@@ -33,6 +33,10 @@
 //   POST /api/ilerleme/topla         biten görev ve rozetlerin yıldız tozunu al
 //   POST /api/ilerleme/unvan {id} · POST /api/yetenek/gelistir {id} · POST /api/yetenek/not {metin}
 //   GET  /api/slot · POST /api/slot/cevir   Şanslı Yonca: günde 10 çevirme, kazanç yıldız tozuna (sunucu/slot.js)
+//   POST /api/oyun/bitti {oyun, skor, kazandi, gunluk}   oyun tozu (günde 60), günlük toplama tozu, haftalık skor (sunucu/toz.js)
+//   GET  /api/skor?oyun=&hafta=      haftalık skor tablosu (ilk 20 ve senin sıran)
+//   POST /api/magaza/al {esya} · POST /api/magaza/giy {yer, esya}   Mağaza: fiyat ve sahiplik sunucuda
+//   POST /api/toz/aktar {toz, esyalar}   bir kerelik: tarayıcıda biriken eski toz (en fazla AKTARIM_UST) ve süsler hesaba
 //   GET  /api/mod/sikayetler · POST /api/mod/karar {id, hakli, not}   yalnızca MODERATORLER (wrangler.jsonc)
 import {json, hata, govdeAl, kokenUygun, ozet} from './yardim.js';
 import {semaHazirla} from './veritabani.js';
@@ -51,9 +55,10 @@ import {rumuzKayit, rumuzGiris, sifreDegistir, nickDurum} from './sifre.js';
 import {nickKaydet, nickKaydetKod, nickKaydetOnay, sifirlaKod, sifirlaOnay} from './kayitli.js';
 import {ilerlemeDurum, oduluTopla, unvanSec, yetenekGelistir, uzaktaNotu, sayacArt, kaliciVarlik, unvanAdi} from './ilerleme.js';
 import {slotDurum, slotCevir} from './slot.js';
+import {cuzdan, oyunBitti, magazaAl, giy, tozAktar, skorTablosu} from './toz.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
 
-const SURUM = '3.8.0';
+const SURUM = '3.9.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
@@ -132,8 +137,9 @@ async function api(istek, env, url) {
     if (!hesap) return json({hesap: null});
     const k = await db.prepare('SELECT nick_k, kayitli FROM karakter WHERE hesap_id = ?').bind(hesap.id).first();
     const c = await cezaOku(db, hesap.id);
-    return json({...(await ben(db, hesap)), moderator: moderatorMu(env, k), ceza: {kademe: c.kademe, susturma: c.susturma, uzak: c.uzak}});
+    return json({...(await ben(db, hesap)), moderator: moderatorMu(env, k), ceza: {kademe: c.kademe, susturma: c.susturma, uzak: c.uzak}, cuzdan: await cuzdan(db, hesap.id)});
   }   // oturum yoksa da 200: konsolda kırmızı hata çıkmasın
+  if (yol === '/api/skor' && !yaz) return sonuc(await skorTablosu(db, hesap, url.searchParams.get('oyun'), url.searchParams.get('hafta') || undefined));
   if (!hesap) return hata('Oturum yok', 401);
   if (yol === '/api/sifre' && yaz) return sonuc(await sifreDegistir(db, hesap, await govdeAl(istek)));
   if (yol === '/api/nick-kaydet' && yaz) return sonuc(await nickKaydet(db, hesap, (await govdeAl(istek)) || {}));   // şu an kullanılan: onaysız
@@ -161,6 +167,10 @@ async function api(istek, env, url) {
   if (yol === '/api/ilerleme/topla' && yaz) return sonuc(await oduluTopla(db, hesap));
   if (yol === '/api/slot' && !yaz) return sonuc(await slotDurum(db, hesap));
   if (yol === '/api/slot/cevir' && yaz) return sonuc(await slotCevir(db, hesap));
+  if (yol === '/api/oyun/bitti' && yaz) return sonuc(await oyunBitti(db, hesap, (await govdeAl(istek)) || {}));
+  if (yol === '/api/magaza/al' && yaz) return sonuc(await magazaAl(db, hesap, (await govdeAl(istek)) || {}));
+  if (yol === '/api/magaza/giy' && yaz) return sonuc(await giy(db, hesap, (await govdeAl(istek)) || {}));
+  if (yol === '/api/toz/aktar' && yaz) return sonuc(await tozAktar(db, hesap, (await govdeAl(istek)) || {}));
   if (yol === '/api/ilerleme/unvan' && yaz) return sonuc(await unvanSec(db, hesap, await govdeAl(istek)));
   if (yol === '/api/yetenek/gelistir' && yaz) return sonuc(await yetenekGelistir(db, hesap, await govdeAl(istek)));
   if (yol === '/api/yetenek/not' && yaz) return sonuc(await uzaktaNotu(db, hesap, await govdeAl(istek)));

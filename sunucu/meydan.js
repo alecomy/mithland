@@ -4,7 +4,8 @@
 // Balon kuralı (Ali kararı): Genel akışta aynı konuyu son 60 dakikada KONU_ESIK (şimdilik 2) farklı kişi konuşunca o konunun balonu açılır.
 import {DurableObject} from 'cloudflare:workers';
 import {denetle} from './denetim.js';
-import {xpFor, GP_PER_LEVEL} from './kurallar.js';
+import {xpFor, GP_PER_LEVEL, ILK_TOZ} from './kurallar.js';
+import {ilkMesajTozu} from './toz.js';
 import {cezaSuresi, YERALTI} from './ceza.js';
 import {KONULAR} from './uretilen/konular.js';
 import {sayacArt, gunSay} from './ilerleme.js';
@@ -168,7 +169,9 @@ export class Meydan extends DurableObject {
   async ilkOdul(ws, hesap) {
     const r = await this.env.DB.prepare('UPDATE karakter SET xp = ?, gp = gp + ? WHERE hesap_id = ? AND xp = 0 RETURNING xp').bind(xpFor(1), GP_PER_LEVEL, hesap).first().catch(() => null);
     const a = ws.deserializeAttachment(); if (a) { a.xp = r ? r.xp : (a.xp || 1); ws.serializeAttachment(a); }
-    if (r) { try { ws.send(JSON.stringify({tip: 'puan', xp: r.xp, ilk: true})); } catch (e) {} this.kisilerYay(); }
+    // İlk mesaj yıldız tozu (Kural 7): hesap başına bir kez, sunucuda (toz.js). Toz artık tarayıcıda tutulmuyor.
+    const t = r ? await ilkMesajTozu(this.env.DB, hesap, ILK_TOZ).catch(() => null) : null;
+    if (r) { try { ws.send(JSON.stringify({tip: 'puan', xp: r.xp, ilk: true, toz: t && t.eklendi ? t.toz : undefined, tozKazanc: t && t.eklendi ? t.miktar : 0})); } catch (e) {} this.kisilerYay(); }
   }
   // Worker'dan: biri puan aldı → kişiye yeni XP'sini bildir, listede level güncellensin
   bildir(v) {

@@ -40,19 +40,23 @@ const setInfo = (a, b) => { if ($('gInfo')) $('gInfo').textContent = a; if ($('g
 function finishGame(k, score, win, extra = '') {
   const st = gStat(k); st.plays++; st.sum += score; if (win) st.wins++; st.best = Math.max(st.best, score);
   S.gd = S.gd && S.gd.day === S.day ? S.gd : {day: S.day, amt: 0};
-  if (G && G.gunluk && S.me.dustDay !== S.day) {   // Kural 16: günlük toplama ödülü, oyun tozundan ayrı
+  const sunucu = typeof TOZ_SUNUCUDA === 'function' && TOZ_SUNUCUDA();   // canlıda toz ve haftalık skor sunucuda (cuzdan.js)
+  let got = 0;
+  if (sunucu) { canliOyunBitti(k, score, win, !!(G && G.gunluk && S.me.dustDay !== S.day)); gorevIsle('oyun'); }
+  else if (G && G.gunluk && S.me.dustDay !== S.day) {   // Kural 16: günlük toplama ödülü, oyun tozundan ayrı
     const gt = Math.min(DAILY_DUST, score * TOPLAMA_YILDIZ); S.me.dust += gt; S.me.dustDay = S.day;
     S.log.unshift({t: now(), k: 'in', txt: 'Günlük yıldız tozu toplama', calc: `${score} yıldız × ${TOPLAMA_YILDIZ} = +${gt} yıldız tozu (en fazla ${DAILY_DUST})`});
     extra = `Günlük toplama: <b>+✦ ${gt}</b>. ` + extra;
   }
-  const want = GAME_DUST_PLAY + (win ? GAME_DUST_WIN : 0), got = Math.max(0, Math.min(want, GAME_DUST_DAILY - S.gd.amt));
-  S.gd.amt += got; S.me.dust += got; gorevIsle('oyun');
-  const gm = GAMES.find(x => x[0] === k);
-  S.log.unshift({t: now(), k: 'in', txt: `${gm[1]}: skor ${score}${win ? ' · kazandın' : ''}`, calc: got ? `+${got} yıldız tozu` : 'Bugünkü oyun tozu sınırı doldu'});
+  if (!sunucu) {
+    const want = GAME_DUST_PLAY + (win ? GAME_DUST_WIN : 0); got = Math.max(0, Math.min(want, GAME_DUST_DAILY - S.gd.amt));
+    S.gd.amt += got; S.me.dust += got; gorevIsle('oyun');
+    S.log.unshift({t: now(), k: 'in', txt: `${GAMES.find(x => x[0] === k)[1]}: skor ${score}${win ? ' · kazandın' : ''}`, calc: got ? `+${got} yıldız tozu` : 'Bugünkü oyun tozu sınırı doldu'});
+  }
   save();
-  const rows = simBoard(k), rank = rows.findIndex(r => r.me) + 1;
+  const rows = sunucu ? [] : simBoard(k), rank = rows.findIndex(r => r.me) + 1;
   const stg = $('gStage');
-  if (stg) stg.innerHTML = `<div class="gend"><h2>${win ? 'Kazandın!' : 'Oyun bitti'}</h2><p>${extra}Skor: <b>${score}</b> · Sıran: ${rank} / ${rows.length}</p><p style="color:var(--gold)">${got ? `+✦ ${got} yıldız tozu` : 'Bugünkü oyun tozu sınırına ulaştın'}</p><div class="btns" style="justify-content:center"><button class="btn" id="gAgain">Tekrar oyna</button><button class="btn ghost" id="gBoard">Skor tablosu</button></div></div>`;
+  if (stg) stg.innerHTML = `<div class="gend"><h2>${win ? 'Kazandın!' : 'Oyun bitti'}</h2><p>${extra}Skor: <b>${score}</b>${sunucu ? '' : ` · Sıran: ${rank} / ${rows.length}`}</p><p style="color:var(--gold)" id="gTozSonuc">${sunucu ? 'Yıldız tozu hesabına yazılıyor…' : got ? `+✦ ${got} yıldız tozu` : 'Bugünkü oyun tozu sınırına ulaştın'}</p><div class="btns" style="justify-content:center"><button class="btn" id="gAgain">Tekrar oyna</button><button class="btn ghost" id="gBoard">Skor tablosu</button></div></div>`;
   $('gAgain').onclick = () => openGame(k, G && G.opp);
   $('gBoard').onclick = () => { closeCard(); S.tab = 'profil'; S.sub = 'games'; S.game = k; save(); renderAll(); };
   if (G && G.opp) duelSay(G.opp, win ? `Tebrikler ${S.me.nick}, iyi oyundu!` : `Bu sefer ben aldım ${S.me.nick} :) Rövanş?`);
