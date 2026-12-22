@@ -25,7 +25,7 @@ function canliKisi(p) {
   if (p.irc) b.irc = true;   // IRC köprüsünden gelen kişi: siteden mesaj alamaz (köprü tek yönlü)
   return b;
 }
-const canliMesaj = m => { canliKisi(m); return {id: m.id, from: m.nick, text: m.text, t: m.t, k: m.k, yanit: m.yanit || null}; };
+const canliMesaj = m => { canliKisi(m); return {id: m.id, from: m.nick, text: m.text, t: m.t, k: m.k, yanit: m.yanit || null, tep: m.tep || {}, anon: m.anon || {}}; };
 const canliGenel = gx => S.balloons.find(b => b.genel && b.gx === gx);
 
 function canliBaglan() {
@@ -70,6 +70,14 @@ function canliAl(v) {
     nb.msgs.push({id: 'm' + (S.seq++), sys: true, t: v.b.acilis, text: `“${v.b.baslik}” balonu açıldı: Genel akışta ${v.kisiler.length} kişi (${v.kisiler.join(', ')}) bu konuyu konuştu.`});
     S.balloons.push(nb);
     toast(`${v.kisiler.length} kişi aynı konuyu konuştu, “${esc(v.b.baslik)}” balonu açıldı.`);
+  } else if (v.tip === 'tepki') {   // biri bir mesaja emoji verdi (Ali isteği 2026-12-22: herkes görür). nick yoksa puan emojisi: yalnızca sayı
+    const m = mesajBul(v.mesaj); if (!m) return;
+    if (v.nick) { m.tep = m.tep || {}; const ns = m.tep[v.emoji] = m.tep[v.emoji] || []; if (!ns.includes(v.nick)) ns.push(v.nick); }
+    else { m.anon = m.anon || {}; m.anon[v.emoji] = (m.anon[v.emoji] || 0) + 1; }
+  } else if (v.tip === 'tepkiHata') {   // sunucu tepkiyi kabul etmedi: ekrandaki geçici emoji geri alınır
+    const m = mesajBul(v.mesaj), ns = m && m.tep && m.tep[v.emoji];
+    if (ns) { const i = ns.indexOf(S.me.nick); if (i >= 0) ns.splice(i, 1); }
+    toast(esc(v.text), 'red');
   } else if (v.tip === 'kisiler') {
     canliKisiler(v.kisiler);
   } else if (v.tip === 'puan') {

@@ -181,7 +181,16 @@ async function api(istek, env, url) {
     return sonuc(r);
   }
   if (yol === '/api/puan' && yaz) {
-    const r = await puanVer(db, hesap, (await govdeAl(istek)) || {});
+    const g = (await govdeAl(istek)) || {};
+    // Tek emoji kuralı ve herkesin gördüğü sayaç (Ali isteği 2026-12-22): puan emojisi önce mesajın odasında yer ayırır.
+    // Kişi bu mesaja tepki verdiyse puan verilmez; puan olmazsa ayrılan yer bırakılır, olursa sayaç herkese yayılır (anonim).
+    const emoji = {onay: '✅', kalp: '❤️'}[g.emoji];
+    const yerS = emoji && g.mesaj ? await db.prepare('SELECT yer FROM mesaj WHERE id = ?').bind(String(g.mesaj)).first('yer').catch(() => null) : null;
+    const oda = yerS ? env.MEYDAN.get(odaKimligi(env, yerS)) : null;
+    const pt = (is) => oda.fetch('https://meydan/puan-tepki', {method: 'POST', headers: {'x-is': 'puan-tepki'}, body: JSON.stringify({is, mesaj: String(g.mesaj), hesap: hesap.id, emoji})}).then(x => x.json()).catch(() => ({ok: true}));
+    if (oda) { const a = await pt('ayir'); if (!a.ok) return hata(a.hata || 'Bu mesaja emoji verdin.', 409); }
+    const r = await puanVer(db, hesap, g);
+    if (oda) await pt(r.durum === 200 ? 'yay' : 'birak');
     if (r.durum === 200) await Promise.all([sayacArt(db, hesap.id, 'puan_ver'), sayacArt(db, r.alan, 'puan_al')]);
     if (r.durum === 200 && r.yer) {   // puan alan kişi canlı meydandaysa XP'si anında güncellensin
       const stub = env.MEYDAN.get(odaKimligi(env, r.yer));

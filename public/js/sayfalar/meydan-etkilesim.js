@@ -37,7 +37,8 @@ function mesajHTML(m, tb, sel) {
   if (S.dm[m.from]?.st === 'blocked' || S.ircEngel?.[m.from]) return '';   // engellediğin kişinin mesajları gizlenir (IRC kişisi: yalnızca bu tarayıcıda)
   const L = levelOf(p.xp), mine = m.from === S.me.nick;
   const got = mine ? Object.keys(S.rated).filter(k => k.startsWith(m.id + '|')).length : 0;
-  const tep = Object.entries(m.tep || {}).filter(([, ns]) => ns.length);
+  // Sayaç: tepki emojileri kişi listesiyle, puan emojileri (✅ ❤️) anonim sayıyla gelir (canlı, Ali isteği 2026-12-22)
+  const tep = [...Object.entries(m.tep || {}).filter(([, ns]) => ns.length).map(([e, ns]) => [e, ns.length, ns]), ...Object.entries(m.anon || {}).filter(([, n]) => n > 0).map(([e, n]) => [e, n, null])];
   const secim = mine || S.me.misafir ? null : benimSecim(m);
   const puansiz = (S.gx || 'ana') === 'yeralti';   // yeraltında puan verilmez (Ali isteği 2026-12-20)
   const emo = S.me.misafir || mine ? '' : secim
@@ -49,7 +50,7 @@ function mesajHTML(m, tb, sel) {
     ${tb ? `<button class="btag ${tb.id === sel.id ? 'cur' : ''}" data-b="${tb.id}" aria-label="${esc(tb.title)} balonuna yaz">${esc(tb.title)}</button>` : ''}
     ${m.yanit ? `<div class="alinti"><b>${esc(m.yanit.from)}</b> ${esc(m.yanit.text)}</div>` : ''}
     <div class="satir"><span class="mt"><b class="nk" title="${stage(L)[0]} · Lv ${L}">${esc(m.from)}</b>${mine || (bot(m.from) || {}).canli ? '' : '<span class="bot">bot</span>'}<span class="ik">:</span> ${m.text ? metinHTML(m.text) : ''}</span>
-      <span class="sag">${tep.map(([e, ns]) => `<span class="tepsay" aria-label="${e} tepkisi, ${ns.length} kişi">${e}${ns.length > 1 ? ` ${ns.length}` : ''}</span>`).join('')}${emo}
+      <span class="sag">${tep.map(([e, n, ns]) => `<span class="tepsay" aria-label="${e}, ${n} kişi"${ns ? ` title="${esc(ns.slice(0, 10).join(', '))}"` : ''}>${e}${n > 1 ? ` ${n}` : ''}</span>`).join('')}${emo}
         ${S.me.misafir || mine ? '' : `<button class="rep" data-yan="${m.id}">Yanıtla</button>`}${S.me.misafir ? '' : `<button class="rep" data-men="${m.id}" aria-label="Mesaj menüsü">⋯</button>`}
         ${mine && got ? `<span class="got">✦ ${got}</span>` : ''}<time>${hhmm(m.t)}</time></span></div>
     ${m.img ? `<img class="mimg" src="${m.img}" alt="${esc(m.from)} kişisinin gönderdiği resim">` : ''}
@@ -63,6 +64,11 @@ function tepki(id, e, kim = S.me.nick) {
   m.tep = m.tep || {};
   if (Object.values(m.tep).some(ns => ns.includes(kim)) || (kim === S.me.nick && S.rated[id + '|' + kim])) { if (kim === S.me.nick) toast('Bu mesaja emoji verdin. Her mesaja bir emoji verilir ve değiştirilemez.', 'red'); return; }   // Ali isteği (2026-12-20)
   (m.tep[e] = m.tep[e] || []).push(kim);
+  // Canlıda tepki odaya gider, herkes görür (Ali isteği 2026-12-22). Sunucu kabul etmezse canli.js geri alır.
+  if (CANLI && kim === S.me.nick) {
+    if (!WS || WS.readyState !== 1) { m.tep[e].pop(); toast('Canlı meydana bağlı değilsin, emoji gönderilemedi.', 'red'); return; }
+    WS.send(JSON.stringify({tip: 'tepki', mesaj: id, emoji: e}));
+  }
   if (kim === S.me.nick) gorevIsle('tepki');
 }
 // Mesaj menüsü: yanıtla, şikâyet, taşı (puan artık mesajın altındaki ✅ ve ❤️ ile)
