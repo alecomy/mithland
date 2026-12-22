@@ -17,7 +17,7 @@ function anahtarKelime(text) {
   const ks = (text.toLocaleLowerCase('tr').match(/\p{L}{4,}/gu) || []).sort((a, b) => b.length - a.length);
   return ks[0] || '';
 }
-const alintiAl = text => { const w = text.replace(/\s+/g, ' ').trim().split(' '); return w.slice(0, Math.min(w.length, 6)).join(' ').replace(/[?!.,]+$/, '') + (w.length > 6 ? '…' : ''); };
+// alintiAl() mesaj.js'te: canlıda da kullanılıyor (Yanıtla), bu dosya canlıda yüklenmez
 // Kullanıcının son mesajlarını hatırla (en fazla 3)
 function hatirla(text) {
   S.me.son = [{text, kw: anahtarKelime(text), t: now()}, ...(S.me.son || [])].slice(0, 3);
