@@ -20,6 +20,7 @@
 //   POST /api/onay                   hizmet metinlerini yeniden onayla
 //   POST /api/puan                   {mesaj, olcutler}  bir mesajı puanla (Kural 1)
 //   POST /api/cikis                  oturumu kapat
+//   GET  /api/sayilar                şu an galaksilerde kaç kişi var (60 sn önbellek)
 //   GET  /api/canli?gx=ana           canlı meydan (WebSocket). Misafir yalnızca izler
 //   POST /api/irc {gx?, mesajlar}    IRC köprüsü (kopru/server.js) Zurna sohbetini Genel akışa yansıtır. Anahtar: IRC_ANAHTAR (gizli)
 //   GET  /api/kutu                   kişisel bildirim kutusu (WebSocket): özel mesaj, davet, arkadaşlık
@@ -128,6 +129,7 @@ async function api(istek, env, url) {
     try { const r = await env.MEYDAN.get(odaKimligi(env, url.searchParams.get('gx') || 'ana')).fetch('https://meydan/saglik', {headers: {'x-is': 'saglik'}}); return new Response(await r.text(), {status: r.status, headers: {'content-type': 'application/json'}}); }
     catch (e) { return hata('Oda hatası: ' + e.message, 500); }
   }
+  if (yol === '/api/sayilar' && !yaz) return sayilar(env, istek);
   if (yol === '/api/canli') return canli(istek, env, url, db);
   if (yol === '/api/irc' && yaz) return ircAl(istek, env, url);
 
@@ -227,6 +229,22 @@ async function ircAl(istek, env, url) {
   return new Response(await r.text(), {status: r.status, headers: {'content-type': 'application/json'}});
 }
 const anahtarEsit = async (a, b) => (await ozet(String(a))) === (await ozet(String(b)));
+
+// Şu an hangi galakside kaç kişi var (açılış sayfası ve Keşfet, Ali isteği 2026-12-22). Girişsiz de okunur.
+// Her galaksi odası ayrı bir Durable Object: hepsini her istekte uyandırmamak için sonuç 60 sn önbellekte tutulur.
+// Galaksi listesi istemcideki galaksiler.js GX ile aynı (yeraltı sayılmaz). IRC'den yansıyan kişiler ana galaksiye sayılır.
+const SAYILAN_GX = ['ana', 'muzik', 'yemek', 'sinema', 'futbol', 'kadim', 'derbi', 'yolda', 'gece', 'kahve', 'nobet'];
+async function sayilar(env, istek) {
+  const anahtar = new Request(new URL('/api/sayilar', istek.url).href), on = caches.default;
+  const eski = await on.match(anahtar).catch(() => null);
+  if (eski) return eski;
+  const n = await Promise.all(SAYILAN_GX.map(gx => env.MEYDAN.get(odaKimligi(env, gx)).fetch('https://meydan/sayi', {headers: {'x-is': 'sayi'}})
+    .then(r => r.json()).then(v => v.kisi || 0).catch(() => 0)));
+  const galaksiler = Object.fromEntries(SAYILAN_GX.map((gx, i) => [gx, n[i]]));
+  const yanit = json({ok: true, toplam: n.reduce((t, x) => t + x, 0), galaksiler, zaman: Date.now()}, 200, {'cache-control': 'public, max-age=60'});
+  await on.put(anahtar, yanit.clone()).catch(() => {});
+  return new Response(yanit.body, {status: 200, headers: {...Object.fromEntries(yanit.headers), 'cache-control': 'no-store'}});
+}
 
 // Canlı meydana bağlan: oturum varsa karakterle, yoksa misafir olarak (yalnızca izler)
 async function canli(istek, env, url, db) {

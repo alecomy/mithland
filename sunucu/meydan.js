@@ -46,6 +46,7 @@ export class Meydan extends DurableObject {
     if (is === 'bildir') return this.bildir(await istek.json());   // IRC kişisi puan aldıysa da buraya gelir (hesap 'irc:...')
     if (is === 'irc') return this.irc(await istek.json());
     if (is === 'puan-tepki') return Response.json(this.puanTepki(await istek.json()));
+    if (is === 'sayi') return Response.json({kisi: this.kisiler().filter(k => !k.uzakta).length});   // açılış ve Keşfet: şu an burada kaç kişi var
     if (istek.headers.get('upgrade') !== 'websocket') return Response.json({ok: true, mesaj: this.sql.exec('SELECT COUNT(*) AS n FROM mesaj').one().n, bagli: this.ctx.getWebSockets().length});
     const kim = JSON.parse(decodeURIComponent(istek.headers.get('x-kim') || '%7B%7D'));
     const gx = u.searchParams.get('gx') || 'ana';
