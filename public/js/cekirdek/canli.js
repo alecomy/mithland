@@ -2,7 +2,7 @@
 // Uygulama sunucudan açılınca (sunucu.js) giriş yapan herkes galaksinin canlı odasına bağlanır (sunucu/meydan.js).
 // Mesajlar, balonlar ve kim çevrimiçi sunucudan gelir. XP'nin tek kaynağı sunucudur: puanı gerçek kişiler verir.
 // Çift tıklayarak açılan deneme kopyasında CANLI kapalıdır; orada botlar eskisi gibi çalışır.
-const CANLI = SUNUCU_OLABILIR && !!(S.me && (S.me.sunucu || S.me.misafir));
+const CANLI = SUNUCU_OLABILIR && !!S.me;   // sitede bot ve deneme kuralları yok; sunucuda hesabı olmayan eski yerel karakter yalnızca izler
 const CANLI_KAPALI = [];   // canlıda henüz açılmayan sayfalar (3. aşamada hepsi açıldı)
 let WS = null, WS_GX = null, wsDeneme = 0, wsZaman = null;
 
@@ -58,9 +58,10 @@ function canliAl(v) {
     if (v.gx === 'yeralti' && v.ceza) { WS_GX = v.gx; if ((S.gx || 'ana') !== 'yeralti' || !S.yeralti || S.yeralti.bitis !== v.ceza.bitis) yeraltiGec('yeralti', v.ceza, (S.gx || 'ana') === 'yeralti' ? '' : `Cezan sürüyor (${v.ceza.ad}). Bitene kadar yeraltı evrenindesin.`); }
     else if ((S.gx || 'ana') === 'yeralti' && v.gx !== 'yeralti') { WS_GX = v.gx; yeraltiGec('ana', null, 'Cezan bitti, yeraltından çıktın.'); }
   } else if (v.tip === 'mesaj') {
+    const gec = v.gecici && geciciAl(v.gecici);   // kendi mesajımız: geçici kopyanın yerine sunucudaki
     const b = v.m.balon === 'genel' ? canliGenel(WS_GX) : bal(v.m.balon);
     if (!b) return;
-    if (v.gecici) b.msgs = b.msgs.filter(m => m.id !== v.gecici);   // kendi mesajımız: geçici kopyanın yerine sunucudaki
+    if (gec && gec.b !== b && !b.genel) toast(`Mesajın konusu “${esc(b.title)}” balonunda konuşuluyor, oraya eklendi.`);   // konuyu sunucu okur
     if (!b.msgs.some(m => m.id === v.m.id)) b.msgs.push(canliMesaj(v.m));
     if (b.msgs.length > (b.genel ? 150 : 80)) b.msgs.splice(0, b.msgs.length - (b.genel ? 150 : 80));
   } else if (v.tip === 'balon') {
@@ -93,11 +94,13 @@ function canliAl(v) {
     toast(`Sen yokken <b>${v.mesajlar.length}</b> mesaj seni bekliyordu. <a href="ilerleme.html#bekleyen" style="color:inherit">Gör</a>`, 'gold');
     if (typeof bekleyenAc === 'function') bekleyenAc();
   } else if (v.tip === 'isinla') {   // yazarken ceza çıktı (ya da bitti): mesaj gitmedi, yazı kutusunda kalır
-    if (v.gecici) { const b = S.balloons.find(x => x.msgs.some(m => m.id === v.gecici)); if (b) b.msgs = b.msgs.filter(m => m.id !== v.gecici); }
+    kutuyaGeri(v.gecici && geciciAl(v.gecici));
     yeraltiGec(v.gx, v.ceza, v.text); return;
   } else if (v.tip === 'hata') {
-    if (v.gecici) { const b = S.balloons.find(x => x.msgs.some(m => m.id === v.gecici)); if (b) b.msgs = b.msgs.filter(m => m.id !== v.gecici); }
-    toast(esc(v.text), 'red');
+    const gec = v.gecici && geciciAl(v.gecici);
+    kutuyaGeri(gec);
+    if (v.denetim && gec) ihlalIsle(v.denetim, gec.m.text, 'meydan');   // denetim sunucuda; uyarı, mahkeme ve ceza ekranı moderasyon.js'de
+    else toast(esc(v.text), 'red');
   }
   save(); if (S.tab === 'meydan') renderMain(); renderHead();
 }
@@ -107,12 +110,20 @@ function canliKisiler(list) {
   S.canliUzakta = Object.fromEntries((list || []).filter(p => p.uzakta).map(p => [p.nick, {bitis: p.bitis, notu: p.notu || ''}]));
 }
 
+// Gönderilmeyi bekleyen geçici mesajı bul ve ekrandan kaldır: {b: durduğu balon, m: mesaj}
+function geciciAl(id) {
+  const b = S.balloons.find(x => x.msgs.some(m => m.id === id)); if (!b) return null;
+  const m = b.msgs.find(x => x.id === id); b.msgs = b.msgs.filter(x => x !== m);
+  return {b, m};
+}
+// Kabul edilmeyen mesaj silinmez: kutu boşsa yazı geri konur, kullanıcı düzeltebilir
+function kutuyaGeri(gec) { const k = $('txt'); if (gec && k && !k.value) k.value = gec.m.text; }
 // Mesaj gönder: ekranda hemen görünür (geçici), sunucu onaylayınca gerçek kimliğiyle yer değiştirir
-function canliGonder(b, text, k, yanit) {
+function canliGonder(b, text, yanit) {
   if (!WS || WS.readyState !== 1) { toast('Canlı meydana bağlı değilsin, yeniden bağlanılıyor…', 'red'); canliBaglan(); return false; }
   const gecici = 'g' + (S.seq++);
-  b.msgs.push({id: gecici, from: S.me.nick, text, t: now(), k, yanit, gecici: true});
-  WS.send(JSON.stringify({tip: 'yaz', text, k, kAd: k ? konuAd(k) : '', yanit, gecici}));
+  b.msgs.push({id: gecici, from: S.me.nick, text, t: now(), yanit, gecici: true});
+  WS.send(JSON.stringify({tip: 'yaz', text, yanit, gecici}));   // konusunu ve balonunu sunucu belirler
   return true;
 }
 

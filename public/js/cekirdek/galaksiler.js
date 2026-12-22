@@ -50,16 +50,6 @@ const GX_TOPICS = [
   {id:'n1', gx:'nobet', title:'Gece vardiyası', who:['Orun','Tarvos'], lines:['Nöbetteyim, sabaha çok var.','{x}, sen de mi nöbettesin?','Gece vardiyası insanı değiştiriyor.','Herkese kolay gelsin.']},
   {id:'n2', gx:'nobet', title:'Uyanık kalma taktikleri', who:['Mira','Kaan'], lines:['Ayakta durmak işe yarıyor.','{x}, çay mı kahve mi?','Kısa yürüyüş şart.','Sabah güneşi görünce bitiyor.']}
 ];
-// Konuları okurken aranan anahtar kelimeler; ilk kelime genel tepki cümlelerinde de kullanılır
-const GX_KW = {m1:['şarkı','plak','albüm','piyano','dinl'], m2:['konser','festival','sahne'], m3:['enstrüman','gitar','bağlama'],
-  y1:['akşam yemeği','menemen','tarif','sebze','bulaşık','pişir'], y2:['tatlı','sütlaç','kazandibi','helva','kurabiye'], y3:['kahvaltı','simit','poğaça','sucuk','yumurta'],
-  s1:['film','bilimkurgu','dizi','izle'], s2:['sinema','perde','patlamış mısır','seans'], s3:['belgesel','okyanus'],
-  f1:['maç','hakem','gol','takım'], f2:['halı saha','kaleci','mahalle maç'], f3:['taktik','stoper','pres','kontra','orta saha'],
-  k1:['meclis','elder','rehberlik','jüri','klan'], k2:['eski günler','ilk geldiğim','kanat','level 21'], k3:['oda'],
-  d1:['kırmızı tribün','bizim gece'], d2:['mavi tribün','savunma','uzatma'], d3:['futbol','tarafsız'],
-  u1:['otobüs','trafik','durak','kulaklık'], u2:['tren','uçak','yolculuk','cam kenarı'], g1:['uyku','uykusuz','papatya','gece'], g2:['kitap','okuma','sesli kitap'],
-  c1:['kahve','mola','yudum','filtre'], c2:['ofis','toplantı','öğle arası'], n1:['nöbet','vardiya'], n2:['uyanık kalmak','ayakta','yürüyüş','çay']};
-GX_TOPICS.forEach(t => t.kw = GX_KW[t.id]);
 TOPICS.forEach(t => t.gx = t.gx || 'ana');
 TOPICS.push(...GX_TOPICS);
 const DERBI_LEN = 3 * 3600e3;          // TAHMİN: etkinlik evreni 3 saat açık kalır

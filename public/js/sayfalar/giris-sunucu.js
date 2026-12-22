@@ -94,8 +94,7 @@ function sunucuGirisBagla(c) {
     if (!$('gKayit')) { ob.karAc = true; ob.race = ob.race || 'insan'; renderOb(); return; }   // eski karakter ekranından gelen kayıtsız nick
     const low = nick.toLocaleLowerCase('tr'), o = ob.ok2 || {};
     ob.birth = $('bd').value;
-    ob.hataS = yasakBul(low.replace(/_/g, ' ')) ? 'Bu nick sohbet ahlakı filtresine takıldı.'
-      : SAKLI_NICK.some(x => x.toLocaleLowerCase('tr') === low) ? 'Bu nick alınmış, başka bir tane dene.'
+    ob.hataS = SAKLI_NICK.some(x => x.toLocaleLowerCase('tr') === low) ? 'Bu nick alınmış, başka bir tane dene.'
       : low.startsWith('gamer') ? 'Gamer ile başlayan nickler oyun botlarına ayrıldı, başka bir tane dene.'
       : dogumHata(ob.birth) || (!o.terms || !o.priv ? 'Hizmet şartlarını ve gizlilik bildirimini onayla.' : !ob.ok ? 'Sohbet ahlakı kurallarını onayla.' : '');
     if (ob.hataS) { renderOb(); return; }

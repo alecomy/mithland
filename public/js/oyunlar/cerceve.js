@@ -24,9 +24,9 @@ function openGame(k, opp) {
     drawDuel();
     const cevap = () => setTimeout(() => { if ($('cardv').hidden || !G) return; duelSay(opp, rnd(DUEL_LINES).replace('{me}', S.me.nick)); }, 1500 + Math.random() * 1500);
     v.querySelectorAll('[data-hz]').forEach(b => b.onclick = () => { if (S.me.misafir) { toast(esc(blockReason()), 'red'); return; } duelMsgs.push({from: S.me.nick, text: HAZIR[+b.dataset.hz], t: now()}); drawDuel(); cevap(); });
-    if ($('dF')) $('dF').onsubmit = e => {
+    if ($('dF')) $('dF').onsubmit = async e => {
       e.preventDefault(); const t = $('dT').value.trim(); if (!t) return;
-      if (!moderate(t, 'dm')) return;
+      if (!(await moderateSor(t, 'dm')) || !$('dT')) return;
       $('dT').value = ''; duelMsgs.push({from: S.me.nick, text: t, t: now()}); drawDuel();
       setTimeout(() => { if ($('cardv').hidden || !G) return; duelSay(opp, rnd(DUEL_LINES).replace('{me}', S.me.nick)); }, 1500 + Math.random() * 1500);
     };
@@ -35,7 +35,7 @@ function openGame(k, opp) {
   GAME_RUN[k](G);
 }
 function drawDuel() { const box = $('dMsgs'); if (!box) return; box.innerHTML = duelMsgs.map(m => { const p = m.from === S.me.nick ? S.me : rakipBul(m.from) || {race: 'insan', av: 0}; return `<div class="msg ${m.from === S.me.nick ? 'mine' : ''}">${av(p.race, p.av, 28)}<div class="body" style="padding:6px 10px"><div class="top"><b>${esc(m.from)}</b><time>${hhmm(m.t)}</time></div><p>${esc(m.text)}</p></div></div>`; }).join(''); box.scrollTop = box.scrollHeight; }
-function duelSay(n, t) { if (!botTemiz(n, t)) return; duelMsgs.push({from: n, text: t, t: now()}); drawDuel(); }
+function duelSay(n, t) { if (!CANLI && !botTemiz(n, t)) return; duelMsgs.push({from: n, text: t, t: now()}); drawDuel(); }
 const setInfo = (a, b) => { if ($('gInfo')) $('gInfo').textContent = a; if ($('gScore')) $('gScore').textContent = b; };
 function finishGame(k, score, win, extra = '') {
   const st = gStat(k); st.plays++; st.sum += score; if (win) st.wins++; st.best = Math.max(st.best, score);
