@@ -21,7 +21,7 @@ async function sosyalYenile() {
 }
 function sosyalAyna() {
   S.fr = {};
-  SOSYAL.arkadaslar.forEach(p => { canliKisi(p); S.fr[p.nick] = 'friend'; });
+  SOSYAL.arkadaslar.forEach(p => { canliKisi(p).cevrimici = p.durum || null; S.fr[p.nick] = 'friend'; });   // durum: galaksi, 'cevrimici' ya da null (Kişiler'de görünür)
   SOSYAL.gelen.forEach(p => { canliKisi(p); S.fr[p.nick] = 'in'; });
   SOSYAL.giden.forEach(p => { canliKisi(p); S.fr[p.nick] = 'out'; });
   const eski = S.dm || {};
@@ -40,9 +40,17 @@ function kutuAl(v) {
     const nick = Object.keys(S.dm).find(n => S.dm[n].id === v.ozel), d = nick && S.dm[nick];
     if (!d) { sosyalYenile(); return; }
     if (!d.msgs.some(m => m.id === v.m.id)) d.msgs.push(v.m);
-    if (S.tab === 'mesaj' && S.dmSel === nick) { api('ozel/mesajlar?id=' + d.id).catch(() => {}); renderMain(); }   // açıkken okundu say
+    d.yaziyor = 0;
+    if (S.tab === 'mesaj' && S.dmSel === nick) { api('ozel/okudu', {id: d.id}).catch(() => {}); renderMain(); }   // açıkken okundu say (karşı taraf "Görüldü" görür)
     else { d.ok = (d.ok || 0) + 1; toast(`${esc(v.m.from)} sana özel mesaj yazdı.`); renderTabs(); }
     save(); return;
+  }
+  if (v.tip === 'okundu' || v.tip === 'yaziyor') {   // özel sohbet: karşı taraf okudu ya da şu an yazıyor (Ali isteği 2026-12-22)
+    const nick = Object.keys(S.dm).find(n => S.dm[n].id === v.ozel), d = nick && S.dm[nick];
+    if (!d) return;
+    if (v.tip === 'okundu') d.karsiOkudu = v.t; else { d.yaziyor = now(); setTimeout(() => { if (d.yaziyor && now() - d.yaziyor >= 4000) { d.yaziyor = 0; if (S.tab === 'mesaj' && S.dmSel === nick) renderMain(); } }, 4200); }
+    if (S.tab === 'mesaj' && S.dmSel === nick) renderMain();
+    return;
   }
   if (v.metin) toast(esc(v.metin), v.tip === 'ceza' ? 'red' : 'gold');
   if (v.tip === 'ceza') benYenile();
@@ -63,6 +71,7 @@ async function benYenile() {
   if (!CANLI || !S.me || S.me.misafir) return;
   try { const b = await api('ben'); if (!b.hesap || !b.karakter) return;
     S.me.xp = b.karakter.xp; S.me.moderator = !!b.moderator; S.me.sifreli = !!b.hesap.sifreli; S.me.kayitli = !!b.karakter.kayitli;
+    if (b.cuzdan && typeof cuzdanIsle === 'function') cuzdanIsle(b.cuzdan);   // yıldız tozu, gelişim puanı, eşyalar sunucudan (cuzdan.js)
     if (b.ceza) { S.me.mute = b.ceza.susturma || 0; S.me.ban = b.ceza.uzak || 0; S.me.pen = b.ceza.kademe || 0; }
     // Şikâyetle ceza geldiyse (kutu 'ceza' bildirimi) beklemeden yeraltına in (Ali isteği 2026-12-20)
     const bitis = Math.max(S.me.mute || 0, S.me.ban || 0);
@@ -71,3 +80,10 @@ async function benYenile() {
   } catch (e) {}
 }
 if (CANLI) { kutuBaglan(); benYenile(); }
+// Arkadaşın durumu (Kişiler): hangi galakside ya da çevrimdışı
+function arkadasDurum(p) {
+  if (!CANLI || !p || p.cevrimici === undefined) return '';
+  if (!p.cevrimici) return '<br><span class="note">Çevrimdışı</span>';
+  const yer = p.cevrimici === 'cevrimici' ? 'Çevrimiçi' : `Çevrimiçi · ${esc(gxOf(p.cevrimici)[1])}`;
+  return `<br><span class="note arkadas-acik"><span class="gx-canli" aria-hidden="true"></span>${yer}</span>`;
+}

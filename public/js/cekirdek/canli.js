@@ -23,9 +23,10 @@ function canliKisi(p) {
   else Object.assign(b, {race: p.irk || b.race, av: p.av ?? b.av, xp: p.xp ?? b.xp});
   if (p.unvan !== undefined) b.unvan = p.unvan;
   if (p.irc) b.irc = true;   // IRC köprüsünden gelen kişi: siteden mesaj alamaz (köprü tek yönlü)
+  if (p.sus !== undefined) b.sus = p.sus || {};   // meydan süsleri (susler.js): balon çerçevesi, nick rengi, galaksi süsü
   return b;
 }
-const canliMesaj = m => { canliKisi(m); return {id: m.id, from: m.nick, text: m.text, t: m.t, k: m.k, yanit: m.yanit || null}; };
+const canliMesaj = m => { canliKisi(m); return {id: m.id, from: m.nick, text: m.text, t: m.t, k: m.k, yanit: m.yanit || null, tep: m.tep || {}, anon: m.anon || {}, sus: m.sus || null}; };
 const canliGenel = gx => S.balloons.find(b => b.genel && b.gx === gx);
 
 function canliBaglan() {
@@ -70,12 +71,21 @@ function canliAl(v) {
     nb.msgs.push({id: 'm' + (S.seq++), sys: true, t: v.b.acilis, text: `“${v.b.baslik}” balonu açıldı: Genel akışta ${v.kisiler.length} kişi (${v.kisiler.join(', ')}) bu konuyu konuştu.`});
     S.balloons.push(nb);
     toast(`${v.kisiler.length} kişi aynı konuyu konuştu, “${esc(v.b.baslik)}” balonu açıldı.`);
+  } else if (v.tip === 'tepki') {   // biri bir mesaja emoji verdi (Ali isteği 2026-12-22: herkes görür). nick yoksa puan emojisi: yalnızca sayı
+    const m = mesajBul(v.mesaj); if (!m) return;
+    if (v.nick) { m.tep = m.tep || {}; const ns = m.tep[v.emoji] = m.tep[v.emoji] || []; if (!ns.includes(v.nick)) ns.push(v.nick); }
+    else { m.anon = m.anon || {}; m.anon[v.emoji] = (m.anon[v.emoji] || 0) + 1; }
+  } else if (v.tip === 'tepkiHata') {   // sunucu tepkiyi kabul etmedi: ekrandaki geçici emoji geri alınır
+    const m = mesajBul(v.mesaj), ns = m && m.tep && m.tep[v.emoji];
+    if (ns) { const i = ns.indexOf(S.me.nick); if (i >= 0) ns.splice(i, 1); }
+    toast(esc(v.text), 'red');
   } else if (v.tip === 'kisiler') {
     canliKisiler(v.kisiler);
   } else if (v.tip === 'puan') {
     const once = levelOf(S.me.xp);
     S.me.xp = v.xp;
-    if (v.ilk) toast('<b>Level 1!</b> İlk mesaj ödülü', 'gold');
+    if (typeof v.toz === 'number') S.me.dust = v.toz;   // ilk mesaj tozu sunucuda yazıldı (sunucu/toz.js)
+    if (v.ilk) toast(`<b>Level 1!</b> İlk mesaj ödülü${v.tozKazanc ? `: ✦ ${v.tozKazanc} yıldız tozu` : ''}`, 'gold');
     else toast(`Mesajın beğenildi: <b>+${v.kazanc} XP</b>`);
     if (levelOf(v.xp) > once) toast(`<b>Level ${levelOf(v.xp)}!</b>`, 'gold');
   } else if (v.tip === 'bekleyen') {   // kalıcı varlık: sen yokken sana yazılanlar

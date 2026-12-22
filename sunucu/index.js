@@ -20,6 +20,7 @@
 //   POST /api/onay                   hizmet metinlerini yeniden onayla
 //   POST /api/puan                   {mesaj, olcutler}  bir mesajı puanla (Kural 1)
 //   POST /api/cikis                  oturumu kapat
+//   GET  /api/sayilar                şu an galaksilerde kaç kişi var (60 sn önbellek)
 //   GET  /api/canli?gx=ana           canlı meydan (WebSocket). Misafir yalnızca izler
 //   POST /api/irc {gx?, mesajlar}    IRC köprüsü (kopru/server.js) Zurna sohbetini Genel akışa yansıtır. Anahtar: IRC_ANAHTAR (gizli)
 //   GET  /api/kutu                   kişisel bildirim kutusu (WebSocket): özel mesaj, davet, arkadaşlık
@@ -27,12 +28,18 @@
 //   POST /api/arkadas {nick, is}     is: istek | kabul | red | sil
 //   POST /api/engel {nick, is}       is: engelle | kaldir
 //   POST /api/ozel/davet {nick} · /api/ozel/yanit {id, kabul} · /api/ozel/kapat {id} · /api/ozel/yaz {id, metin}
+//   POST /api/ozel/okudu {id} · POST /api/ozel/yaziyor {id} · GET /api/ozel/resim?id=<mesaj>   okundu, yazıyor, özel sohbette resim
+//   GET  /api/gecmis                 katıldığın balonlar (son 30 gün, sunucu/gecmis.js)
 //   GET  /api/ozel/mesajlar?id=
 //   POST /api/sikayet {mesaj, sebep} · GET /api/sikayetlerim
 //   GET  /api/ilerleme               görevler, rozetler, unvanlar, yetenekler (sunucu/ilerleme.js, tanımlar ilerleme-tanim.js)
 //   POST /api/ilerleme/topla         biten görev ve rozetlerin yıldız tozunu al
 //   POST /api/ilerleme/unvan {id} · POST /api/yetenek/gelistir {id} · POST /api/yetenek/not {metin}
 //   GET  /api/slot · POST /api/slot/cevir   Şanslı Yonca: günde 10 çevirme, kazanç yıldız tozuna (sunucu/slot.js)
+//   POST /api/oyun/bitti {oyun, skor, kazandi, gunluk}   oyun tozu (günde 60), günlük toplama tozu, haftalık skor (sunucu/toz.js)
+//   GET  /api/skor?oyun=&hafta=      haftalık skor tablosu (ilk 20 ve senin sıran)
+//   POST /api/magaza/al {esya} · POST /api/magaza/giy {yer, esya}   Mağaza: fiyat ve sahiplik sunucuda
+//   POST /api/toz/aktar {toz, esyalar}   bir kerelik: tarayıcıda biriken eski toz (en fazla AKTARIM_UST) ve süsler hesaba
 //   GET  /api/mod/sikayetler · POST /api/mod/karar {id, hakli, not}   yalnızca MODERATORLER (wrangler.jsonc)
 import {json, hata, govdeAl, kokenUygun, ozet} from './yardim.js';
 import {semaHazirla} from './veritabani.js';
@@ -51,9 +58,12 @@ import {rumuzKayit, rumuzGiris, sifreDegistir, nickDurum} from './sifre.js';
 import {nickKaydet, nickKaydetKod, nickKaydetOnay, sifirlaKod, sifirlaOnay} from './kayitli.js';
 import {ilerlemeDurum, oduluTopla, unvanSec, yetenekGelistir, uzaktaNotu, sayacArt, kaliciVarlik, unvanAdi} from './ilerleme.js';
 import {slotDurum, slotCevir} from './slot.js';
-import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz} from './sosyal.js';
+import {cuzdan, oyunBitti, magazaAl, giy, tozAktar, skorTablosu, giyimOku} from './toz.js';
+import {gorunenSus} from './kurallar.js';
+import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz, ozelOkudu, ozelYaziyor, ozelResim} from './sosyal.js';
+import {gecmis} from './gecmis.js';
 
-const SURUM = '3.8.0';
+const SURUM = '3.9.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
 const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
@@ -73,7 +83,7 @@ async function api(istek, env, url) {
   const db = env.DB, yol = url.pathname.replace(/\/+$/, ''), yaz = istek.method === 'POST';
   if (yaz && !kokenUygun(istek)) return hata('İzin verilmeyen kaynak', 403);
   if (yaz && (await sinirAsildi(env, istek, yol))) return hata('Çok fazla deneme yapıldı. Bir dakika bekleyip yeniden dene.', 429);
-  if (yol === '/api/durum') return json({surum: SURUM, rumuz: true, google: env.GOOGLE_CLIENT_ID || null, eposta: !!env.EMAIL});   // Ali kararı: ekranda yalnızca rumuz + şifre; Google eski hesaplar için gizli yol (giris.html?google)
+  if (yol === '/api/durum') return json({surum: SURUM, rumuz: true, google: env.GOOGLE_CLIENT_ID || null, eposta: !!env.EMAIL, kurtarma: !!env.EMAIL});   // kurtarma: "Şifremi unuttum" e-posta gönderimi açılınca kendiliğinden görünür (2026-12-22)   // Ali kararı: ekranda yalnızca rumuz + şifre; Google eski hesaplar için gizli yol (giris.html?google)
   await semaHazirla(db);
 
   if (yol === '/api/kayit' && yaz) {   // rumuz + şifre + karakter tek adımda
@@ -123,6 +133,7 @@ async function api(istek, env, url) {
     try { const r = await env.MEYDAN.get(odaKimligi(env, url.searchParams.get('gx') || 'ana')).fetch('https://meydan/saglik', {headers: {'x-is': 'saglik'}}); return new Response(await r.text(), {status: r.status, headers: {'content-type': 'application/json'}}); }
     catch (e) { return hata('Oda hatası: ' + e.message, 500); }
   }
+  if (yol === '/api/sayilar' && !yaz) return sayilar(env, istek);
   if (yol === '/api/canli') return canli(istek, env, url, db);
   if (yol === '/api/irc' && yaz) return ircAl(istek, env, url);
 
@@ -132,8 +143,9 @@ async function api(istek, env, url) {
     if (!hesap) return json({hesap: null});
     const k = await db.prepare('SELECT nick_k, kayitli FROM karakter WHERE hesap_id = ?').bind(hesap.id).first();
     const c = await cezaOku(db, hesap.id);
-    return json({...(await ben(db, hesap)), moderator: moderatorMu(env, k), ceza: {kademe: c.kademe, susturma: c.susturma, uzak: c.uzak}});
+    return json({...(await ben(db, hesap)), moderator: moderatorMu(env, k), ceza: {kademe: c.kademe, susturma: c.susturma, uzak: c.uzak}, cuzdan: await cuzdan(db, hesap.id)});
   }   // oturum yoksa da 200: konsolda kırmızı hata çıkmasın
+  if (yol === '/api/skor' && !yaz) return sonuc(await skorTablosu(db, hesap, url.searchParams.get('oyun'), url.searchParams.get('hafta') || undefined));
   if (!hesap) return hata('Oturum yok', 401);
   if (yol === '/api/sifre' && yaz) return sonuc(await sifreDegistir(db, hesap, await govdeAl(istek)));
   if (yol === '/api/nick-kaydet' && yaz) return sonuc(await nickKaydet(db, hesap, (await govdeAl(istek)) || {}));   // şu an kullanılan: onaysız
@@ -148,7 +160,9 @@ async function api(istek, env, url) {
     return env.KUTU.get(env.KUTU.idFromName('kutu:' + hesap.id)).fetch(ileri);
   }
   if (yol === '/api/sosyal' && !yaz) return json(await sosyalDurum(db, hesap));
-  if (yol === '/api/ozel/mesajlar' && !yaz) return sonuc(await ozelMesajlar(db, hesap, url.searchParams.get('id')));
+  if (yol === '/api/ozel/mesajlar' && !yaz) return sonuc(await ozelMesajlar(env, db, hesap, url.searchParams.get('id')));
+  if (yol === '/api/ozel/resim' && !yaz) return (await ozelResim(db, hesap, url.searchParams.get('id'))) || hata('Resim bulunamadı.', 404);
+  if (yol === '/api/gecmis' && !yaz) return sonuc(await gecmis(db, hesap));
   if (yol === '/api/sikayet' && yaz) return sonuc(await sikayetEt(env, db, hesap, (await govdeAl(istek)) || {}));
   if (yol === '/api/sikayetlerim' && !yaz) return sonuc(await sikayetlerim(db, hesap));
   if (yol.startsWith('/api/mod/')) {
@@ -161,17 +175,31 @@ async function api(istek, env, url) {
   if (yol === '/api/ilerleme/topla' && yaz) return sonuc(await oduluTopla(db, hesap));
   if (yol === '/api/slot' && !yaz) return sonuc(await slotDurum(db, hesap));
   if (yol === '/api/slot/cevir' && yaz) return sonuc(await slotCevir(db, hesap));
+  if (yol === '/api/oyun/bitti' && yaz) return sonuc(await oyunBitti(db, hesap, (await govdeAl(istek)) || {}));
+  if (yol === '/api/magaza/al' && yaz) return sonuc(await magazaAl(db, hesap, (await govdeAl(istek)) || {}));
+  if (yol === '/api/magaza/giy' && yaz) return sonuc(await giy(db, hesap, (await govdeAl(istek)) || {}));
+  if (yol === '/api/toz/aktar' && yaz) return sonuc(await tozAktar(db, hesap, (await govdeAl(istek)) || {}));
   if (yol === '/api/ilerleme/unvan' && yaz) return sonuc(await unvanSec(db, hesap, await govdeAl(istek)));
   if (yol === '/api/yetenek/gelistir' && yaz) return sonuc(await yetenekGelistir(db, hesap, await govdeAl(istek)));
   if (yol === '/api/yetenek/not' && yaz) return sonuc(await uzaktaNotu(db, hesap, await govdeAl(istek)));
-  const SOSYAL = {'/api/arkadas': arkadasIslem, '/api/engel': engelIslem, '/api/ozel/davet': ozelDavet, '/api/ozel/yanit': ozelYanit, '/api/ozel/kapat': ozelKapat, '/api/ozel/yaz': ozelYaz};
+  const SOSYAL = {'/api/arkadas': arkadasIslem, '/api/engel': engelIslem, '/api/ozel/davet': ozelDavet, '/api/ozel/yanit': ozelYanit, '/api/ozel/kapat': ozelKapat, '/api/ozel/yaz': ozelYaz,
+    '/api/ozel/okudu': ozelOkudu, '/api/ozel/yaziyor': ozelYaziyor};
   if (SOSYAL[yol] && yaz) {
     const r = await SOSYAL[yol](env, db, hesap, (await govdeAl(istek)) || {});
     if (yol === '/api/ozel/yaz' && r.durum === 200) await sayacArt(db, hesap.id, 'ozel_mesaj');
     return sonuc(r);
   }
   if (yol === '/api/puan' && yaz) {
-    const r = await puanVer(db, hesap, (await govdeAl(istek)) || {});
+    const g = (await govdeAl(istek)) || {};
+    // Tek emoji kuralı ve herkesin gördüğü sayaç (Ali isteği 2026-12-22): puan emojisi önce mesajın odasında yer ayırır.
+    // Kişi bu mesaja tepki verdiyse puan verilmez; puan olmazsa ayrılan yer bırakılır, olursa sayaç herkese yayılır (anonim).
+    const emoji = {onay: '✅', kalp: '❤️'}[g.emoji];
+    const yerS = emoji && g.mesaj ? await db.prepare('SELECT yer FROM mesaj WHERE id = ?').bind(String(g.mesaj)).first('yer').catch(() => null) : null;
+    const oda = yerS ? env.MEYDAN.get(odaKimligi(env, yerS)) : null;
+    const pt = (is) => oda.fetch('https://meydan/puan-tepki', {method: 'POST', headers: {'x-is': 'puan-tepki'}, body: JSON.stringify({is, mesaj: String(g.mesaj), hesap: hesap.id, emoji})}).then(x => x.json()).catch(() => ({ok: true}));
+    if (oda) { const a = await pt('ayir'); if (!a.ok) return hata(a.hata || 'Bu mesaja emoji verdin.', 409); }
+    const r = await puanVer(db, hesap, g);
+    if (oda) await pt(r.durum === 200 ? 'yay' : 'birak');
     if (r.durum === 200) await Promise.all([sayacArt(db, hesap.id, 'puan_ver'), sayacArt(db, r.alan, 'puan_al')]);
     if (r.durum === 200 && r.yer) {   // puan alan kişi canlı meydandaysa XP'si anında güncellensin
       const stub = env.MEYDAN.get(odaKimligi(env, r.yer));
@@ -209,6 +237,22 @@ async function ircAl(istek, env, url) {
 }
 const anahtarEsit = async (a, b) => (await ozet(String(a))) === (await ozet(String(b)));
 
+// Şu an hangi galakside kaç kişi var (açılış sayfası ve Keşfet, Ali isteği 2026-12-22). Girişsiz de okunur.
+// Her galaksi odası ayrı bir Durable Object: hepsini her istekte uyandırmamak için sonuç 60 sn önbellekte tutulur.
+// Galaksi listesi istemcideki galaksiler.js GX ile aynı (yeraltı sayılmaz). IRC'den yansıyan kişiler ana galaksiye sayılır.
+const SAYILAN_GX = ['ana', 'muzik', 'yemek', 'sinema', 'futbol', 'kadim', 'derbi', 'yolda', 'gece', 'kahve', 'nobet'];
+async function sayilar(env, istek) {
+  const anahtar = new Request(new URL('/api/sayilar', istek.url).href), on = caches.default;
+  const eski = await on.match(anahtar).catch(() => null);
+  if (eski) return eski;
+  const n = await Promise.all(SAYILAN_GX.map(gx => env.MEYDAN.get(odaKimligi(env, gx)).fetch('https://meydan/sayi', {headers: {'x-is': 'sayi'}})
+    .then(r => r.json()).then(v => v.kisi || 0).catch(() => 0)));
+  const galaksiler = Object.fromEntries(SAYILAN_GX.map((gx, i) => [gx, n[i]]));
+  const yanit = json({ok: true, toplam: n.reduce((t, x) => t + x, 0), galaksiler, zaman: Date.now()}, 200, {'cache-control': 'public, max-age=60'});
+  await on.put(anahtar, yanit.clone()).catch(() => {});
+  return new Response(yanit.body, {status: 200, headers: {...Object.fromEntries(yanit.headers), 'cache-control': 'no-store'}});
+}
+
 // Canlı meydana bağlan: oturum varsa karakterle, yoksa misafir olarak (yalnızca izler)
 async function canli(istek, env, url, db) {
   if (istek.method !== 'GET' || istek.headers.get('upgrade') !== 'websocket') return hata('WebSocket bekleniyor', 426);
@@ -219,7 +263,7 @@ async function canli(istek, env, url, db) {
   let kim = {misafir: true};
   if (hesap) {
     const satir = await db.prepare('SELECT * FROM karakter WHERE hesap_id = ?').bind(hesap.id).first(), k = karakterGorunum(satir);
-    if (k) kim = {hesap: hesap.id, nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp, unvan: unvanAdi(satir.unvan),
+    if (k) kim = {hesap: hesap.id, nick: k.nick, irk: k.irk, av: k.avatar, xp: k.xp, unvan: unvanAdi(satir.unvan), sus: gorunenSus(giyimOku(satir.giyim)),
       kv: await kaliciVarlik(db, hesap.id)};   // kalıcı varlık kademesi: çıkınca uzakta kalma süresi (sunucu/meydan.js)
   }
   // Yeraltı evreni (Ali isteği 2026-12-20): cezası süren kişi hangi galaksiyi isterse istesin yeraltına bağlanır;

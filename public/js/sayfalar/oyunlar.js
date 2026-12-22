@@ -7,14 +7,14 @@ function sayfaCiz(main) {
   const mx = Math.max(...groups.map(x => x[2]), myScore || 0, 1);
   const beat = myScore == null ? null : groups.filter(x => myScore > x[2]).map(x => x[0]);
   const rank = rows.findIndex(r => r.me) + 1;
-  const dustLeft = GAME_DUST_DAILY - (S.gd && S.gd.day === S.day ? S.gd.amt : 0);
+  const dustLeft = oyunTozKalan();   // cuzdan.js: canlıda sunucudaki bugünkü oyun tozu
   main.innerHTML = `<div class="pad">
     ${subNav()}
     <div class="sys">Oyunlar yıldız tozu kazandırır: oynamak ✦ ${GAME_DUST_PLAY}, kazanmak ✦ ${GAME_DUST_WIN}. Bugün oyunlardan kazanabileceğin: ✦ ${Math.max(0, dustLeft)}. XP ve level yalnızca sohbetle gelir. İki kişilik oyunlarda rakip, oyun başlayınca rastgele gelir: adında Gamer geçen hazır bekleyen bir bot.</div>
     <div class="shop">${GAMES.map(([k, n, d, , , , two]) => `<div class="sk"><img class="oyun-gorsel" src="gorseller/oyunlar/oyun-${k}.jpg" alt="${esc(d)}" title="${esc(d)}" loading="lazy" width="640" height="360"><b>${n}</b>${two
       ? `<button class="btn" data-play="${k}" data-opp="rnd">Oyna</button><button class="btn ghost" data-inv="${k}" aria-expanded="false">Arkadaşını davet et</button><div class="seg" data-invl="${k}" hidden></div><small class="note" data-msg="${k}"></small>`
       : `<button class="btn" data-play="${k}">Oyna</button>`}</div>`).join('')}</div>
-    <div class="card"><h2>Skor tablosu</h2>
+    <div class="card" id="skorKart"><h2>Skor tablosu</h2>
       <div class="seg" style="margin-bottom:12px">${SKORLU_OYUNLAR.map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === g}">${n}</button>`).join('')}</div>
       <div class="stats" style="margin-bottom:14px"><div class="stat"><span>Sıran</span><b>${rank ? rank + ' / ' + rows.length : '—'}</b></div><div class="stat"><span>${g === 'pong' ? 'Galibiyetin' : 'En iyi skorun'}</span><b>${myScore ?? '—'}</b></div><div class="stat"><span>Oynama sayın</span><b>${st ? st.plays : 0}</b></div><div class="stat"><span>Ortalama skorun</span><b>${st && st.plays ? nf(Math.round(st.sum / st.plays * 10) / 10) : '—'}</b></div></div>
       <h3 style="font-size:16px;margin:4px 0 8px">Level gruplarının ortalaması</h3>
@@ -26,6 +26,7 @@ function sayfaCiz(main) {
     </div>
   </div>`;
   bindSub();
+  if (CANLI) canliSkorCiz($('skorKart'), g);   // oyun-skor.js: canlıda gerçek oyuncuların haftalık tablosu (sunucuda)
   main.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { S.game = b.dataset.g; save(); renderMain(); });
   main.querySelectorAll('[data-play]').forEach(b => b.onclick = () => {
     const k = b.dataset.play;

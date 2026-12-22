@@ -4,7 +4,8 @@
 // Balon kuralı (Ali kararı): Genel akışta aynı konuyu son 60 dakikada KONU_ESIK (şimdilik 2) farklı kişi konuşunca o konunun balonu açılır.
 import {DurableObject} from 'cloudflare:workers';
 import {denetle} from './denetim.js';
-import {xpFor, GP_PER_LEVEL} from './kurallar.js';
+import {xpFor, GP_PER_LEVEL, ILK_TOZ} from './kurallar.js';
+import {ilkMesajTozu} from './toz.js';
 import {cezaSuresi, YERALTI} from './ceza.js';
 import {KONULAR} from './uretilen/konular.js';
 import {sayacArt, gunSay} from './ilerleme.js';
@@ -17,6 +18,7 @@ const GENEL_SAKLA = 150, BALON_SAKLA = 80, TOPLAM_SAKLA = 1000;
 const AKIS = {aralik: 2000, pencere: 30000, sinir: 5, tekrar: 120000};   // TAHMİN: istemcideki denetim.js ile aynı
 const ozet = s => { let h = 0; for (const c of s) h = (h * 31 + c.codePointAt(0)) | 0; return h.toString(36) + ':' + s.length; };
 const id = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+const TEPKILER = ['👍', '😂', '😮', '👏', '🔥'];   // istemcideki meydan-etkilesim.js TEPKILER ile aynı (✅ ❤️ puan emojisidir, /api/puan'dan gelir)
 
 export class Meydan extends DurableObject {
   constructor(ctx, env) {
@@ -32,6 +34,11 @@ export class Meydan extends DurableObject {
     // satır satır silip yazmak sınırı doldurdu (2026-12-19), bu yüzden tek satır ve yalnızca değişince ya da 5 dakikada bir yazılır.
     this.sql.exec(`CREATE TABLE IF NOT EXISTS irc_liste (id INTEGER PRIMARY KEY, nickler TEXT, t INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS irc_xp (nick_k TEXT PRIMARY KEY, xp INTEGER)`);   // IRC kişilerinin XP'si (asıl kaydı D1 irc_xp)
+    // Emoji tepkileri (Ali isteği 2026-12-22): herkes görür, yanında sayaç. Kişi başına mesaj başına tek emoji (tepki ya da puan).
+    // Puan emojileri (✅ ❤️) anonim sayılır: kimin verdiği yazılmaz (Kural 1), yalnızca sayı görünür.
+    // Meydan süsleri (2026-12-22): mesajı yazanın o anki görünen süsleri (JSON). Eski odalarda sütun sonradan eklenir.
+    try { this.sql.exec(`ALTER TABLE mesaj ADD COLUMN sus TEXT`); } catch (e) {}
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS tepki (mesaj TEXT NOT NULL, kim TEXT NOT NULL, nick TEXT, emoji TEXT NOT NULL, anonim INTEGER NOT NULL DEFAULT 0, t INTEGER, PRIMARY KEY (mesaj, kim))`);
   }
 
   // Yeni bağlantı (Worker oturumu doğruladı, kim olduğunu x-kim başlığında yolladı)
@@ -40,6 +47,8 @@ export class Meydan extends DurableObject {
     const is = istek.headers.get('x-is');
     if (is === 'bildir') return this.bildir(await istek.json());   // IRC kişisi puan aldıysa da buraya gelir (hesap 'irc:...')
     if (is === 'irc') return this.irc(await istek.json());
+    if (is === 'puan-tepki') return Response.json(this.puanTepki(await istek.json()));
+    if (is === 'sayi') return Response.json({kisi: this.kisiler().filter(k => !k.uzakta).length});   // açılış ve Keşfet: şu an burada kaç kişi var
     if (istek.headers.get('upgrade') !== 'websocket') return Response.json({ok: true, mesaj: this.sql.exec('SELECT COUNT(*) AS n FROM mesaj').one().n, bagli: this.ctx.getWebSockets().length});
     const kim = JSON.parse(decodeURIComponent(istek.headers.get('x-kim') || '%7B%7D'));
     const gx = u.searchParams.get('gx') || 'ana';
@@ -52,13 +61,59 @@ export class Meydan extends DurableObject {
       const bek = this.sql.exec(`SELECT veri FROM bekleyen WHERE hesap = ? ORDER BY t`, kim.hesap).toArray().map(r => JSON.parse(r.veri));
       if (bek.length) { sunucu.send(JSON.stringify({tip: 'bekleyen', mesajlar: bek})); this.sql.exec(`DELETE FROM bekleyen WHERE hesap = ?`, kim.hesap); }
       this.ctx.waitUntil(gunSay(this.env.DB, kim.hesap));
+      // Arkadaşları için çevrimiçi ve hangi galakside (sosyal.js). Yalnızca bağlanınca ve son sekme kapanınca yazılır.
+      this.ctx.waitUntil(this.env.DB.prepare(`INSERT INTO cevrimici (hesap_id, gx, t) VALUES (?, ?, ?) ON CONFLICT(hesap_id) DO UPDATE SET gx = excluded.gx, t = excluded.t`).bind(kim.hesap, gx, Date.now()).run().catch(() => {}));
     }
     this.kisilerYay();
     return new Response(null, {status: 101, webSocket: istemci});
   }
 
   mesajlar(balon, n) {
-    return this.sql.exec(`SELECT * FROM (SELECT * FROM mesaj WHERE balon = ? ORDER BY t DESC LIMIT ?) ORDER BY t`, balon, n).toArray().map(disari);
+    return this.tepkiEkle(this.sql.exec(`SELECT * FROM (SELECT * FROM mesaj WHERE balon = ? ORDER BY t DESC LIMIT ?) ORDER BY t`, balon, n).toArray().map(disari));
+  }
+  // Mesajlara tepkileri ekle: tep = {emoji: [nick, ...]}, anon = {emoji: sayı} (puan emojileri)
+  tepkiEkle(liste) {
+    if (!liste.length) return liste;
+    const ids = new Map(liste.map(m => [m.id, m]));
+    for (const r of this.sql.exec(`SELECT mesaj, nick, emoji, anonim FROM tepki WHERE mesaj IN (SELECT id FROM mesaj WHERE balon = (SELECT balon FROM mesaj WHERE id = ?)) ORDER BY t`, liste[0].id).toArray()) {
+      const m = ids.get(r.mesaj); if (!m) continue;
+      if (r.anonim) { m.anon = m.anon || {}; m.anon[r.emoji] = (m.anon[r.emoji] || 0) + 1; }
+      else { m.tep = m.tep || {}; (m.tep[r.emoji] = m.tep[r.emoji] || []).push(r.nick); }
+    }
+    return liste;
+  }
+  // Emoji tepkisi (canlı): herkes görür. Kendi mesajına verilmez; aynı mesaja ikinci emoji (tepki ya da puan) verilmez.
+  async tepkiAl(ws, a, v) {
+    const geri = text => ws.send(JSON.stringify({tip: 'tepkiHata', mesaj: v.mesaj, emoji: v.emoji, text}));
+    if (a.misafir) return geri('Emoji vermek için kayıt ol.');
+    const emoji = String(v.emoji || '');
+    if (!TEPKILER.includes(emoji)) return geri('Bu emoji verilemez.');
+    const m = this.sql.exec(`SELECT id, hesap FROM mesaj WHERE id = ?`, String(v.mesaj || '')).toArray()[0];
+    if (!m) return geri('Mesaj bulunamadı.');
+    if (m.hesap === a.hesap) return geri('Kendi mesajına emoji gönderemezsin.');
+    // Bu mesaja puan (✅ ❤️) verdiyse tepki veremez (tek emoji kuralı). Puan D1'de; oda kaydı da kontrol edilir.
+    const puan = await this.env.DB.prepare('SELECT 1 FROM puan WHERE veren = ? AND mesaj = ?').bind(a.hesap, m.id).first().catch(() => null);
+    if (puan) return geri('Bu mesaja emoji verdin. Her mesaja bir emoji verilir ve değiştirilemez.');
+    const yazilan = this.sql.exec(`INSERT OR IGNORE INTO tepki (mesaj, kim, nick, emoji, anonim, t) VALUES (?, ?, ?, ?, 0, ?)`, m.id, a.hesap, a.nick, emoji, Date.now()).rowsWritten;
+    if (!yazilan) return geri('Bu mesaja emoji verdin. Her mesaja bir emoji verilir ve değiştirilemez.');
+    this.yay({tip: 'tepki', mesaj: m.id, emoji, nick: a.nick}, ws);
+  }
+  // Worker'dan (/api/puan): puan emojisi için yer ayır, puan olmazsa bırak, olursa herkese yay (anonim sayaç)
+  puanTepki(v) {
+    const mesaj = String(v.mesaj || ''), kim = String(v.hesap || ''), emoji = String(v.emoji || '');
+    if (v.is === 'ayir') {
+      if (!this.sql.exec(`SELECT 1 FROM mesaj WHERE id = ?`, mesaj).toArray().length) return {ok: true, yok: true};   // mesaj odadan silinmiş: sınır yalnızca D1'de
+      const n = this.sql.exec(`INSERT OR IGNORE INTO tepki (mesaj, kim, nick, emoji, anonim, t) VALUES (?, ?, NULL, ?, 1, ?)`, mesaj, kim, emoji, Date.now()).rowsWritten;
+      return n ? {ok: true} : {ok: false, hata: 'Bu mesaja emoji verdin. Her mesaja bir emoji verilir ve değiştirilemez.'};
+    }
+    if (v.is === 'birak') { this.sql.exec(`DELETE FROM tepki WHERE mesaj = ? AND kim = ? AND anonim = 1`, mesaj, kim); return {ok: true}; }
+    if (v.is === 'yay') { this.yay({tip: 'tepki', mesaj, emoji, nick: null}); return {ok: true}; }
+    return {ok: false};
+  }
+  // Eski mesajları ve onların tepkilerini sil (oda en fazla TOPLAM_SAKLA mesaj tutar)
+  kirp() {
+    this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);
+    this.sql.exec(`DELETE FROM tepki WHERE mesaj NOT IN (SELECT id FROM mesaj)`);
   }
   // Balon açık mı? İstemcideki life() ile aynı hesap
   acikMi(b, simdi = Date.now()) {
@@ -81,7 +136,7 @@ export class Meydan extends DurableObject {
   }
   kisiler(haric) {
     const gor = new Map();
-    for (const ws of this.ctx.getWebSockets()) { if (ws === haric) continue; const a = ws.deserializeAttachment(); if (a && !a.misafir) gor.set(a.hesap, {nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, unvan: a.unvan || ''}); }
+    for (const ws of this.ctx.getWebSockets()) { if (ws === haric) continue; const a = ws.deserializeAttachment(); if (a && !a.misafir) gor.set(a.hesap, {nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, unvan: a.unvan || '', sus: a.sus || null}); }
     for (const p of this.ircKisileri()) gor.set('irc:' + p.nick, {nick: p.nick, irk: p.irk, av: p.av, xp: p.xp, unvan: '', irc: true});
     for (const u of this.uzaktakiler()) if (!gor.has(u.hesap)) gor.set(u.hesap, {nick: u.nick, irk: u.irk, av: u.av, xp: u.xp, unvan: u.unvan || '', uzakta: true, bitis: u.bitis, notu: u.notu || ''});
     return [...gor.values()];
@@ -100,6 +155,7 @@ export class Meydan extends DurableObject {
   async webSocketMessage(ws, veri) {
     let v; try { v = JSON.parse(veri); } catch (e) { return; }
     const a = ws.deserializeAttachment();
+    if (v.tip === 'tepki') return this.tepkiAl(ws, a, v);
     if (v.tip !== 'yaz') return;
     const hata = text => ws.send(JSON.stringify({tip: 'hata', text, gecici: v.gecici}));
     if (a.misafir) return hata('Yazmak için kayıt ol.');
@@ -127,14 +183,15 @@ export class Meydan extends DurableObject {
     const yanit = v.yanit && typeof v.yanit === 'object' ? JSON.stringify({id: String(v.yanit.id || '').slice(0, 40), from: String(v.yanit.from || '').slice(0, 20), text: String(v.yanit.text || '').slice(0, 120)}) : null;
     // Hangi yere gider: konusu açık bir balondaysa oraya, yoksa Genel akışa
     const acik = k ? this.acikBalonlar().find(b => b.k === k) : null;
-    const m = {id: id(), hesap: a.hesap, nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, metin, t: simdi, k, balon: acik ? acik.id : 'genel', yanit};
-    this.sql.exec(`INSERT INTO mesaj (id, hesap, nick, irk, av, xp, metin, t, k, balon, yanit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      m.id, m.hesap, m.nick, m.irk, m.av, m.xp, m.metin, m.t, m.k, m.balon, m.yanit);
+    const m = {id: id(), hesap: a.hesap, nick: a.nick, irk: a.irk, av: a.av, xp: a.xp, metin, t: simdi, k, balon: acik ? acik.id : 'genel', yanit, sus: a.sus ? JSON.stringify(a.sus) : null};
+    this.sql.exec(`INSERT INTO mesaj (id, hesap, nick, irk, av, xp, metin, t, k, balon, yanit, sus) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      m.id, m.hesap, m.nick, m.irk, m.av, m.xp, m.metin, m.t, m.k, m.balon, m.yanit, m.sus);
     this.yay({tip: 'mesaj', m: disari(m), gecici: undefined}, ws);
     ws.send(JSON.stringify({tip: 'mesaj', m: disari(m), gecici: v.gecici}));
     // Puanlama mesajı bulabilsin diye D1'e de yaz (Kural 1)
-    this.ctx.waitUntil(this.env.DB.prepare('INSERT INTO mesaj (id, hesap_id, yer, metin, zaman) VALUES (?, ?, ?, ?, ?)').bind(m.id, m.hesap, a.gx || 'ana', metin, simdi).run().catch(e => console.log('D1 mesaj', e.message)));
-    if (alt) return this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);   // yeraltında ödül, sayaç, balon yok
+    const baslik = acik ? acik.baslik : null;   // Geçmiş sayfası hangi balonda yazdığını gösterir
+    this.ctx.waitUntil(this.env.DB.prepare('INSERT INTO mesaj (id, hesap_id, yer, metin, zaman, balon, baslik) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(m.id, m.hesap, a.gx || 'ana', metin, simdi, m.balon, baslik).run().catch(e => console.log('D1 mesaj', e.message)));
+    if (alt) return this.kirp();   // yeraltında ödül, sayaç, balon yok
     if (!a.xp) this.ctx.waitUntil(this.ilkOdul(ws, a.hesap));   // Kural 7: ilk mesaj level 1
     if (m.balon === 'genel' && k) this.balonKontrol(k, kAd, simdi);
     // İlerleme sayaçları ve uzaktakilere bırakılan mesajlar
@@ -151,7 +208,7 @@ export class Meydan extends DurableObject {
       const yer = m.balon === 'genel' ? 'Genel' : ((this.sql.exec(`SELECT baslik FROM balon WHERE id = ?`, m.balon).toArray()[0] || {}).baslik || 'Balon');
       this.sql.exec(`INSERT INTO bekleyen (id, hesap, veri, t) VALUES (?, ?, ?, ?)`, m.id, u.hesap, JSON.stringify({id: m.id, from: a.nick, text: metin, t: simdi, yer, balon: m.balon, gx: a.gx || 'ana'}), simdi);
     }
-    this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);
+    this.kirp();
   }
 
   // Genel akışta aynı konuyu son 60 dakikada KONU_ESIK (şimdilik 2) farklı kişi konuştuysa balonu aç, o konudaki mesajları taşı
@@ -168,7 +225,9 @@ export class Meydan extends DurableObject {
   async ilkOdul(ws, hesap) {
     const r = await this.env.DB.prepare('UPDATE karakter SET xp = ?, gp = gp + ? WHERE hesap_id = ? AND xp = 0 RETURNING xp').bind(xpFor(1), GP_PER_LEVEL, hesap).first().catch(() => null);
     const a = ws.deserializeAttachment(); if (a) { a.xp = r ? r.xp : (a.xp || 1); ws.serializeAttachment(a); }
-    if (r) { try { ws.send(JSON.stringify({tip: 'puan', xp: r.xp, ilk: true})); } catch (e) {} this.kisilerYay(); }
+    // İlk mesaj yıldız tozu (Kural 7): hesap başına bir kez, sunucuda (toz.js). Toz artık tarayıcıda tutulmuyor.
+    const t = r ? await ilkMesajTozu(this.env.DB, hesap, ILK_TOZ).catch(() => null) : null;
+    if (r) { try { ws.send(JSON.stringify({tip: 'puan', xp: r.xp, ilk: true, toz: t && t.eklendi ? t.toz : undefined, tozKazanc: t && t.eklendi ? t.miktar : 0})); } catch (e) {} this.kisilerYay(); }
   }
   // Worker'dan: biri puan aldı → kişiye yeni XP'sini bildir, listede level güncellensin
   bildir(v) {
@@ -204,7 +263,7 @@ export class Meydan extends DurableObject {
       this.ctx.waitUntil(this.env.DB.prepare('INSERT INTO mesaj (id, hesap_id, yer, metin, zaman) VALUES (?, ?, ?, ?, ?)').bind(m.id, m.hesap, v.gx || 'ana', metin, m.t).run().catch(e => console.log('D1 irc mesaj', e.message)));
       eklenen++;
     }
-    if (eklenen) this.sql.exec(`DELETE FROM mesaj WHERE id IN (SELECT id FROM mesaj ORDER BY t DESC LIMIT -1 OFFSET ?)`, TOPLAM_SAKLA);
+    if (eklenen) this.kirp();
     if (Array.isArray(v.kisiler)) {   // köprü 5 dakikada bir tazeler; 15 dakika haber gelmezse liste boş sayılır
       const liste = [...new Set(v.kisiler.slice(0, 300).map(ircAd).filter(Boolean))];
       const json = JSON.stringify(liste), eski = this.ircListeOku(true), simdi = Date.now();
@@ -263,6 +322,8 @@ export class Meydan extends DurableObject {
   async webSocketClose(ws) {
     try { ws.close(); } catch (e) {}
     const a = ws.deserializeAttachment();
+    if (a && a.hesap && !this.ctx.getWebSockets().some(w => w !== ws && (w.deserializeAttachment() || {}).hesap === a.hesap))
+      this.ctx.waitUntil(this.env.DB.prepare('DELETE FROM cevrimici WHERE hesap_id = ? AND gx = ?').bind(a.hesap, a.gx || 'ana').run().catch(() => {}));
     // Kalıcı varlık: son sekmesi de kapandıysa kademesindeki süre kadar uzakta görünür
     if (a && a.hesap && a.gx !== YERALTI && a.kv && a.kv.uzakta && !this.ctx.getWebSockets().some(w => w !== ws && (w.deserializeAttachment() || {}).hesap === a.hesap)) {
       const bitis = Date.now() + a.kv.uzakta * 60e3;
@@ -289,4 +350,5 @@ function ircKisi(ad, xp = 0) {
 }
 
 // İstemciye giden mesaj: hesap kimliği gitmez
-const disari = m => ({id: m.id, nick: m.nick, irk: m.irk, av: m.av, xp: m.xp, text: m.metin, t: m.t, k: m.k, balon: m.balon, yanit: m.yanit ? JSON.parse(m.yanit) : null, irc: String(m.hesap || '').startsWith('irc:') || undefined});
+const disari = m => ({id: m.id, nick: m.nick, irk: m.irk, av: m.av, xp: m.xp, text: m.metin, t: m.t, k: m.k, balon: m.balon, yanit: m.yanit ? JSON.parse(m.yanit) : null, irc: String(m.hesap || '').startsWith('irc:') || undefined,
+  sus: m.sus ? JSON.parse(m.sus) : undefined});

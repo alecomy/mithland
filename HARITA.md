@@ -269,3 +269,20 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 - Başkasının kartında (`kart.js`, `kartIslerHTML` / `kartIslerBagla`): **Mesaj gönder** (özel sohbet açıksa oraya, değilse meydanda "isim, " ile seslenir), **Özel mesaj daveti** (Lv 11; bekleyen davet, gelen davet ve yeraltı durumuna göre değişir), **Engelle / Engeli kaldır** (sunucuda: mesajları gizlenir, özel sohbet ve arkadaşlık kapanır). Kendi kartında görünmez.
 - IRC kişileri (`irc: true`, sunucu/meydan.js): köprü tek yönlü olduğu için Mesaj gönder ve davet kapalı; Engelle yalnızca bu tarayıcıda mesajlarını gizler (`S.ircEngel`).
 - Meydanda resim gönderme kapalı, özel mesajda açık: `katki-hediye.js` içinde `MEYDAN_RESIM = false`. Açmak için `true` yap.
+
+## Yol haritası işleri (Ali isteği, 2026-12-22)
+- **Yıldız tozu tek kaynak sunucu** (`sunucu/toz.js`, istemci `js/cekirdek/cuzdan.js`): canlıda toz, gelişim puanı, Mağaza eşyaları ve takılanlar sunucuda (`karakter.toz`, `gp`, `giyim`; tablolar `toz_kayit`, `esya`). Her sayfa açılışında `/api/ben` cüzdanı getirir, `cuzdanIsle()` ekrana yazar. Oyun sonu `/api/oyun/bitti` (oyun tozu günde 60, günlük toplama 40), Mağaza `/api/magaza/al` ve `/api/magaza/giy`, ilk mesaj tozu `meydan.js ilkOdul`. Tarayıcıdaki eski toz bir kez, en fazla 300 (TAHMİN, `AKTARIM_UST`), `/api/toz/aktar` ile hesaba geçer. Fiyatlar `sunucu/kurallar.js` `MAGAZA` ile istemcideki `SHOP_DUST`, `SHOP_GP`, `SHOP_SUS` aynı olmalı. Deneme kopyasında ve misafirde eski yerel akış sürer.
+- **Haftalık skor tablosu** (`skor` tablosu, `/api/skor`, istemci `js/sayfalar/oyun-skor.js`): canlıda örnek veri yok, gerçek oyuncuların bu haftaki en iyi skoru. Pazartesi 00:00 (Türkiye) yenilenir.
+- **Küçük avatarlar**: `gorseller/avatar-kucuk/*.webp` (128 px, ~7 KB). `av()` 128 px'e kadar bunları kullanır, kart asıl PNG'yi.
+- **Emojiler herkese** (`sunucu/meydan.js` `tepki` tablosu, `tepkiAl`, `puanTepki`): tepki odaya gider, herkes görür; ✅ ❤️ puanı anonim sayaç olarak görünür. Tek emoji kuralı sunucuda da var.
+- **Şu an kaç kişi** (`/api/sayilar`, 60 sn önbellek): açılış sayfasında "Şu an meydanda N kişi", Keşfet'te her galaksinin sayısı. Galaksi listesi `sunucu/index.js` `SAYILAN_GX` (galaksiler.js `GX` ile aynı tut).
+- **Bot dosyaları canlıda yüklenmez**: sayfalar `js/cekirdek/deneme-yukle.js`'i yükler; o, yalnızca deneme kopyasında (file://) `botlar.js`, `bot-zeka.js` ve `sohbetler/` dosyalarını ekler. Yeni bot dosyası bu listeye yazılır. `alintiAl()` `mesaj.js`'e taşındı.
+- **Kökte simgeler**: `favicon.ico`, `apple-touch-icon.png`, `apple-touch-icon-precomposed.png` (saatte yüzlerce 404'ün olası kaynağı).
+- **CSP** (`_headers`): yalnızca site, Google yazı tipleri ve Google girişi. Yeni bir dış adres eklenirse oraya da yazılmalı.
+- **Arkadaş durumu** (`cevrimici` tablosu, `meydan.js` bağlanınca yazar, son sekme kapanınca siler): Kişiler'de arkadaşın çevrimiçi mi ve hangi galakside. Yeraltındaysa yalnızca "Çevrimiçi".
+- **Özel sohbet**: resim (Lv 15, `ozel_resim` tablosu, `/api/ozel/resim`, meydanda resim yine kapalı), "Görüldü" (`/api/ozel/okudu`, `karsiOkudu`), "yazıyor…" (`/api/ozel/yaziyor`, kutu üzerinden anlık, saklanmaz).
+- **Geçmiş sunucudan** (`sunucu/gecmis.js`, `/api/gecmis`): son 30 günde yazdığın galaksi ve balonlar, her cihazda aynı. D1 `mesaj` tablosuna `balon`, `baslik` sütunları eklendi.
+- **Meydan süsleri** (`js/cekirdek/susler.js`): balon çerçevesi, nick rengi, galaksi süsü; Mağaza'dan tozla. Meydanda herkes görür (mesajla ve kişi listesiyle `sus` gider).
+- **Profil kartını paylaş** (`js/sayfalar/profil-kart.js`): kartın 1200×630 resmi tarayıcıda çizilir; telefonda paylaşım menüsü, bilgisayarda indirme.
+- **Şifremi unuttum**: `/api/durum` artık `kurtarma` döner; e-posta gönderimi (`wrangler.jsonc` `send_email`) açılınca düğme kendiliğinden görünür.
+- Şema 12 (`veritabani.js`), sunucu 3.9.0, sw.js mithland-v43.

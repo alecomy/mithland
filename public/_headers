@@ -1,18 +1,24 @@
 # Güvenlik başlıkları (Ali onayı 2026-12-20). Cloudflare statik dosya sunucusu bu dosyayı okur, siteye yayınlanmaz.
+# İçerik güvenlik politikası (CSP, Ali isteği 2026-12-22): sayfa yalnızca kendi dosyalarını, Google yazı tiplerini ve Google girişini yükler.
+# Satır içi script ve stil kullanıldığı için 'unsafe-inline' açık. Yeni bir dış adres (ör. başka bir yazı tipi ya da analiz aracı) eklersen buraya da yaz.
+# Bir şey bozulursa tarayıcı konsolunda "Content Security Policy" uyarısı çıkar; geçici çözüm bu satırı silmek.
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' wss://mithland.com https://accounts.google.com/gsi/; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
 # Şanslı Yonca slot oyunu oyunlar.html içinde çerçeveyle açılır (Ali isteği 2026-12-21): yalnızca aynı siteden çerçeveye izin.
 # Cloudflare .html uzantısını kaldırıp /oyunlar/slot-3900 adresine yönlendirir; kural asıl adres olan uzantısız yola yazılmalı.
 # frame-ancestors 'self' tarayıcıda X-Frame-Options'tan önce gelir: dış siteler yine çerçeveleyemez.
 /oyunlar/slot-3900
   ! X-Frame-Options
+  ! Content-Security-Policy
   X-Frame-Options: SAMEORIGIN
-  Content-Security-Policy: frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' wss://mithland.com https://accounts.google.com/gsi/; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 /oyunlar/slot-3900.html
   ! X-Frame-Options
+  ! Content-Security-Policy
   X-Frame-Options: SAMEORIGIN
-  Content-Security-Policy: frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' wss://mithland.com https://accounts.google.com/gsi/; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'

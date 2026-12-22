@@ -3,7 +3,7 @@ function sayfaCiz(main) {
   const sub = S.ksub || 'fr', L = levelOf(S.me.xp), F = fr();
   const met = [...new Set(S.balloons.filter(b => b.msgs.some(m => m.from === S.me.nick)).flatMap(b => b.msgs.map(m => m.from)))].filter(n => bot(n) && !F[n]);
   const sug = met.length ? met : (CANLI ? (S.canliKisiler || []) : S.bots.map(b => b.nick)).filter(n => !F[n] && n !== S.me.nick && S.dm[n]?.st !== 'blocked');
-  const row = (n, acts) => { const p = bot(n); return `<li>${`<button class="avb" data-card="${esc(n)}" aria-label="${esc(n)} kartını aç">${av(p.race, p.av, 36)}</button>`}<span style="flex:1">${esc(n)} ${badge(levelOf(p.xp))}${clanOf(n) ? `<br><span class="note">${esc(clanOf(n))} klanı</span>` : ''}</span>${acts}</li>`; };
+  const row = (n, acts) => { const p = bot(n); return `<li>${`<button class="avb" data-card="${esc(n)}" aria-label="${esc(n)} kartını aç">${av(p.race, p.av, 36)}</button>`}<span style="flex:1">${esc(n)} ${badge(levelOf(p.xp))}${F[n] === 'friend' ? arkadasDurum(p) : ''}${clanOf(n) ? `<br><span class="note">${esc(clanOf(n))} klanı</span>` : ''}</span>${acts}</li>`; };
   const nIn = Object.values(F).filter(v => v === 'in').length;
   let body = '';
   if (sub === 'fr') body = friends().length ? `<ul class="list">${friends().map(n => row(n, `<button class="rate" data-call="${n}">Seslen</button><button class="rate" data-rm="${n}">Çıkar</button>`)).join('')}</ul>` : `<p class="note">Henüz arkadaşın yok. “Arkadaş edin” bölümüne bak${CANLI ? '' : ' ya da meydanda sohbet et; sohbet ettiğin kişiler istek gönderebilir'}.</p>`;

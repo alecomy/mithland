@@ -124,3 +124,4 @@
 @keyframes com{0%{transform:translate(-120px,-60px);opacity:0}20%{opacity:1}70%,100%{transform:translate(420px,150px);opacity:0}}
 .kisl{margin:0}
 .btns.kisl .btn{min-height:40px;padding:8px 16px;font-size:14px}
+.sus-onizle{display:inline-block;width:14px;height:10px;border:2px solid;border-radius:4px;vertical-align:middle}

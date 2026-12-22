@@ -52,6 +52,11 @@
   @media (max-aspect-ratio:1/1){.kp::after{background-image:url(gorseller/kapak-dikey.jpg)}.alt{padding-bottom:calc(4vh + env(safe-area-inset-bottom))}}
   /* Bilgisayar görünümü: yan şeritte son yazılar ve üstte menü. Telefonda gizli (bağlantılar alttaki küçük yazıda). */
   .site-menu,.son-yazilar{display:none}
+  /* Telefonda da (Ali isteği 2026-12-22): şu an meydanda kaç kişi var ve en yeni yazı, düğmelerin altında küçük yazıyla */
+  .canli-sayi{margin:0;color:#F7E2B5;text-shadow:0 1px 6px #000;font-size:14px;font-weight:600}
+  .canli-sayi i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5BE38A;margin-right:6px;box-shadow:0 0 8px #5BE38A}
+  .son-tel{margin:0;font-size:13px;text-shadow:0 1px 6px #000;max-width:320px;text-align:center}
+  .son-tel a{color:#F7D88A}
   @media (min-width:1100px) and (min-aspect-ratio:1/1){
     .site-menu{display:flex;position:fixed;top:18px;right:24px;gap:18px;z-index:3;font-size:15px}
     .site-menu a{color:#E9E3FF;text-decoration:none;text-shadow:0 1px 6px #000}
@@ -64,6 +69,7 @@
     .son-yazilar a{color:#F7E2B5;text-decoration:none;font-weight:600}
     .son-yazilar a:hover{color:#F7D88A}
     .son-yazilar .tum{display:inline-block;margin-top:4px;color:#B9AEFF;font-weight:400}
+    .son-tel{display:none}
   }
 </style>
 <!-- Açılış: Mithland kapak görseli (gorseller/kapak-yatay.jpg, dikey ekranda kapak-dikey.jpg). Oturum açıksa kısa süre sonra meydana geçer;
@@ -78,7 +84,10 @@
   </div>
   <div class="orta-dugme alt" id="orta"><button class="b" id="katil">Evrene katıl</button></div>
   <div class="alt" id="alt">
+    <p class="canli-sayi" id="sayi" hidden></p>
     <button class="g" id="misafir">Misafir olarak izle</button>
+    <!-- EN YENİ YAZI (telefonda): yeni yazıda bu satırı, aşağıdaki "Son yazılar" şeridini, yazilar/index.html ve sitemap.xml'i güncelle -->
+    <p class="son-tel">Son yazı: <a href="/yazilar/yeni-nesil-sohbet-nedir">Yeni nesil sohbet nedir? Eski sohbet sitelerinden farkı</a></p>
     <p class="n">Yeni nesil Türkçe sohbet sitesi · deneme sürümü<br><a href="/hakkinda" style="color:#F7D88A">Mithland nedir?</a> · <a href="/yazilar/" style="color:#F7D88A">Yazılar</a></p>
   </div>
 </div>
@@ -102,6 +111,12 @@ else {
   document.getElementById('katil').onclick = () => git(karakter ? '' : 'gso-kayit');
   document.getElementById('misafir').onclick = () => git('gso-misafir');
   document.getElementById('alt').classList.add('on'); document.getElementById('orta').classList.add('on');
+  // Şu an meydanda kaç kişi var (sunucu 60 sn'de bir sayar). Çift tıklayarak açılan kopyada sunucu yok, satır gizli kalır.
+  if (location.protocol === 'https:' || location.hostname === 'localhost') fetch('/api/sayilar').then(r => r.json()).then(v => {
+    if (!v || !v.toplam) return;
+    const el = document.getElementById('sayi');
+    el.innerHTML = `<i aria-hidden="true"></i>Şu an meydanda ${v.toplam} kişi sohbet ediyor`; el.hidden = false;
+  }).catch(() => {});
 }
 </script>
 </body>

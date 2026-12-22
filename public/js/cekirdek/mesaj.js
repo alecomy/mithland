@@ -15,3 +15,5 @@ function post(b, m) {
   return m;
 }
 function sysNote(b, text, warn) { b.msgs.push({id:'m'+(S.seq++), sys:true, warn, text, t:now(), only:true}); }
+// Alıntı: mesajın ilk 6 kelimesi (Yanıtla ve bot cevapları). Canlıda da kullanılır, bu yüzden bot-zeka.js'te değil burada.
+const alintiAl = text => { const w = text.replace(/\s+/g, ' ').trim().split(' '); return w.slice(0, Math.min(w.length, 6)).join(' ').replace(/[?!.,]+$/, '') + (w.length > 6 ? '…' : ''); };

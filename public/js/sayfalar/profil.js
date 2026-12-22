@@ -12,7 +12,7 @@ function sayfaCiz(main) {
         <div class="row"><span>Level ${L} · %${Math.floor(pct)} tamamlandı</span><span>${L >= MAXL ? 'En üst level' : `Level ${L+1}'e ${nf(z - S.me.xp)} XP kaldı`}</span></div>
         <div class="bar"><i style="width:${pct}%"></i></div>
       </div>
-      <div class="btns" style="margin-top:14px"><button class="btn" id="cardBtn">Kartımı tam ekran gör</button><button class="btn ghost" id="logout">Çıkış yap</button></div>
+      <div class="btns" style="margin-top:14px"><button class="btn" id="cardBtn">Kartımı tam ekran gör</button><button class="btn ghost" id="kartPaylas">Kartımı paylaş</button><button class="btn ghost" id="logout">Çıkış yap</button></div>
     </div>
     <div class="stats">
       <div class="stat"><span>Aldığın puan</span><b>${S.me.recv}</b></div>
@@ -34,6 +34,7 @@ function sayfaCiz(main) {
   bindSub(); gorevBagla(main); nickBagla();
   $('openCard').onclick = () => openCard();
   $('cardBtn').onclick = () => openCard();
+  $('kartPaylas').onclick = () => kartPaylas($('kartPaylas'));   // profil-kart.js: kartın resmi, paylaş ya da indir
   $('logout').onclick = () => {   // yalnızca nick'le açılan hesapta çıkış hesabı kaybettirir: iki kez sor
     const b = $('logout');
     if (cihazaBagli() && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Çıkarsan bu hesaba bir daha giremezsin. Emin misin? Tekrar bas'; return; }

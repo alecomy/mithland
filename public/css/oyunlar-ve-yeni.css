@@ -31,3 +31,7 @@ body:has(.veil:not([hidden])) .toasts,body:has(.cardv:not([hidden])) .toasts{top
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (orientation:landscape) and (max-height:520px){.cols{grid-auto-columns:minmax(260px,1fr);padding:8px}.col{max-height:calc(var(--app-h,100dvh) - 175px)}.col .msgs{padding:6px}}
 .sk .oyun-gorsel{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#0E1330}   /* Oyunlar kartı görseli: gorseller/oyunlar/oyun-<id>.jpg */
+/* Keşfet: galakside şu an kaç kişi var (2026-12-22) */
+.gx-sayi:empty{display:none}
+.gx-sayi{color:var(--gold)}
+.gx-canli{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5BE38A;margin-right:5px;vertical-align:middle;box-shadow:0 0 6px #5BE38A}
