@@ -16,7 +16,7 @@ Uygulama her bölümü ayrı bir HTML sayfasında açar. Kod kısa JavaScript do
 
 ## Telefon ve ana ekrana kurulum (PWA)
 - `manifest.json`: uygulama adı, renkler, simgeler. `simge/` klasörü: Mithland simgeleri (192, 512, maskable, apple-touch-icon, favicon). Görseller klasöründen ayrıdır.
-- `sw.js`: çevrimdışı önbellek. Dosya ekler ya da çıkarırsan içindeki `DOSYALAR` listesini ve `SURUM` değerini güncelle.
+- `sw.js`: çevrimdışı önbellek. Dosya ekler ya da çıkarırsan içindeki `DOSYALAR` listesini güncelle. `SURUM` yayında içerikten kendiliğinden hesaplanır (arac/yayin-uret.mjs).
 - `js/cekirdek/pwa.js`: service worker kaydı (yalnızca HTTPS ya da localhost, çerçeve dışında) ve klavye açılınca ekran yüksekliğini ayarlama. Her sayfada ilk script.
 - `index.html`: 0,9 sn Mithland açılış ekranı, sonra yönlendirme.
 - Ana ekrana uygulama olarak kurmak için klasör bir HTTPS adresinde yayında olmalı (ör. GitHub Pages, Netlify). claude.ai önizlemesinde ve çift tıklayarak açınca kurulum ve çevrimdışı çalışmaz, uygulama yine çalışır.
@@ -42,25 +42,27 @@ Her uygulama sayfasının yapısı aynı: üstte ortak kabuk HTML'i, sonra `cons
 | Dosya | Ne yapar | Kural |
 |---|---|---|
 | ayarlar.js | Sabitler ve sayılar (XP eğrisi, günlük sınırlar, ölçütler, ırklar), küçük yardımcılar (`$`, `esc`, `now`) | 1, 4, 11 |
-| yasakli-kelimeler.js | **Ali'nin düzenleyeceği liste**: `KUFUR`, `CINSEL`, `ISTISNA` (masum kelimeler), `KISALTMA` (slm, tşk gibi) | 5 |
-| karaliste.js | **Ali'nin kara listesi** (karaliste.txt, 696 kelime, tam kelime eşleşir) ve `KARALISTE_MASUM`: listede olup engellenmeyen masum kelimeler, nedenleriyle. Yalnızca veri olduğu için 120 satırı geçer | 5 |
-| denetim.js | `yasakBul()`: küfür/cinsel içerik (hileli yazımlar dahil), `anlamKontrol()`: tek harf ve anlamsız mesaj, `akisKontrol()`: flood ve tekrar, `botTemiz()`: bot mesajlarının denetimi; eşik sayıları en üstte | 5 |
-| denetim-ek.js | `icerikBul()`: her mesajın içerik kontrolü. Telefon, e-posta, adres (`kisiselBul`), link (`linkBul`), tehdit (`tehditBul`), 18 yaş altı beyanı ve çocukların korunması. Sonuç: kapat, inceleme, mahkeme, uyarı ya da yalnızca engel | 5, 6, 20.1 |
+| yasakli-kelimeler.js | **Siteye gitmez.** **Ali'nin düzenleyeceği liste**: `KUFUR`, `CINSEL`, `ISTISNA` (masum kelimeler), `KISALTMA` (slm, tşk gibi) | 5 |
+| karaliste.js | **Siteye gitmez.** **Ali'nin kara listesi** (karaliste.txt, 696 kelime, tam kelime eşleşir) ve `KARALISTE_MASUM`: listede olup engellenmeyen masum kelimeler, nedenleriyle. Yalnızca veri olduğu için 120 satırı geçer | 5 |
+| denetim.js | **Siteye gitmez.** `yasakBul()`: küfür/cinsel içerik (hileli yazımlar dahil), `anlamKontrol()`: tek harf ve anlamsız mesaj, `akisKontrol()`: flood ve tekrar, `botTemiz()`: bot mesajlarının denetimi; eşik sayıları en üstte | 5 |
+| denetim-ek.js | **Siteye gitmez.** `icerikBul()`: her mesajın içerik kontrolü. Telefon, e-posta, adres (`kisiselBul`), link (`linkBul`), tehdit (`tehditBul`), 18 yaş altı beyanı ve çocukların korunması. Sonuç: kapat, inceleme, mahkeme, uyarı ya da yalnızca engel | 5, 6, 20.1 |
 | avatar.js | `av()`: avatar resmi, `badge()`: level rozeti | 2, 7 |
 | konular.js | Botlar, ana galaksinin konuları ve anahtar kelimeleri, balon eşiği (5 kişi), balon ömrü | 8 |
 | js/sohbetler/*.js | Ana galaksinin 6 konusunun 50 adımlık bot sohbetleri (`SENARYO.<id>`), konular.js'den hemen sonra yüklenir | 8 |
 | durum.js | `S` nesnesi: oluşturma, yükleme, kaydetme; balon yaşam döngüsü, günlük sıfırlama | 8 |
 | gorsel.js | `IMG()`: gorseller/ klasöründen resim adresi, `arkaplanAyarla()` (dikeyde -dikey.jpg varsa o), `toast()` bildirimi | - |
 | xp.js | `addXP()`: XP ekleme, level atlama, gelişim puanı | 4, 17 |
-| puan.js | `applyRating()`: ağırlıklı puan, günlük, kişi, karşılıklı ve klan sınırları | 1, 15 |
+| puan.js | **Siteye gitmez.** Deneme kopyasında `applyRating()`: ağırlıklı puan, günlük, kişi, karşılıklı ve klan sınırları ve sayıları. Canlıda `sunucu/puan.js` | 1, 15 |
 | botlar.js | Zamanlayıcı: her tıkta bir bot sohbeti bir adım ilerler, botlar birbirini puanlar | - |
 | mesaj.js | `ekle()`: mesajı koyar ve konusunu okutur, `post()`: ekler ve ekranı yeniler | - |
-| konu-oku.js | `konuOku()`: mesajın konusunu bulur, `genelB()`: galaksinin Genel akışı, `balonKontrol()`: 5 kişi eşiği ve balon açma, `sohbetAdim()`: bot sohbetini bir adım ilerletir | 8 |
+| konu-oku.js | `genelB()`: galaksinin Genel akışı, `hedefB()`: konusu açık balon | 8 |
+| konu-deneme.js | **Siteye gitmez.** Deneme kopyasında `konuOku()`: mesajın konusunu bulur, `balonKontrol()`: eşik ve balon açma, `sohbetAdim()`: bot sohbeti. Canlıda `sunucu/meydan.js` `konuBul()` | 8 |
+| konu-kelimeler.js | **Siteye gitmez.** `KONU_KW`: konuların anahtar kelimeleri (sunucu buradan kopyalar) | 8 |
 | puanla.js | "Puanla" penceresi | 1 |
 | kart-gorunum.js | Kart resmi, sahne, eşya fiyatları, başarımlar | 11, 16, 17 |
 | kart.js | Tam ekran karakter kartını açma/kapama | - |
 | oyun-veri.js | Oyun listesi, toz ödülleri, skor tablosu verisi | 16 |
-| galaksiler.js | Galaksiler, kapılar, ışınlanma, galaksi konuları ve anahtar kelimeleri (`GX_KW`); her galaksinin rengi/simgesi (`GX_RENK`, `GX_SIMGE`), tema (`setSky`) ve varış ekranı (`varisGoster`) | 3, 18, 19 |
+| galaksiler.js | Galaksiler, kapılar, ışınlanma, galaksi konuları (anahtar kelimeleri: konu-kelimeler.js); her galaksinin rengi/simgesi (`GX_RENK`, `GX_SIMGE`), tema (`setSky`) ve varış ekranı (`varisGoster`) | 3, 18, 19 |
 | kisiler.js | Arkadaşlık ve klan verisi | 15, 22 |
 | moderasyon.js | `moderate()`: her mesajın kapısı, `kucukIhlal()`: uyarı ve 3. ihlalde ceza, galaktik mahkeme, kademeli yaptırım | 5, 6, 13 |
 | sikayet.js | `report()`: şikâyet, ilk inceleme; şikâyet sınırları, yaygın şikâyetçi, asılsız şikâyet cezası (sayılar en üstte, TAHMİN) | 13.1 |
@@ -89,8 +91,8 @@ gorseller/ klasörü. Adlar ve ölçüler: **gorseller/GORSELLER-BENIOKU.md**. B
 ## Sık yapılan işler
 - **Yasaklı kelime eklemek/çıkarmak**: kökle yakalanacaklar `js/cekirdek/yasakli-kelimeler.js`, tam kelime listesi `js/cekirdek/karaliste.js`. Masum bir kelime yanlışlıkla takılıyorsa `KARALISTE_MASUM` ya da `ISTISNA` listesine ekle. Not: Türkçe harfsiz yazınca iki kelime aynı olabilir (dölü = dolu), bu yüzden dölü masum listesinde. Ali kararı: am, kaşar, oğlan, oğlancı, meme, mal, anan yasak. Birlikte yazılınca serbest kalan ifadeler (mal varlığı) `karaliste.js` içindeki `IFADE_ISTISNA` listesinde.
 - **Bir sayıyı değiştirmek** (örneğin günlük puan sınırı): `js/cekirdek/ayarlar.js`; denetim eşikleri `js/cekirdek/denetim.js`. TAHMİN yazan satırlar Ali'nin onayını bekler.
-- **Yeni sohbet konusu (ana galaksi)**: `konular.js` içindeki `TOPICS` listesine `{id, title, who, kw}` ekle, `js/sohbetler/<id>-ad.js` dosyasına `SENARYO.<id> = [ ...50 cümle... ]` yaz, dosyayı her sayfanın script listesine (öteki sohbet dosyalarının yanına) ekle. Cümlelerde konunun anahtar kelimelerinden biri geçsin ki sistem okuyabilsin.
-- **Yeni sohbet konusu (diğer galaksiler)**: `galaksiler.js` içinde `GX_TOPICS` ve `GX_KW`. Yazılmış senaryo yoksa konunun 4 cümlesi ve genel tepkilerle 50 adım kendiliğinden kurulur.
+- **Yeni sohbet konusu (ana galaksi)**: `konular.js` içindeki `TOPICS` listesine `{id, title, who}` ekle, anahtar kelimelerini `konu-kelimeler.js`'e yaz, `js/sohbetler/<id>-ad.js` dosyasına `SENARYO.<id> = [ ...50 cümle... ]` yaz, dosyayı her sayfanın script listesine (öteki sohbet dosyalarının yanına) ekle. Cümlelerde konunun anahtar kelimelerinden biri geçsin ki sistem okuyabilsin.
+- **Yeni sohbet konusu (diğer galaksiler)**: `galaksiler.js` içinde `GX_TOPICS`, anahtar kelimeleri `konu-kelimeler.js` `KONU_KW`. Yazılmış senaryo yoksa konunun 4 cümlesi ve genel tepkilerle 50 adım kendiliğinden kurulur.
 - **Balon eşiğini değiştirmek**: `konular.js` içinde `KONU_ESIK` (5, Ali kararı), `KONU_PENCERE`, `PARALEL`, `KATILMA` (TAHMİN).
 - **Yeni oyun**: `js/oyunlar/yeni.js` dosyasında `GAME_RUN.yeni = function (g) {...}` yaz, `oyun-veri.js` içindeki `GAMES` listesine ekle, `oyunlar.html` dosyasına script etiketini ekle.
 - **Yeni sayfa**: bir sayfa HTML'ini kopyala, `SAYFA` değerini ve son script satırlarını değiştir, `js/sayfalar/` altına `sayfaCiz(main)` yazan bir dosya ekle, `kabuk.js` içindeki `SAYFALAR` ve `TABS` listesine ekle.
@@ -181,7 +183,7 @@ Uygulama mithland.com'dan açılınca giriş ve karakter sunucuda saklanır; çi
 | sunucu/eposta.js | E-postaya 15 dakikalık tek kullanımlık giriş bağlantısı (şifre yok), saatte 3 bağlantı sınırı (TAHMİN) |
 | sunucu/hesap.js | Hesap bulma/açma, karakter kurma (nick benzersiz, 18 yaş, şartlar), yeniden onay |
 | sunucu/puan.js | Kural 1 puanlama sunucuda: günlük 20, aynı kişiye 3, karşılıklı puanda ağırlık yarıya. Puanlanan mesaj `mesaj` tablosunda olmalı (2. aşamada canlı meydan yazacak) |
-| sunucu/kurallar.js | Sayılar. `js/cekirdek/ayarlar.js` ile aynı tutulmalı |
+| sunucu/kurallar.js | Sayılar. `js/cekirdek/ayarlar.js` ve `puan.js` ile aynı tutulmalı |
 | js/cekirdek/sunucu.js | İstemci: `api()`, `sunucuBak()` (yalnızca giris.html'de yüklenir) |
 | js/sayfalar/giris-sunucu.js | Gerçek Google düğmesi, e-posta bağlantısı, girişten sonra karakteri sunucudan yükleme, kayıt sonunda karakteri sunucuda kurma |
 - 1. aşamada meydan, botlar, oyunlar ve XP hâlâ tarayıcıda çalışır. Botlardan gelen XP yerel kalır; ekranda yerel ile sunucudaki XP'den büyüğü görünür. 2. aşamada (canlı meydan, Durable Objects) XP'nin tek kaynağı sunucu olur.
@@ -236,7 +238,7 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 - `kopru/server.js` (Ali'nin IRC→web aynası + Mithland eki): Zurna #sohbet kanalını okur, http://localhost:8080'de gösterir, `anahtar.txt` varsa mesajları ve kanaldaki kişileri `/api/irc`'ye yollar. Kullanımı `kopru/BENIOKU.md`.
 - Sunucu: `sunucu/index.js` `ircAl()` (anahtar: gizli değişken `IRC_ANAHTAR`, yoksa uç kapalı) → `sunucu/meydan.js` `irc()`: Genel akışa IRC nick'iyle (ek yok) yazar, `denetle()` kapısından geçmeyen mesajı atar, kanaldakileri kişi listesine koyar (`irc_kisi`, 15 dk haber gelmezse düşer).
 - IRC kişilerinin level'i (Ali isteği 2026-12-19): kayıtlılarla aynı kural. İlk mesajda Level 1, sonra Mithland'dakilerin puanıyla (Kural 1). Mesajları D1 `mesaj`'a `irc:<nick>` kimliğiyle yazılır, XP D1 `irc_xp`'de (şema 11), `puan.js` `ircMi()` dalı; odada kopyası `irc_xp`, `bildir()` günceller. Gelişim puanı almazlar.
-- IRC mesajlarında konu (gruplama) ve balon: istemcinin `konuOku()` kuralını sunucu `ircKonu()` ile uygular; konu listesi her yayında `arac/denetim-uret.mjs` ile `sunucu/uretilen/konular.js`'e kopyalanır. Konusu açık balonsa mesaj oraya gider, değilse Genel'de `balonKontrol()` çalışır. Kişi listesinde IRC kişilerinin ünvanı boş (Ali kararı).
+- IRC mesajlarında konu (gruplama) ve balon: istemcinin `konuOku()` kuralını sunucu `konuBul()` ile uygular; konu listesi her yayında `arac/denetim-uret.mjs` ile `sunucu/uretilen/konular.js`'e kopyalanır. Konusu açık balonsa mesaj oraya gider, değilse Genel'de `balonKontrol()` çalışır. Kişi listesinde IRC kişilerinin ünvanı boş (Ali kararı).
 - Avatar (Ali isteği): `ircKisi()` nick'ten ırk ve avatar seçer (insan/elf/kadim × 5), hep aynı sonuç.
 
 ## Emojiyle puan (Ali isteği, 2026-12-19)
@@ -253,7 +255,7 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 ## Dört sohbet değişikliği (Ali isteği, 2026-12-20)
 - **Kendi mesajına emoji yok**: kendi mesajında ☺+ ve Yanıtla düğmesi çıkmaz, var olan tepkiler basılamaz; `tepki()` kendi mesajını reddeder (meydan-etkilesim.js). Kendi mesajına puan zaten verilemiyordu.
 - **Puan düğmeleri sağda**: ✅ ve ❤️ satırın en sağında ayrı bir grupta (`.puanlar`), emoji tepkileri, Yanıtla ve ⋯ solda. Puan verince **yıldız tozu**: düğmenin üstünde 8 küçük sarı ASCII parçacık (* + · ✦) dağılır (`yildizTozu`, puanla.js; `.toz` ve `@keyframes toz`, meydan.css). Yalnızca CSS transform/opacity, 0,8 sn, sunucuya bir şey gitmez; telefonda "hareketi azalt" açıksa çıkmaz.
-- **Ortak balon başlıkları**: ana galaksiye 7 yeni konu (konular.js b7–b13): Din ve inanç, Spor, Gündem ve siyaset, Aşk ve ilişkiler, İş okul ve para, Teknoloji ve oyunlar, Memleket şehir ve hava. Eski 6 konu duruyor. Anahtar kelime eklemek için konunun `kw` listesine yaz; kısa kelimede sona boşluk koy ("din " dinle'yi tutmasın). Sunucu kopyası yayında `arac/denetim-uret.mjs` ile kendiliğinden güncellenir (IRC mesajları da bu başlıklarla balona gider).
+- **Ortak balon başlıkları**: ana galaksiye 7 yeni konu (konular.js b7–b13): Din ve inanç, Spor, Gündem ve siyaset, Aşk ve ilişkiler, İş okul ve para, Teknoloji ve oyunlar, Memleket şehir ve hava. Eski 6 konu duruyor. Anahtar kelime eklemek için `konu-kelimeler.js`'e yaz; kısa kelimede sona boşluk koy ("din " dinle'yi tutmasın). Sunucu kopyası yayında `arac/denetim-uret.mjs` ile kendiliğinden güncellenir (IRC mesajları da bu başlıklarla balona gider).
 - **Yeraltı evreni** (`yeralti`, galaksiler.js `GX` türü `ceza`): susturma (kademe 2) ya da uzaklaştırma (kademe 4) süren kişi meydandan atılmaz, yeraltına ışınlanır. Kararlar (Ali onayı bekleyen varsayılanlar): süre cezanın kendi süresi (10 dk / 1 saat); yeraltındakiler birbiriyle konuşabilir, küfür denetimi orada da çalışır ve şikâyet edilebilir; yeraltında puan, ilk mesaj ödülü, görev sayacı, balon ve "uzakta" yok; özel mesaj ceza bitene kadar kapalı; Keşfet'te görünmez, isteyen giremez, cezalı çıkamaz.
   - Sunucu: `cezaSuresi()` ve `cezaliIrc()` (ceza.js). `/api/canli` cezalıyı hangi galaksiyi isterse istesin yeraltı odasına bağlar, cezasızı yeraltından ana galaksiye çevirir (index.js `canli()`). Oda yazarken cezayı yeniden kontrol eder: ceza yeni geldiyse `{tip: 'isinla', gx: 'yeralti'}`, yeraltında bittiyse `{tip: 'isinla', gx: 'ana'}` gönderir (meydan.js). `puan.js` yeraltı mesajına puanı reddeder.
   - İstemci: `yeraltiGec()` (galaksiler.js) galaksiyi değiştirir ve yeniden bağlanır; `canli.js` sunucunun `durum.gx`/`ceza` ve `isinla` mesajına uyar; şikâyetle ceza bildirimi gelince `benYenile()` hemen yeraltına indirir (canli-sosyal.js); süre bitince `lifecycle()` (15 sn'de bir) eski galaksiye döndürür (durum.js). Karanlık tema: gece görseli CSS ile karartılır (temel.css `body[data-gx="yeralti"]`); `gorseller/arkaplan-yeralti.jpg` eklenirse setSky'daki `'gece'` satırı değiştirilebilir.
@@ -286,3 +288,12 @@ Profil > **Gelişim** sayfası (`ilerleme.html`, `js/sayfalar/ilerleme.js`). Yal
 - **Profil kartını paylaş** (`js/sayfalar/profil-kart.js`): kartın 1200×630 resmi tarayıcıda çizilir; telefonda paylaşım menüsü, bilgisayarda indirme.
 - **Şifremi unuttum**: `/api/durum` artık `kurtarma` döner; e-posta gönderimi (`wrangler.jsonc` `send_email`) açılınca düğme kendiliğinden görünür.
 - Şema 12 (`veritabani.js`), sunucu 3.9.0, sw.js mithland-v43.
+
+## Kodun kopyalanmaya karşı korunması (Ali isteği, 2026-12-22)
+Siteye `public/` olduğu gibi gitmez. Her yayında `arac/yayin-uret.mjs` ondan `yayin/` klasörünü üretir, Cloudflare onu yayınlar. **Hep `public/`'i düzenle**; `yayin/` depoya girmez, elle değiştirilmez.
+- **Karıştırma**: açıklama notları silinir, js dosyaları iki pakette (ortak çekirdek + sayfa) birleşir, fonksiyon ve değişken adları kısaltılır, html ve css notları temizlenir. Bir sorun olursa üretim durur, sitede eski sürüm kalır.
+- **Siteye hiç gitmeyenler**: `deneme-yukle.js` içindeki `DENEME_DOSYALARI` (yasaklı kelimeler, kara liste, denetim, puan hesabı, konu kelimeleri, botlar). Deneme kopyası (çift tıklama) bunları yükler; canlıda işi sunucu yapar. Bir sayfa bunlardan birini `<script>` ile yüklerse yayın durur. Yeni gizli kuralı bu listeye ekle.
+- **Mesaj denetimi**: mesaj sunucuya gider, takılırsa `denetim: {agir, tur, neden}` döner, `ihlalIsle()` (moderasyon.js) uyarı, mahkeme ya da cezayı gösterir. Meydana gitmeyen metinler (kart sözü, şehir, balon adı, oyun sohbeti) `/api/denetle`'ye sorulur (dakikada 30). Nick'i kayıtta `hesap.js` denetler.
+- **Konu ve balon**: mesajın konusunu ve balon başlığını sunucu belirler (`konuBul`, meydan.js).
+- **Sitede kalanlar**: ekranda görünmesi gereken sayılar (level eğrisi, mağaza fiyatları, oyun tozu) ve oyunların kendisi.
+- Yerelde deneme: `npx wrangler dev` iki üretimi de kendisi çalıştırır. Sunucu 3.10.0.

@@ -2,7 +2,7 @@
 // Özel sohbete yalnızca Lv11+ davet eder; davet edilenin levelı önemli değil. Karşı taraf kabul edince başlar.
 // Aynı anda en fazla 10 özel sohbet (Lv21+ Elder sınırsız). Engellenen kişi davet gönderemez, yazamaz.
 import {levelOf, OZEL_SOHBET_LV} from './kurallar.js';
-import {denetle} from './denetim.js';
+import {denetimSonuc} from './denetim.js';
 import {haberVer} from './kutu.js';
 import {yazmaEngeli} from './ceza.js';
 
@@ -186,10 +186,14 @@ export async function ozelYaz(env, db, hesap, g) {
   const karsi = o.davet_eden === hesap.id ? o.davetli : o.davet_eden;
   if (await engelVar(db, hesap.id, karsi)) return hata(403, 'Bu kişiye yazamazsın.');
   const simdi = Date.now();
-  const son = await db.prepare('SELECT t FROM ozel_mesaj WHERE ozel_id = ? AND hesap = ? ORDER BY t DESC LIMIT 1').bind(o.id, hesap.id).first('t');
-  if (son && simdi - son < 1500) return hata(429, 'Çok hızlı yazıyorsun, biraz yavaşla.');
-  const engel = metin ? denetle(metin) : null;
-  if (engel) return hata(400, engel);
+  // Flood ve tekrar (TAHMİN, meydandakiyle aynı): 30 sn'de en fazla 5 mesaj, aynı mesaj 2 dk içinde bir kez
+  const son = (await db.prepare('SELECT t, metin FROM ozel_mesaj WHERE ozel_id = ? AND hesap = ? ORDER BY t DESC LIMIT 5').bind(o.id, hesap.id).all()).results;
+  const akis = m => ({...hata(429, m), denetim: {agir: 'kucuk', tur: 'akis', neden: m}});
+  if (son[0] && simdi - son[0].t < 1500) return akis('Çok hızlı yazıyorsun, biraz yavaşla.');
+  if (son.length === 5 && simdi - son[4].t < 30000) return akis('30 saniyede en fazla 5 mesaj yazabilirsin.');
+  if (metin && son.some(m => m.metin === metin && simdi - m.t < 120000)) return akis('Aynı mesajı tekrar yazamazsın.');
+  const engel = metin ? denetimSonuc(metin) : null;
+  if (engel) return {...hata(400, engel.metin), denetim: engel.denetim};
   const ceza = await yazmaEngeli(db, hesap.id);
   if (ceza) return hata(403, ceza);
   const ben = await benim(db, hesap), id = kid();

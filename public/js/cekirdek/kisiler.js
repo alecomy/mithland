@@ -11,7 +11,6 @@ const CLAN_DEF = [   // [ad, kurucu, en düşük başvuru levelı, gezegen, bayr
 ];
 const clanList = () => (S.clans = S.clans || CLAN_DEF.map(([name, founder, min, planet, color]) => ({name, founder, min, planet, color, members: Object.keys(CLANS).filter(n => CLANS[n] === name), apps: []})));
 const clanOf = n => { const c = clanList().find(c => c.members.includes(n) || c.founder === n); return c ? c.name : null; };
-const CLAN_SAME_W = .5;   // TAHMİN: aynı klandan gelen puan yarı ağırlıkta
 function clanScore(c) {   // Kural 15.1: üyelerin katkı + çekim puanı ve meydana çektiği yeni kişi
   const mem = [c.founder, ...c.members.filter(m => m !== c.founder)];
   const kc = mem.reduce((t, n) => t + ((S.kc || {})[n] || (bot(n) ? (n.length * 53) % 140 + 40 : 0)), 0);

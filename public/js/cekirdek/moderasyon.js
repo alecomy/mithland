@@ -2,6 +2,9 @@
 const MUTE_MS = 10 * 60000;       // TAHMİN: kısa susturma 10 dk
 const XP_CUT = 150;               // TAHMİN: XP kesintisi
 const BAN_MS = 60 * 60000;        // TAHMİN: süreli uzaklaştırma 1 saat (denemede kısa)
+const IHLAL_PENCERE = 10 * 60000;  // TAHMİN: 10 dk içinde
+const IHLAL_SINIR = 3;             //   3. küçük ihlal (flood, tekrar, tek harf, anlamsız) bir üst ceza kademesine bağlanır
+const YAS_INCELEME = 60 * 60000;   // TAHMİN: 18 yaş altı beyanında hesap 1 saat inceleme kilidinde (gerçekte karar insanla)
 const KADEME = ['Uyarı','Kısa süreli susturma (10 dk)','XP kesintisi (150 XP)','Süreli uzaklaştırma (1 saat)'];
 const blockedUntil = () => Math.max(S.me.mute || 0, S.me.ban || 0);
 function blockReason(where) {
@@ -20,27 +23,50 @@ function applyPenalty(lv, who = S.me) {
   if (lv === 4) who.ban = now() + BAN_MS;
   return 0;
 }
-// Mesaj kontrolü. true: gönderilebilir. where: 'meydan' | 'dm' | 'duel'. Kurallar denetim.js'de.
+// Mesaj kontrolü. true: gönderilebilir. where: 'meydan' | 'dm' | 'duel'.
+// Canlıda (Ali isteği 2026-12-22) kelime listeleri ve denetim kuralları siteye gitmez: burada yalnızca ceza ve derbi kuralına bakılır,
+// asıl denetimi sunucu yapar (sunucu/denetim.js) ve takılan mesaj ihlalIsle() ile işlenir. Deneme kopyasında kurallar denetim.js'de.
 function moderate(t, where = 'meydan') {
   const br = blockReason(where); if (br) { toast(esc(br), 'red'); return false; }
-  const ic = icerikBul(t);   // denetim-ek.js: çocuk koruma, yaş, tehdit, küfür, kişisel bilgi, link
-  const kucuk = akisKontrol(S.me, t) || (ic ? '' : anlamKontrol(t));   // flood, tekrar, tek harf, anlamsız
+  const ic = CANLI ? null : icerikBul(t);   // denetim-ek.js: çocuk koruma, yaş, tehdit, küfür, kişisel bilgi, link
+  const kucuk = CANLI ? '' : akisKontrol(S.me, t) || (ic ? '' : anlamKontrol(t));   // flood, tekrar, tek harf, anlamsız
   if (kucuk) { kucukIhlal(kucuk); return false; }
   const derbi = (S.gx === 'derbi') && where === 'meydan';
   const shout = derbi && t.length >= 8 && t === t.toLocaleUpperCase('tr') && /\p{L}/u.test(t);
   if (shout) { toast('Moderasyon botu (derbi günü sıkı mod): büyük harfle bağırmak uyarı alır. Mesajın gönderilmedi.', 'red'); S.me.warn = (S.me.warn || 0) + 1; save(); return false; }
-  if (!ic) { akisKaydet(S.me, t); return true; }
-  if (ic.agir === 'engel') { toast(ic.tur === 'link' ? 'Moderasyon botu: ortak alanda ve özel sohbette link paylaşılmaz (Kural 5, reklam ve yanıltıcı bağlantı). Mesajın gönderilmedi.' : `Moderasyon botu: mesajında ${ic.neden} var. Kişisel bilgi paylaşılmaz (Kural 5, mahremiyet). Mesajın gönderilmedi.`, 'red'); return false; }
-  if (ic.agir === 'uyari') { kucukIhlal(`“${ic.neden}” kaba bir söz; kendine bile olsa kullanma (Kural 5, saygı).`); return false; }
+  if (ic) { ihlalIsle(ic, t, where); return false; }
+  if (!CANLI) akisKaydet(S.me, t);
+  return true;
+}
+// Sunucuya sor (canlı): {denetim: ihlal ya da null, yasak: küfür/cinsel içerik var mı}. Ulaşılamazsa hata fırlatır
+const denetimSor = t => api('denetle', {metin: t});
+// Yalnızca ekranda kalan sohbet (oyundaki bot sohbeti): canlıda metni önce sunucu denetler
+async function moderateSor(t, where) {
+  if (!moderate(t, where)) return false;
+  if (!CANLI) return true;
+  try { const {denetim} = await denetimSor(t); if (denetim) { ihlalIsle(denetim, t, where); return false; } return true; }
+  catch (e) { toast(esc(e.message), 'red'); return false; }
+}
+// Kart sözü, şehir ve balon adı gibi kısa metinlerde küfür var mı? Varsa ya da bakılamadıysa uyarı çıkar, true döner
+async function yasakSor(t, uyari) {
+  let y; try { y = CANLI ? (await denetimSor(t)).yasak : !!yasakBul(t); } catch (e) { toast(esc(e.message), 'red'); return true; }
+  if (y) toast(uyari, 'red');
+  return y;
+}
+// Takılan mesajın sonucu. ic: {agir, tur, neden} (deneme kopyasında icerikBul(), canlıda sunucudan gelir)
+function ihlalIsle(ic, t, where) {
+  if (ic.agir === 'kucuk') { kucukIhlal(ic.neden); return; }
+  if (ic.agir === 'engel') { toast(ic.tur === 'link' ? 'Moderasyon botu: ortak alanda ve özel sohbette link paylaşılmaz (Kural 5, reklam ve yanıltıcı bağlantı). Mesajın gönderilmedi.' : `Moderasyon botu: mesajında ${ic.neden} var. Kişisel bilgi paylaşılmaz (Kural 5, mahremiyet). Mesajın gönderilmedi.`, 'red'); return; }
+  if (ic.agir === 'uyari') { kucukIhlal(`“${ic.neden}” kaba bir söz; kendine bile olsa kullanma (Kural 5, saygı).`); return; }
   if (ic.agir === 'kapat') {   // Kural 6 ve 13.2: mahkemeye gitmez, hesap doğrudan kapanır (gerçekte insan onayıyla kesinleşir, Kural 14)
     S.me.kapali = {t: now(), neden: ic.neden};
     S.log.unshift({t: now(), k: 'no', txt: 'Hesap kapatıldı: çocukların korunması kuralı', calc: 'Kural 6: bu ihlal mahkemeye gitmez'});
-    save(); renderAll(); toast('Moderasyon botu: çocukların korunması kuralı ihlali. Hesabın kapatıldı (Kural 6).', 'red'); return false;
+    save(); renderAll(); toast('Moderasyon botu: çocukların korunması kuralı ihlali. Hesabın kapatıldı (Kural 6).', 'red'); return;
   }
   if (ic.agir === 'inceleme') {   // Kural 20.1: 18 yaş altı olduğu anlaşılan hesap incelemeye alınır
     S.me.lock = now() + YAS_INCELEME;
     S.log.unshift({t: now(), k: 'no', txt: 'Hesap incelemeye alındı: 18 yaş altı beyanı', calc: 'Kural 20.1: uygulama 18 yaş ve üstü içindir; inceleme sonunda doğrulanırsa hesap kapanır'});
-    save(); renderAll(); toast('Uygulama 18 yaş ve üstü içindir. Mesajın gönderilmedi, hesabın incelemeye alındı (Kural 20.1).', 'red'); return false;
+    save(); renderAll(); toast('Uygulama 18 yaş ve üstü içindir. Mesajın gönderilmedi, hesabın incelemeye alındı (Kural 20.1).', 'red'); return;
   }
   const y = {tur: ic.tur};
   toast(`Moderasyon botu: mesajın ${y.tur} filtresine takıldı, gönderilmedi.`, 'red');
@@ -48,11 +74,11 @@ function moderate(t, where = 'meydan') {
   if (where === 'dm') {   // Kural 13.2: özel sohbette karar kayıtlardan otomatik, tek itiraz hakkı
     const lv = Math.min(4, S.me.pen + 1); S.me.pen = lv; const cut = applyPenalty(lv);
     S.log.unshift({t: now(), k: 'no', txt: `Özel sohbette ihlal (${y.tur}): otomatik karar, kademe ${lv}`, calc: KADEME[lv - 1] + (cut ? ` · −${cut} XP` : '')});
-    save(); renderAll(); openVerdict({auto: true, lv, cut, text: t, tur: y.tur}); return false;
+    save(); renderAll(); openVerdict({auto: true, lv, cut, text: t, tur: y.tur}); return;
   }
-  openCourt(t, y.tur); return false;
+  openCourt(t, y.tur); return;
 }
-// Küçük ihlal: uyarı verilir. 10 dakikada 3. ihlalde ceza kademesi bir artar (TAHMİN eşikler denetim.js'de)
+// Küçük ihlal: uyarı verilir. 10 dakikada 3. ihlalde ceza kademesi bir artar (TAHMİN eşikler en üstte)
 function kucukIhlal(neden) {
   const n0 = now(); S.me.ihlal = (S.me.ihlal || []).filter(x => n0 - x < IHLAL_PENCERE); S.me.ihlal.push(n0);
   const n = S.me.ihlal.length;

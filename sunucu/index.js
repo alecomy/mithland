@@ -19,6 +19,7 @@
 //   POST /api/karakter               kayıt sonunda karakteri kur
 //   POST /api/onay                   hizmet metinlerini yeniden onayla
 //   POST /api/puan                   {mesaj, olcutler}  bir mesajı puanla (Kural 1)
+//   POST /api/denetle {metin}        meydana gitmeyen metinler (kart sözü, şehir, balon adı, oyun sohbeti): {denetim, yasak}. Dakikada 30
 //   POST /api/cikis                  oturumu kapat
 //   GET  /api/sayilar                şu an galaksilerde kaç kişi var (60 sn önbellek)
 //   GET  /api/canli?gx=ana           canlı meydan (WebSocket). Misafir yalnızca izler
@@ -62,11 +63,12 @@ import {cuzdan, oyunBitti, magazaAl, giy, tozAktar, skorTablosu, giyimOku} from 
 import {gorunenSus} from './kurallar.js';
 import {sosyalDurum, arkadasIslem, engelIslem, ozelDavet, ozelYanit, ozelKapat, ozelMesajlar, ozelYaz, ozelOkudu, ozelYaziyor, ozelResim} from './sosyal.js';
 import {gecmis} from './gecmis.js';
+import {denetimSonuc, yasakVar} from './denetim.js';
 
-const SURUM = '3.9.0';
+const SURUM = '3.10.0';
 // Oda adı: sürüm öneki değişirse odalar sıfırdan açılır (2.0.1: ilk yayındaki bozuk 'ana' odası bırakıldı)
 const odaKimligi = (env, gx) => env.MEYDAN.idFromName('oda2:' + gx);
-const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, r.alan ? {alan: r.alan} : {}));
+const sonuc = r => (r.durum === 200 ? json({ok: true, ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'durum'))}) : hata(r.hata, r.durum, {alan: r.alan, denetim: r.denetim}));
 
 // Giriş ve kayıt deneme sınırı (Ali onayı 2026-12-20): aynı IP'den dakikada en çok GIRIS_SINIR (10) giriş/şifre isteği,
 // KAYIT_SINIR (5) yeni hesap. Sayaçlar Cloudflare'in Rate Limiting bağlantısında tutulur (wrangler.jsonc "ratelimits"), veritabanına yazmaz.
@@ -147,6 +149,11 @@ async function api(istek, env, url) {
   }   // oturum yoksa da 200: konsolda kırmızı hata çıkmasın
   if (yol === '/api/skor' && !yaz) return sonuc(await skorTablosu(db, hesap, url.searchParams.get('oyun'), url.searchParams.get('hafta') || undefined));
   if (!hesap) return hata('Oturum yok', 401);
+  if (yol === '/api/denetle' && yaz) {   // kelime listeleri siteye gitmediği için istemci buraya sorar (moderasyon.js denetimSor)
+    if (env.DENETIM_SINIR && !(await env.DENETIM_SINIR.limit({key: String(hesap.id)}).catch(() => ({success: true}))).success) return hata('Çok hızlı gidiyorsun, biraz sonra yeniden dene.', 429);
+    const metin = String(((await govdeAl(istek)) || {}).metin || '').trim().slice(0, 280);
+    return json({ok: true, denetim: (metin && (denetimSonuc(metin) || {}).denetim) || null, yasak: !!metin && yasakVar(metin)});
+  }
   if (yol === '/api/sifre' && yaz) return sonuc(await sifreDegistir(db, hesap, await govdeAl(istek)));
   if (yol === '/api/nick-kaydet' && yaz) return sonuc(await nickKaydet(db, hesap, (await govdeAl(istek)) || {}));   // şu an kullanılan: onaysız
   if (yol === '/api/nick-kaydet/kod' && yaz) return sonuc(await nickKaydetKod(env, db, hesap, (await govdeAl(istek)) || {}));

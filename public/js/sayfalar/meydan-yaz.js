@@ -11,17 +11,17 @@ $('form').onsubmit = e => {
   if (!moderate(text)) return;   // takılan mesaj silinmez, kullanıcı düzeltebilir
   // Kural 8 / 10: isimle hitap → o kişinin balonu
   const target = S.bots.find(x => new RegExp('(^|[\\s@,])' + reKac(x.nick.toLocaleLowerCase('tr')) + '($|[\\s,.!?:])', 'u').test(low));
-  const k = konuOku({from: S.me.nick, text}, S.gx || 'ana');
+  const k = CANLI ? null : konuOku({from: S.me.nick, text}, S.gx || 'ana');   // canlıda konuyu sunucu okur
   if (target) {
     const last = [genelB(), ...openB()].map(bb => ({bb, t: Math.max(0, ...bb.msgs.filter(m => m.from === target.nick).map(m => m.t))})).sort((a, c) => c.t - a.t)[0];
     if (last.t && last.bb.id !== b.id) { b = last.bb; S.sel = b.id; if (S.view !== 'genel') S.view = b.genel ? 'genel' : b.id; toast(b.genel ? `Mesajın ${esc(target.nick)} ile konuşulan Genel akışa eklendi.` : `Mesajın ${esc(target.nick)} ile konuşulan “${esc(b.title)}” balonuna eklendi.`); }
-  } else if (b.genel && hedefB(konuOku({text}, S.gx || 'ana', true))) {   // konusu açık bir balona uyuyor: mesaj o balona gider
+  } else if (!CANLI && b.genel && hedefB(konuOku({text}, S.gx || 'ana', true))) {   // konusu açık bir balona uyuyor: mesaj o balona gider
     b = hedefB(konuOku({text}, S.gx || 'ana', true)); toast(`Mesajın konusu “${esc(b.title)}” balonunda konuşuluyor, oraya eklendi.`);
   }
   if (CANLI) {   // canlı meydan: mesaj sunucuya gider, balonu sunucu belirler; bot cevabı ve bot puanı yok (canli.js)
     if (S.me.misafir) { toast('Yazmak için kayıt ol.', 'bad'); return; }
     const yanitC = yanitAl();
-    if (!canliGonder(b, text, k, yanitC)) return;
+    if (!canliGonder(b, text, yanitC)) return;
     ALTTA = true;   // kendi mesajını yazan en alta iner
     inp.value = ''; S.me.sent = (S.me.sent || []).filter(t => now() - t < 10 * 60000); S.me.sent.push(now());
     gorevIsle('mesaj', {b, text, target}); save(); renderAll(); return;

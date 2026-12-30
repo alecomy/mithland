@@ -40,8 +40,9 @@ function sayfaCiz(main) {
     setTimeout(() => { c.apps = c.apps.filter(n => n !== S.me.nick); if (Math.random() < .8) { c.members.push(S.me.nick); S.me.clan = c.name; toast(`${esc(c.founder)} başvurunu onayladı: artık ${esc(c.name)} üyesisin.`, 'gold'); } else toast(`${esc(c.founder)} başvurunu şimdilik reddetti.`, 'red'); save(); renderAll(); }, 2500); });
   main.querySelectorAll('[data-leave]').forEach(b => b.onclick = () => { const c = cOf(b.dataset.leave); c.members = c.members.filter(n => n !== S.me.nick); S.me.clan = null; save(); renderAll(); toast('Klandan ayrıldın.'); });
   main.querySelectorAll('[data-ok],[data-no]').forEach(b => b.onclick = () => { const [cn, n] = (b.dataset.ok || b.dataset.no).split('|'), c = cOf(cn); c.apps = c.apps.filter(x => x !== n); if (b.dataset.ok) { clanList().forEach(o => o.members = o.members.filter(x => x !== n)); c.members.push(n); } save(); renderMain(); toast(b.dataset.ok ? `${esc(n)} klanına katıldı.` : `${esc(n)} başvurusu reddedildi.`); });
-  if ($('cNew')) $('cNew').onclick = () => { const name = $('cName').value.trim(), min = Math.max(11, Math.min(30, +$('cMin').value || 11));
-    if (name.length < 3 || yasakBul(name) || clanList().some(c => c.name === name)) { toast('Klan adı en az 3 harf olmalı, filtreye takılmamalı ve benzersiz olmalı.', 'red'); return; }
+  if ($('cNew')) $('cNew').onclick = async () => { const name = $('cName').value.trim(), min = Math.max(11, Math.min(30, +$('cMin').value || 11));
+    if (name.length < 3 || clanList().some(c => c.name === name)) { toast('Klan adı en az 3 harf olmalı ve benzersiz olmalı.', 'red'); return; }
+    if (await yasakSor(name, 'Klan adı filtreye takıldı.')) return;
     const c = {name, founder: S.me.nick, min, planet: name + ' gezegeni', color: '#F07FA8', members: [S.me.nick], apps: []}; clanList().push(c); S.me.clan = name; save(); renderMain(); toast(`${esc(name)} klanını kurdun.`, 'gold');
     setTimeout(() => { const cand = S.bots.find(x => levelOf(x.xp) >= min && !clanOf(x.nick)); if (cand) { c.apps.push(cand.nick); save(); toast(`${esc(cand.nick)} klanına başvurdu. Kişiler > Klanlar'dan onaylayabilirsin.`, 'gold'); if (S.tab === 'kisiler') renderMain(); } }, 3000); };
 }

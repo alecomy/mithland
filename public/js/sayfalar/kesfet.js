@@ -17,9 +17,9 @@ function sayfaCiz(main) {
   </div>`;
   if (CANLI) gxSayilar(main);   // her galakside şu an kaç kişi var (Ali isteği 2026-12-22)
   main.querySelectorAll('[data-gx]').forEach(b => b.onclick = () => travel(b.dataset.gx));
-  main.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+  main.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
     const city = $('stCity').value.trim().slice(0, 20);
-    if (city && yasakBul(city)) { toast('Şehir adı filtreye takıldı.', 'red'); return; }
+    if (city && await yasakSor(city, 'Şehir adı filtreye takıldı.')) return;
     S.me.status = {id: b.dataset.st, city, until: now() + STATUS_LEN}; save(); travel(b.dataset.st);
   });
   if ($('stClear')) $('stClear').onclick = () => { S.me.status = null; if (gxOf(cur)[5] === 'durum') { S.gx = 'ana'; setSky('ana'); } save(); renderAll(); toast('Durumun kaldırıldı.'); };

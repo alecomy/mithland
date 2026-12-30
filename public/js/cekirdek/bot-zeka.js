@@ -13,7 +13,7 @@ const KARSILAMA = ['Hoş geldin {me}! Burada herkes çok tatlıdır, rahat ol.',
 // Mesajdan anahtar kelime: konunun eşleşen kelimesi, yoksa en uzun kelime
 function anahtarKelime(text) {
   const low = normal(text);
-  for (const t of TOPICS) { const k = (t.kw || []).find(k => low.includes(' ' + k)); if (k) return k.trim(); }
+  for (const t of TOPICS) { const k = (KONU_KW[t.id] || []).find(k => low.includes(' ' + k)); if (k) return k.trim(); }
   const ks = (text.toLocaleLowerCase('tr').match(/\p{L}{4,}/gu) || []).sort((a, b) => b.length - a.length);
   return ks[0] || '';
 }

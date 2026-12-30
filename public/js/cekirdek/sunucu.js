@@ -10,7 +10,7 @@ async function api(yol, govde) {
   let r;
   try { r = await fetch('/api/' + yol, ayar); } catch (e) { throw Object.assign(new Error('Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.'), {durum: 0}); }
   let v = {}; try { v = await r.json(); } catch (e) {}
-  if (!r.ok) throw Object.assign(new Error(v.hata || 'Sunucuya ulaşılamadı.'), {durum: r.status, alan: v.alan});
+  if (!r.ok) throw Object.assign(new Error(v.hata || 'Sunucuya ulaşılamadı.'), {durum: r.status, alan: v.alan, denetim: v.denetim});
   return v;
 }
 
